@@ -1,0 +1,14 @@
+{
+  "mode": "on",
+  "version": "261127.2",
+  "releasedAt": "2026-11-27T15:00:00Z",
+  "requireReauth": false,
+  "title": "Bộ cài đặt riêng cho từng đài — chọn bộ cho nhiều số trùng nhất",
+  "highlights": [
+    "Mỗi đài dùng bộ cài đặt riêng, chọn từ hơn 1.400 bộ thử trên 300 kỳ: số trùng trung bình mỗi kỳ tăng 12–23% so với trước, cao hơn chọn ngẫu nhiên 12–14%.",
+    "Mỗi chế độ (Cân bằng, Gần, Xa, Hòa trộn, Markov) có bộ tốt nhất riêng. Số đặc biệt 535 vào nhóm 6 số gợi ý nhiều hơn (45,7% → 56,3%); số đặc biệt 655 vẫn chỉ để tham khảo.",
+    "Đã thử dò bộ riêng từng kỳ và chỉnh cách sinh vé 6 dãy: không bộ nào tốt hơn ổn định, nên giữ nguyên cấu hình hiện tại. Cài đặt bạn tự chỉnh vẫn giữ nguyên.",
+    "Đây là bộ khớp nhất với dữ liệu đã qua, không phải dự báo chắc chắn cho kỳ tới."
+  ],
+  "preserveDataNotice": "Toàn bộ dữ liệu cá nhân trong trình duyệt (Sổ lưu, Ngân sách, Trọng số, Preset, Cài đặt giao diện, Trang nhúng, Mã thiết bị, Nhật ký) và dữ liệu trên hệ thống đều được giữ nguyên 100%."
+}

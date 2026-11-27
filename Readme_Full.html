@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="vi" data-doc-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CVN System — Tài liệu Kỹ thuật, Toán học &amp; Quản trị Đầy đủ (V261127.2)</title>
+<meta name="description" content="Tài liệu toàn diện cho Thành viên, Admin và Superadmin trên CVN System V261127.2: Phân quyền RBAC, Toán học 8F &amp; 9F+L2 (KDE, Hawkes, Markov, PSO + Local Search), Firebase RTDB Rules, Quản trị Donate, Xuất code sạch, PWA và quy trình triển khai GitHub.">
+<link rel="icon" type="image/png" href="images/logo.png">
+<link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+<style>
+:root,
+html[data-doc-theme="dark"]{
+  --bg-body:#090b10;
+  --bg-panel:#111520;
+  --bg-card:#161b29;
+  --bg-input:#0c0f17;
+  --bg-code:#1a2032;
+  --border:#252c40;
+  --border-hi:#36415e;
+  --text:#edf1f9;
+  --text-strong:#ffffff;
+  --muted:#9aa5c0;
+  --accent:#0ea5e9;
+  --accent-hi:#38bdf8;
+  --accent-soft:rgba(14,165,233,.12);
+  --green:#10b981;
+  --green-soft:rgba(16,185,129,.12);
+  --amber:#f59e0b;
+  --amber-soft:rgba(245,158,11,.12);
+  --rose:#f43f5e;
+  --rose-soft:rgba(244,63,94,.12);
+  --topbar-bg:rgba(9,11,16,.92);
+  --row-alt:#131826;
+  --row-hover:#1a2133;
+  --shadow:0 12px 32px rgba(0,0,0,.35);
+}
+html[data-doc-theme="light"]{
+  --bg-body:#f1f5f9;
+  --bg-panel:#ffffff;
+  --bg-card:#f8fafc;
+  --bg-input:#ffffff;
+  --bg-code:#e2e8f0;
+  --border:#cbd5e1;
+  --border-hi:#94a3b8;
+  --text:#1e293b;
+  --text-strong:#0f172a;
+  --muted:#475569;
+  --accent:#0284c7;
+  --accent-hi:#0369a1;
+  --accent-soft:rgba(2,132,199,.10);
+  --green:#059669;
+  --green-soft:rgba(5,150,105,.10);
+  --amber:#d97706;
+  --amber-soft:rgba(217,119,6,.10);
+  --rose:#e11d48;
+  --rose-soft:rgba(225,29,72,.10);
+  --topbar-bg:rgba(255,255,255,.94);
+  --row-alt:#f8fafc;
+  --row-hover:#eef2f7;
+  --shadow:0 8px 24px rgba(15,23,42,.08);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  background:var(--bg-body);
+  color:var(--text);
+  font-family:"Plus Jakarta Sans","Segoe UI",system-ui,-apple-system,sans-serif;
+  font-size:15px;
+  line-height:1.65;
+  font-variant-numeric:tabular-nums;
+}
+code,pre,.mono{
+  font-family:"JetBrains Mono",ui-monospace,"SFMono-Regular",Consolas,Menlo,monospace;
+  font-variant-numeric:tabular-nums;
+}
+code{
+  background:var(--bg-code);
+  color:var(--accent-hi);
+  padding:2px 6px;
+  border-radius:4px;
+  font-size:.85em;
+  border:1px solid var(--border);
+}
+pre{
+  background:var(--bg-input);
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:14px 16px;
+  overflow-x:auto;
+  font-size:.82rem;
+  color:var(--text);
+  line-height:1.55;
+  margin:10px 0 14px;
+}
+a{color:var(--accent-hi);text-decoration:none}
+a:hover{text-decoration:underline}
+
+.topbar{
+  position:sticky;top:0;z-index:100;min-height:60px;
+  background:var(--topbar-bg);
+  backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  padding:10px 24px;gap:24px;
+}
+.brand{
+  display:flex;align-items:center;gap:10px;min-width:0;
+  color:var(--text-strong);font-weight:700;font-size:1rem;white-space:nowrap;flex-shrink:0;
+}
+.brand img{
+  width:32px;height:32px;border-radius:7px;
+  border:1px solid var(--border-hi);background:#07070a;object-fit:contain;flex-shrink:0;
+}
+.topbar-nav{
+  display:flex;align-items:center;gap:20px;min-width:0;overflow-x:auto;
+}
+.topbar-nav a{
+  color:var(--muted);font-size:.84rem;font-weight:600;white-space:nowrap;flex-shrink:0;
+  padding:4px 0;border-bottom:2px solid transparent;transition:color .15s,border-color .15s;
+}
+.topbar-nav a:hover{color:var(--text-strong);border-bottom-color:var(--accent);text-decoration:none}
+.topbar-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.btn-ui{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  height:36px;padding:0 14px;border-radius:7px;
+  border:1px solid var(--border-hi);background:var(--bg-card);color:var(--text-strong);
+  font-size:.8rem;font-weight:600;cursor:pointer;white-space:nowrap;flex-shrink:0;
+  transition:background .15s,border-color .15s;
+}
+.btn-ui:hover{border-color:var(--accent);background:var(--accent-soft);text-decoration:none}
+.btn-ui-primary{background:var(--accent);border-color:var(--accent);color:#ffffff}
+.btn-ui-primary:hover{background:var(--accent-hi);border-color:var(--accent-hi);color:#ffffff}
+
+.layout{
+  max-width:1420px;margin:0 auto;display:grid;
+  grid-template-columns:280px minmax(0,1fr);gap:24px;padding:24px 24px 64px;
+}
+.sidebar{
+  position:sticky;top:82px;align-self:start;max-height:calc(100vh - 104px);
+  display:flex;flex-direction:column;background:var(--bg-panel);
+  border:1px solid var(--border);border-radius:10px;padding:16px;overflow:hidden;
+}
+.search-wrap{position:relative;margin-bottom:10px;flex-shrink:0}
+.search-input{
+  width:100%;height:38px;padding:0 32px 0 12px;border-radius:7px;
+  border:1px solid var(--border-hi);background:var(--bg-input);color:var(--text-strong);
+  font-size:.84rem;outline:none;
+}
+.search-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.search-clear{
+  position:absolute;right:8px;top:50%;transform:translateY(-50%);
+  background:none;border:none;color:var(--muted);cursor:pointer;font-size:.9rem;display:none;
+  width:24px;height:24px;
+}
+.toc-list{overflow-y:auto;display:flex;flex-direction:column;gap:4px;padding-right:4px}
+.toc-link{
+  display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:6px;
+  color:var(--muted);font-size:.82rem;font-weight:600;border:1px solid transparent;
+  transition:background .15s,color .15s,border-color .15s;
+}
+.toc-link:hover{background:var(--row-hover);color:var(--text-strong);text-decoration:none}
+.toc-link.active{background:var(--accent-soft);color:var(--accent-hi);border-color:var(--border-hi)}
+.toc-num{font-family:var(--font-mono);font-size:.76rem;color:var(--amber);width:24px;flex-shrink:0}
+.sidebar-foot{
+  margin-top:12px;padding-top:12px;border-top:1px solid var(--border);
+  font-size:.76rem;color:var(--muted);flex-shrink:0;
+}
+
+.content{min-width:0;display:flex;flex-direction:column;gap:24px}
+.hero{
+  background:var(--bg-panel);border:1px solid var(--border-hi);border-radius:12px;
+  padding:28px 30px;box-shadow:var(--shadow);
+}
+.hero-kicker{font-size:.78rem;font-weight:600;color:var(--accent-hi);margin-bottom:8px}
+.hero h1{
+  margin:0 0 10px;font-size:clamp(1.5rem,2.4vw,2rem);line-height:1.25;
+  color:var(--text-strong);text-wrap:balance;
+}
+.hero p{margin:0;color:var(--muted);max-width:76ch}
+.hero-meta{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:20px;
+}
+.meta-box{background:var(--bg-card);border:1px solid var(--border);border-radius:8px;padding:12px 14px}
+.meta-k{font-size:.74rem;color:var(--muted);font-weight:600}
+.meta-v{font-size:.96rem;font-weight:700;color:var(--text-strong);margin-top:3px}
+
+/* Functional Role Segmented Filter */
+.role-filter-bar{
+  display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+  background:var(--bg-panel);border:1px solid var(--border);border-radius:10px;padding:8px 12px;
+}
+.role-filter-label{font-size:.8rem;color:var(--muted);font-weight:600;margin-right:6px;white-space:nowrap}
+.role-btn{
+  height:32px;padding:0 12px;border-radius:6px;border:1px solid transparent;
+  background:transparent;color:var(--muted);font-size:.8rem;font-weight:600;cursor:pointer;
+  white-space:nowrap;flex-shrink:0;transition:background .15s,color .15s,border-color .15s;
+}
+.role-btn:hover{color:var(--text-strong);background:var(--row-hover)}
+.role-btn.active{background:var(--accent-soft);color:var(--accent-hi);border-color:var(--border-hi)}
+
+.doc-section{
+  background:var(--bg-panel);border:1px solid var(--border);
+  border-radius:12px;padding:26px 28px;scroll-margin-top:82px;
+}
+.sec-head{
+  display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  border-bottom:1px solid var(--border);padding-bottom:12px;margin-bottom:18px;
+}
+.sec-head h2{margin:0;font-size:1.25rem;color:var(--text-strong);line-height:1.35}
+.sec-meta{font-size:.78rem;color:var(--muted);font-weight:600;white-space:nowrap}
+h3{margin:20px 0 8px;font-size:1.02rem;color:var(--accent-hi)}
+h4{margin:16px 0 6px;font-size:.93rem;color:var(--text-strong)}
+p{margin:0 0 12px;max-width:80ch}
+ul,ol{margin:0 0 14px;padding-left:22px;max-width:80ch}
+li{margin-bottom:6px}
+
+.grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.card{background:var(--bg-card);border:1px solid var(--border);border-radius:8px;padding:16px}
+.card-title{font-weight:700;font-size:.94rem;color:var(--text-strong);margin-bottom:8px}
+
+.callout{
+  border:1px solid var(--border-hi);background:var(--bg-card);border-radius:8px;
+  padding:14px 16px;margin:14px 0;font-size:.9rem;
+}
+.callout.info{background:var(--accent-soft);border-color:var(--accent)}
+.callout.ok{background:var(--green-soft);border-color:var(--green)}
+.callout.warn{background:var(--amber-soft);border-color:var(--amber)}
+.callout.note{background:var(--rose-soft);border-color:var(--rose)}
+.callout strong{color:var(--text-strong)}
+
+.table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:8px;margin:12px 0 16px}
+table{width:100%;border-collapse:collapse;font-size:.85rem}
+th,td{padding:10px 12px;border-bottom:1px solid var(--border);border-right:1px solid var(--border);text-align:left;vertical-align:top}
+th:last-child,td:last-child{border-right:none}
+tr:last-child td{border-bottom:none}
+thead th{background:var(--bg-card);color:var(--text-strong);font-weight:700}
+tbody tr:nth-child(even) td{background:var(--row-alt)}
+tbody tr:hover td{background:var(--row-hover)}
+.num{text-align:right;font-family:var(--font-mono)}
+
+.formula-box{
+  background:var(--bg-input);border:1px solid var(--border-hi);border-radius:8px;
+  padding:14px 16px;margin:12px 0;font-family:var(--font-mono);font-size:.85rem;color:var(--text-strong);
+  overflow-x:auto;
+}
+
+.diagram-box{
+  background:var(--bg-input);border:1px solid var(--border);border-radius:10px;
+  padding:16px;margin:14px 0;overflow-x:auto;
+}
+.diagram-caption{font-size:.8rem;color:var(--muted);text-align:center;margin-top:8px}
+
+.hidden-by-search,.hidden-by-role{display:none!important}
+.search-status{font-size:.8rem;color:var(--amber);margin-bottom:10px;display:none;font-weight:600}
+
+.doc-footer{
+  margin-top:12px;padding-top:18px;border-top:1px solid var(--border);
+  display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;
+  font-size:.8rem;color:var(--muted);
+}
+
+@media(max-width:1024px){
+  .topbar{padding:10px 16px;gap:12px}
+  .topbar-nav{display:none}
+  .layout{grid-template-columns:1fr;padding:16px}
+  .sidebar{position:static;max-height:none}
+  .hero-meta,.grid-2,.grid-3{grid-template-columns:1fr}
+}
+@media print{
+  body{background:#fff;color:#111}
+  .topbar,.sidebar,.btn-ui,.role-filter-bar{display:none!important}
+  .layout{display:block;padding:0}
+  .doc-section,.card,.hero,.callout{background:#fff;border-color:#ccc;color:#111;box-shadow:none}
+  a{color:#111}
+}
+/* ── Sơ đồ luồng trực quan ── */
+.operation-diagram{position:relative;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:18px 20px;margin:14px 0 18px;padding:18px 16px;border:1px solid var(--border);border-radius:14px;overflow:hidden;background:radial-gradient(900px 220px at 8% 0%,var(--accent-soft),transparent 62%),radial-gradient(600px 200px at 100% 100%,var(--green-soft),transparent 60%),linear-gradient(165deg,var(--bg-card),var(--bg-input));box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+.operation-diagram::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.4;background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);background-size:28px 28px;-webkit-mask-image:radial-gradient(120% 100% at 50% 0%,#000 20%,transparent 78%);mask-image:radial-gradient(120% 100% at 50% 0%,#000 20%,transparent 78%)}
+.operation-node{position:relative;z-index:1;border:1px solid var(--border-hi);border-radius:12px;background:linear-gradient(180deg,var(--bg-card),var(--bg-input));padding:34px 13px 13px;min-height:96px;box-shadow:0 6px 18px rgba(0,0,0,.18);transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.operation-node:hover{transform:translateY(-3px);border-color:var(--accent);box-shadow:0 12px 26px rgba(14,165,233,.18)}
+.operation-node::before{content:"";position:absolute;left:0;top:0;height:3px;width:100%;border-radius:12px 12px 0 0;background:linear-gradient(90deg,var(--accent),var(--green));opacity:.85}
+.op-step{position:absolute;top:10px;left:12px;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-size:.62rem;font-weight:800;color:#fff;background:linear-gradient(135deg,var(--accent),#7c3aed);box-shadow:0 0 0 3px var(--accent-soft),0 4px 10px rgba(14,165,233,.35)}
+.operation-node b{display:block;color:var(--text-strong);font-size:.84rem;margin:0 0 5px;letter-spacing:.1px}
+.operation-node span:not(.op-step){display:block;color:var(--muted);font-size:.72rem;line-height:1.5}
+.operation-node::after{content:"➜";position:absolute;right:-17px;top:50%;transform:translateY(-50%);width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.6rem;color:#fff;background:linear-gradient(135deg,var(--accent),#7c3aed);z-index:2;animation:opPulse 2.4s ease-in-out infinite}
+.operation-node:nth-child(3n)::after,.operation-node:last-child::after{display:none}
+.operation-branch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+@keyframes opPulse{0%,100%{box-shadow:0 0 0 3px var(--bg-body)}50%{box-shadow:0 0 0 7px var(--accent-soft)}}
+@media(max-width:760px){.operation-diagram{grid-template-columns:1fr;gap:26px;padding:14px}.operation-node::after{content:"▼";right:50%;top:auto;bottom:-22px;transform:translateX(50%)}.operation-node:nth-child(3n)::after{display:flex}.operation-node:last-child::after{display:none}.operation-branch{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.operation-node::after{animation:none}}
+/* ── Sơ đồ SVG tổng quan ── */
+.flow-figure{margin:14px 0 18px;padding:12px;border:1px solid var(--border);border-radius:14px;background:radial-gradient(800px 240px at 20% 0%,var(--accent-soft),transparent 65%),var(--bg-input);overflow-x:auto}
+.flow-figure svg{display:block;width:100%;height:auto}
+.flow-figure .flow-dash{stroke-dasharray:6 7;animation:flowDash 1.6s linear infinite}
+@keyframes flowDash{to{stroke-dashoffset:-26}}
+@keyframes.flow-figure figcaption{font-size:.78rem;color:var(--muted);text-align:center;margin-top:8px}
+@media(prefers-reduced-motion:reduce){.flow-figure .flow-dash{animation:none}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand" aria-label="CVN System">
+    <img src="images/logo.png" alt="CVN System Logo" referrerpolicy="no-referrer">
+    <span>CVN System</span>
+  </div>
+  <nav class="topbar-nav" aria-label="Điều hướng kỹ thuật">
+    <a href="#sec-rbac">Phân quyền</a>
+    <a href="#sec-math-8f">Toán học 8F</a>
+    <a href="#sec-spec12">Lồng 12 &amp; PSO</a>
+    <a href="#sec-admin-ops">Quản trị &amp; Donate</a>
+  </nav>
+  <div class="topbar-actions">
+    <button type="button" class="btn-ui" id="btnThemeDoc" title="Chuyển nền Sáng / Tối cho tài liệu">Giao diện: Tối</button>
+    <button type="button" class="btn-ui" id="btnPrintDoc" title="In hoặc lưu PDF">In / Lưu PDF</button>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="search-wrap">
+      <input type="text" id="docSearchInput" class="search-input" placeholder="Tìm RBAC, KDE, Hawkes, PSO, Rules..." autocomplete="off">
+      <button type="button" id="docSearchClear" class="search-clear" aria-label="Xóa tìm kiếm">✕</button>
+    </div>
+    <div id="searchStatus" class="search-status"></div>
+    <nav class="toc-list" id="tocNav" aria-label="Mục lục đầy đủ">
+      <a class="toc-link active" href="#sec-rbac"><span class="toc-num">01</span>Kiến trúc &amp; Phân quyền 3 cấp</a>
+      <a class="toc-link" href="#sec-ui-v26"><span class="toc-num">02</span>      Chuẩn UI/UX &amp; 3 Theme V261127.2</a>
+      <a class="toc-link" href="#sec-math-8f"><span class="toc-num">03</span>Toán học 8F, 3 Cực &amp; Backtest</a>
+      <a class="toc-link" href="#sec-spec12"><span class="toc-num">04</span>Lồng 12 số (9F + L2) &amp; PSO</a>
+      <a class="toc-link" href="#sec-admin-ops"><span class="toc-num">05</span>Quản trị Dữ liệu &amp; Tài khoản</a>
+      <a class="toc-link" href="#sec-donate-admin"><span class="toc-num">06</span>Quản trị Donate &amp; Mã thiết bị</a>
+      <a class="toc-link" href="#sec-firebase-rules"><span class="toc-num">07</span>Schema &amp; Security Rules RTDB</a>
+      <a class="toc-link" href="#sec-export-code"><span class="toc-num">08</span>Xuất Code sạch (Superadmin)</a>
+      <a class="toc-link" href="#sec-modules-deploy"><span class="toc-num">09</span>Cấu trúc Mô-đun, PWA &amp; GitHub</a>
+    </nav>
+    <div class="sidebar-foot">
+      Tài liệu Đầy đủ (Member · Admin · Superadmin) · Tài liệu quản trị chuyên biệt
+    </div>
+  </aside>
+
+  <main class="content">
+    <section class="hero">
+      <div class="hero-kicker">      Đặc tả Kỹ thuật &amp; Vận hành Toàn diện · Phiên bản V261127.2</div>
+      <h1>Tài liệu Kỹ thuật, Toán học &amp; Quản trị Hệ thống CVN</h1>
+      <p>
+        Bao quát toàn bộ kiến trúc mô-đun của CVN System dành cho <strong>Member</strong>, <strong>Admin</strong> và <strong>Superadmin</strong>: phân quyền RBAC 3 cấp, công thức 8/9 đặc trưng (KDE, Hawkes, Markov bậc 1–3, Pair Lift, Co-occurrence), tối ưu PSO + Local Search, quy trình nạp dữ liệu &amp; duyệt Donate, Firebase Security Rules, Xuất mã nguồn sạch và triển khai PWA / GitHub.
+      </p>
+      <div class="hero-meta">
+        <div class="meta-box">
+          <div class="meta-k">Phân quyền</div>
+          <div class="meta-v">Member · Admin · Superadmin</div>
+        </div>
+        <div class="meta-box">
+          <div class="meta-k">Mô hình cốt lõi</div>
+          <div class="meta-v">8F (35/45/55) · 9F+L2 (12 số)</div>
+        </div>
+        <div class="meta-box">
+          <div class="meta-k">Tối ưu trọng số</div>
+          <div class="meta-v">PSO 100–200 · Local Search</div>
+        </div>
+        <div class="meta-box">
+          <div class="meta-k">Triển khai tĩnh</div>
+          <div class="meta-v">PWA Offline · /github/ Mirror</div>
+        </div>
+      </div>
+    </section>
+
+    <div class="role-filter-bar" role="group" aria-label="Lọc nội dung theo vai trò">
+      <span class="role-filter-label">Lọc theo vai trò:</span>
+      <button type="button" class="role-btn active" data-role-filter="all">Tất cả nội dung</button>
+      <button type="button" class="role-btn" data-role-filter="member">Thành viên (Member)</button>
+      <button type="button" class="role-btn" data-role-filter="admin">Admin</button>
+      <button type="button" class="role-btn" data-role-filter="superadmin">Superadmin</button>
+      <button type="button" class="role-btn" data-role-filter="tech">Toán học &amp; Triển khai</button>
+    </div>
+
+    <!-- 01 -->
+    <section class="doc-section" id="sec-rbac" data-roles="member admin superadmin tech">
+      <div class="sec-head">
+        <h2>01. Kiến trúc &amp; Ma trận Phân quyền 3 Cấp (RBAC)</h2>
+        <span class="sec-meta">Member · Admin · Superadmin</span>
+      </div>
+      <h3>Sơ đồ kiến trúc 3 tầng</h3>
+      <figure class="flow-figure">
+        <svg viewBox="0 0 920 440" role="img" aria-label="Kiến trúc 3 tầng: Firebase Cloud gồm Auth và RBAC Rules, Trình duyệt gồm Core Engine, Hub tiện ích, Local State và PWA Worker" style="min-width:720px">
+          <defs>
+            <marker id="fullArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#38bdf8"/></marker>
+          </defs>
+          <rect x="95" y="18" width="730" height="136" rx="16" fill="var(--amber-soft)" stroke="#f59e0b" stroke-width="1.3" stroke-dasharray="7 6"/>
+          <text x="112" y="42" font-size="12" font-weight="800" fill="#f59e0b" letter-spacing="1">☁ FIREBASE CLOUD</text>
+          <rect x="95" y="172" width="730" height="252" rx="16" fill="var(--accent-soft)" stroke="#0ea5e9" stroke-width="1.3" stroke-dasharray="7 6"/>
+          <text x="112" y="196" font-size="12" font-weight="800" fill="#0ea5e9" letter-spacing="1">🖥 TRÌNH DUYỆT (CLIENT)</text>
+
+          <g transform="translate(135,54)">
+            <rect width="300" height="86" rx="12" fill="var(--bg-card)" stroke="var(--border-hi)" stroke-width="1.5"/>
+            <rect x="10" y="1" width="280" height="3" rx="1.5" fill="#f59e0b"/>
+            <text x="16" y="32" font-size="15.5" font-weight="800" fill="var(--text-strong)">🔐 Firebase Auth</text>
+            <text x="16" y="54" font-size="11.5" fill="var(--muted)">Đăng nhập · khóa phiên 60 phút</text>
+            <text x="16" y="71" font-size="11.5" fill="var(--muted)">Ánh xạ username → @cvn.local</text>
+          </g>
+          <g transform="translate(485,54)">
+            <rect width="300" height="86" rx="12" fill="var(--bg-card)" stroke="var(--border-hi)" stroke-width="1.5"/>
+            <rect x="10" y="1" width="280" height="3" rx="1.5" fill="#f43f5e"/>
+            <text x="16" y="32" font-size="15.5" font-weight="800" fill="var(--text-strong)">🛡 RBAC + Rules</text>
+            <text x="16" y="54" font-size="11.5" fill="var(--muted)">Member · Admin · Superadmin</text>
+            <text x="16" y="71" font-size="11.5" fill="var(--muted)">Kiểm tra node &amp; trạng thái active</text>
+          </g>
+          <path d="M439 97 H481" stroke="#f59e0b" stroke-width="2.5" fill="none" class="flow-dash" marker-end="url(#fullArrow)"/>
+          <circle r="3.5" fill="#fbbf24"><animateMotion dur="2.4s" repeatCount="indefinite" path="M439 97 H481"/></circle>
+
+          <path d="M455 154 V206" stroke="#38bdf8" stroke-width="2.5" fill="none" class="flow-dash" marker-end="url(#fullArrow)"/>
+          <circle r="3.5" fill="#38bdf8"><animateMotion dur="3s" repeatCount="indefinite" path="M455 154 V206"/></circle>
+
+          <g transform="translate(135,208)">
+            <rect width="650" height="80" rx="12" fill="var(--bg-card)" stroke="var(--border-hi)" stroke-width="1.5"/>
+            <rect x="10" y="1" width="630" height="3" rx="1.5" fill="#8b5cf6"/>
+            <text x="16" y="30" font-size="15.5" font-weight="800" fill="var(--text-strong)">⚙️ Core / Engine</text>
+            <text x="16" y="52" font-size="11.5" fill="var(--muted)">Nạp kỳ · Ma trận dòng chảy · 8F / 9F · PSO + Local Search · cache tính điểm</text>
+            <text x="16" y="69" font-size="11.5" fill="var(--muted)">Điều phối Firebase RTDB → trạng thái ứng dụng → các tab tiện ích</text>
+          </g>
+          <path d="M235 292 V310" stroke="#8b5cf6" stroke-width="2.5" fill="none" class="flow-dash" marker-end="url(#fullArrow)"/>
+          <path d="M470 292 V310" stroke="#8b5cf6" stroke-width="2.5" fill="none" class="flow-dash" marker-end="url(#fullArrow)"/>
+          <path d="M705 292 V310" stroke="#8b5cf6" stroke-width="2.5" fill="none" class="flow-dash" marker-end="url(#fullArrow)"/>
+          <circle r="3.5" fill="#a78bfa"><animateMotion dur="2.6s" repeatCount="indefinite" path="M235 292 V310"/></circle>
+          <circle r="3.5" fill="#a78bfa"><animateMotion dur="3.2s" repeatCount="indefinite" path="M470 292 V310"/></circle>
+          <circle r="3.5" fill="#a78bfa"><animateMotion dur="2.9s" repeatCount="indefinite" path="M705 292 V310"/></circle>
+
+          <g transform="translate(135,312)">
+            <rect width="200" height="86" rx="12" fill="var(--bg-card)" stroke="var(--border-hi)" stroke-width="1.5"/>
+            <rect x="10" y="1" width="180" height="3" rx="1.5" fill="#10b981"/>
+            <text x="16" y="31" font-size="14.5" font-weight="800" fill="var(--text-strong)">🧰 Hub Tiện ích</text>
+            <text x="16" y="53" font-size="11" fill="var(--muted)">Lọc 8F · Thống kê</text>
+            <text x="16" y="69" font-size="11" fill="var(--muted)">Xu hướng · Tối ưu · Sổ lưu</text>
+          </g>
+          <g transform="translate(370,312)">
+            <rect width="200" height="86" rx="12" fill="var(--bg-card)" stroke="var(--border-hi)" stroke-width="1.5"/>
+            <rect x="10" y="1" width="180" height="3" rx="1.5" fill="#06b6d4"/>
+            <text x="16" y="31" font-size="14.5" font-weight="800" fill="var(--text-strong)">💾 Local State</text>
+            <text x="16" y="53" font-size="11" fill="var(--muted)">Preset · màu giao diện</text>
+            <text x="16" y="69" font-size="11" fill="var(--muted)">Sổ lưu · sao lưu JSON</text>
+          </g>
+          <g transform="translate(605,312)">
+            <rect width="200" height="86" rx="12" fill="var(--bg-card)" stroke="var(--border-hi)" stroke-width="1.5"/>
+            <rect x="10" y="1" width="180" height="3" rx="1.5" fill="#f59e0b"/>
+            <text x="16" y="31" font-size="14.5" font-weight="800" fill="var(--text-strong)">📴 PWA Worker</text>
+            <text x="16" y="53" font-size="11" fill="var(--muted)">Precache · cập nhật</text>
+            <text x="16" y="69" font-size="11" fill="var(--muted)">Phục hồi khi offline</text>
+          </g>
+        </svg>
+        <figcaption>Hai vùng tin cậy: Firebase Cloud xác thực &amp; phân quyền, Trình duyệt tính toán, lưu trữ cục bộ và chạy PWA.</figcaption>
+      </figure>
+      <p>
+        Mọi phiên đăng nhập xác thực qua Firebase Authentication (ánh xạ <code>username → username@cvn.local</code> bằng hàm <code>toAuthEmail</code> trong <code>js/core.js</code>), sau đó đọc bản ghi quyền tại <code>/user_access/{uid}</code> và đối soát trạng thái <code>active | locked</code> ở cả giao diện lẫn Security Rules máy chủ.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Nhóm chức năng / Tài nguyên</th>
+              <th>Member (lvl 0)</th>
+              <th>Admin (lvl 1)</th>
+              <th>Superadmin (lvl 2)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Ma trận dòng chảy, Lọc 8F, Xu hướng, Lồng 12 số, Tối ưu, Sổ lưu</td>
+              <td>Đầy đủ (Cục bộ + JSON Backup)</td>
+              <td>Đầy đủ</td>
+              <td>Đầy đủ</td>
+            </tr>
+            <tr>
+              <td>Nạp dữ liệu <code>.txt</code> / Đẩy bảng cập nhật / Công cụ Web→data</td>
+              <td>Chỉ đọc &amp; xuất <code>.txt</code></td>
+              <td>Thêm/gộp kỳ mới (có bảo vệ không làm giảm mốc 20/50/100/200)</td>
+              <td>Toàn quyền thêm, ghi đè và xóa toàn bộ đài</td>
+            </tr>
+            <tr>
+              <td>Quản lý tài khoản <code>user_access</code> &amp; <code>system_accounts</code></td>
+              <td>Tự đổi mật khẩu; gửi yêu cầu đổi tên</td>
+              <td>Tạo / Khóa / Mở / Xóa <strong>Member</strong>; duyệt đổi tên của Member</td>
+              <td>Toàn quyền quản lý <strong>Member</strong> và <strong>Admin</strong>; đổi tên/cấp quyền</td>
+            </tr>
+            <tr>
+              <td>Tài khoản dùng chung (<code>xemchung</code>)</td>
+              <td>Bị chặn đổi tên/mật khẩu ở cả UI &amp; Rules</td>
+              <td>Bị chặn chỉnh cấu trúc bảo vệ hệ thống</td>
+              <td>Giám sát nhật ký &amp; trạng thái chung</td>
+            </tr>
+            <tr>
+              <td>Nhật ký truy cập (<code>login_history</code>)</td>
+              <td>Chỉ xem lịch sử của chính mình</td>
+              <td>Xem lịch sử Member &amp; Admin (<code>lvl &lt;= 1</code>)</td>
+              <td>Xem tất cả cấp + xóa từng mảng hoặc xóa toàn bộ</td>
+            </tr>
+            <tr>
+              <td>Nhật ký quản trị (<code>admin_audit</code>)</td>
+              <td>Không truy cập</td>
+              <td>Đọc &amp; xuất CSV log quản trị</td>
+              <td>Đọc, xuất CSV &amp; đối soát toàn bộ tác vụ</td>
+            </tr>
+            <tr>
+              <td>Quản trị Donate (<code>donate_requests</code> / <code>donate_devices</code>)</td>
+              <td>Gửi xác nhận QR &amp; yêu cầu đổi máy</td>
+              <td>Chỉ xem thông báo; không có quyền duyệt</td>
+              <td><strong>Độc quyền:</strong> Duyệt, Từ chối, Thu hồi, Xóa, Duyệt nhanh mã máy</td>
+            </tr>
+            <tr>
+              <td>Nút <code>💾 XUẤT CODE</code> (Export Clean Build)</td>
+              <td>Ẩn</td>
+              <td>Ẩn</td>
+              <td>Hiển thị trên Header · Xuất <code>index.html</code> + <code>config.js</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 02 -->
+    <section class="doc-section" id="sec-ui-v26" data-roles="member admin superadmin tech">
+      <div class="sec-head">
+        <h2>02. Chuẩn Hóa Giao diện V261127.2 (Lọc 8F · Khung nổi · 3 Theme · Tooltip)</h2>
+        <span class="sec-meta">Member · Admin · Tech</span>
+      </div>
+      <h3>A. Bố cục mới &amp; Đồng nhất kích thước Khung nổi</h3>
+      <ul>
+        <li><strong>Trọng số 8F tinh chỉnh theo 300 kỳ cho từng đài (V261127.2)</strong>: dò hơn 1.400 bộ tham số trên 300 kỳ 535/645/655, chọn bộ có số trùng cao nhất làm mặc định riêng từng đài — Lotto <code>10/50/120 · bw 2.0 · α 0.8/β 0.22 · w = 0.95, −0.9, 1.7, 1.35, −1.7, −0.05, −1.8, 0.65</code>; Mega <code>15/60/100 · bw 1.5 · α 0.6/β 0.22 · w = 0.8, −0.3, 0.75, −0.7, 1, −0.7, −0.8, −0.95</code>; Power <code>15/35/120 · bw 1.5 · α 0.6/β 0.22 · w = −0.7, −0.25, −0.75, 0.35, −1.4, 1.4, 1.8, −1.3</code>. Số trùng trung bình trong Top mỗi kỳ (thang 5/6 số) tăng 0,68→0,80 (Lotto), 0,81→0,91 (Mega), 0,60→0,74 (Power) — 96/102/92% → 112/114/113% mức ngẫu nhiên; backtest sinh vé 6 dãy × 60 kỳ đạt 0,772 / 0,819 / 0,681 số trùng mỗi dãy, một bộ 6 dãy ≈ 4,5 / 5,0 / 4,1 số trùng, không dãy nào phải fallback. <code>TUNED_PRESETS</code> giữ bộ tốt nhất riêng của Gần/Xa/Markov cho từng đài; <code>buildPresetWeights('blend')</code> trộn 40% Gần + 40% Cân bằng + 20% Xa trên nền mới; engine vẫn chạy Hòa trộn bằng cách trộn raw score của 3 preset. Lồng 12 số 535 dùng <code>8/40/80 · bw 1.0 · α 0.9/β 0.20 · w = 0.15, 0.25, −1.25, −0.3, 0.8, −0.5, 0.5, −0.3, 1</code>: ĐB lọt Top 6 tăng 45,7→56,3%, kèm bộ riêng cho từng preset. Đây là bộ khớp dữ liệu đã qua: khi chọn trên 150 kỳ cũ rồi chấm 150 kỳ mới, mức tăng không giữ nguyên (Lotto −0,7 · Mega −1,3 · Power +2,0 điểm %). <code>defaultsRev</code> = 5; <code>migrateWeightsDefaults()</code> chỉ thay <code>games[game]</code>/<code>spec12</code> còn đúng mức cũ, giữ nguyên ô người dùng đã chỉnh. <strong>Kiểm chứng bổ sung (dò bộ theo kỳ + tinh chỉnh sinh vé)</strong>: với mỗi kỳ trong 300 kỳ, dò ngẫu nhiên tối đa 500 bộ 8F để tìm bộ đạt đủ 5/5 (Lotto) hoặc 6/6 (Mega/Power) số chính trong Top 10 — chỉ tìm được ở 34/300 kỳ Lotto, 2/300 Mega, 1/300 Power; chấm lại các bộ tìm được trên cả 300 kỳ, bộ tốt nhất chỉ đạt 0,7 / 0,3 / 0,3% số kỳ (cấu hình hiện tại: 0,33 / 0 / 0%) và số trùng trung bình bằng hoặc thấp hơn (Lotto 0,783 vs 0,797 · Mega 0,860 vs 0,913 · Power 0,747 vs 0,743 — chênh trong nhiễu) → không thay. Quét 20 kiểu tham số sinh vé 6 dãy trên 300 kỳ (trùng tối đa 1–3, chẵn/lẻ 4–6, hàng chục 3–5, đuôi 2–4, phạt lặp 0,30–0,70, best-of-N 8–64, bỏ giới hạn Tổng 5K / Tổng dãy, bỏ coverage): mọi chênh lệch ≤0,01 số trùng/dãy, trong mức nhiễu; riêng trùng tối đa = 1 làm 185/1320 dãy Lotto và 260/1320 dãy Mega phải fallback và kém hơn → giữ nguyên tham số hiện tại.</li>
+        <li><strong>Hiệu chỉnh giới hạn sinh vé theo 300 kỳ (V261127.1)</strong>: <code>DEFAULT_WEIGHTS.global</code> đặt <code>ticketSum</code> = 42–144 / 66–225 / 83–270 (535/645/655), <code>sumBound5K</code> = 0–8 / 0–9 / 0–9, <code>maxSameParity</code> = 5, <code>maxSameDecade</code> = 4 và <code>defaultsRev</code> = 4. Đo trên 300 kỳ gần nhất: bộ cũ chỉ giữ lại 90,0/70,3/67,0% kỳ thật, bộ mới giữ 99,7/96,3/98,7%; vé ngẫu nhiên hợp lệ tăng từ 87/69/69% lên 99/97/96% nên bộ sinh vé ít phải fallback hơn. <code>migrateWeightsDefaults()</code> chỉ thay các ô còn đúng mức mặc định cũ (so khớp <code>ticketSum</code>, <code>sumBound5K</code>, parity 4, decade 3), giữ nguyên thông số người dùng đã tự chỉnh.</li>
+        <li><strong>PSO gọn 4 bước &amp; Backtest preset (V261126.5)</strong>: khối PSO chính trong <em>Cài đặt thuật toán → Nâng cao</em> chia thành 4 nhãn bước (<code>.pso-step-label</code>): <em>Cấu hình chạy</em> → <em>Nạp preset 8F đã lưu</em> (5 preset hệ thống qua <code>buildPresetWeights()</code> và preset tùy chỉnh qua <code>saved:&lt;tên&gt;</code>) → <em>Chạy tối ưu</em> → <em>Kết quả &amp; lưu</em>; nút <strong>🔁 Backtest preset</strong> (<code>pso-preset-backtest</code>) nằm ngay cạnh <strong>📥 Nạp vào PSO</strong> để chấm thử bộ trọng số đang chọn, dùng chung hàm <code>_psoBacktestWeights()</code> với nút Backtest từng dòng lịch sử (<code>pso-run-backtest</code>: 60 kỳ, mỗi kỳ chỉ dùng dữ liệu cũ hơn).</li>
+        <li><strong>PSO12 nạp JSON &amp; Backtest (V261126.5)</strong>: bỏ nút nạp <code>12so.txt</code>; toolbar dùng <strong>📂 Nạp JSON preset 12</strong> (<code>l12-import-json</code>, nhận mảng/đối tượng/presets, kiểm tra đủ 9 trọng số trong <code>[-3, 3]</code>, kẹp <code>testHits</code> về 0–5). Mỗi dòng preset có <strong>🔁 Backtest</strong> – <strong>📥 Áp dụng</strong> – <strong>🎯 Dự đoán</strong> – <strong>📤 JSON</strong> – <strong>✕ Xóa</strong>. Backtest (<code>l12-preset-backtest</code>, 40 mẫu × 5 số ĐB thực tế kế tiếp, gộp số trùng) đối chiếu <strong>Top 6/12 số ĐB</strong>: "x/5" là số kỳ ĐB lọt Top 6, <strong>không phải hạng 1–5</strong>; hiển thị thêm tỷ lệ kỳ trúng, TB, cao nhất, phân bố và mức ngẫu nhiên 2.50/5. Nút Dự đoán xuất đúng <strong>Top 6/12</strong> để khớp cổng CV.</li>
+        <li><strong>Biểu đồ số đặc biệt đúng pool (V261126.5)</strong>: <code>renderTrend12Panel()</code> truyền <code>poolType='spec'</code> vào <code>computeNumberTrendMetrics()</code> và bổ sung <code>spec</code> cho dữ liệu nạp tay, nên Hawkes/KDE lấy baseline <code>1/12</code> thay vì <code>5/35</code>; heatmap chỉ cộng <code>λ</code> khi <code>app[j] &gt; r</code> (không tính chính kỳ đang xét); legend dùng đúng mã màu <code>#00f2fe/#ffab00/#ff007f</code>.</li>
+        <li><strong>Thanh 11 tab một hàng trên PC (V261126.5)</strong>: media query <code>min-width:700px</code> đặt <code>.hub-bar{flex-wrap:nowrap;overflow-x:auto}</code> với tab thu gọn (<code>font-size:.56rem</code>) nên tab <strong>🧾 Xuất báo cáo</strong> không còn bị đẩy xuống dòng.</li>
+        <li><strong>Hover bảng quy đổi ở theme Sáng/Hòa trộn (V261126.5)</strong>: bổ sung quy tắc <code>html[data-theme="light"] .conversion-table tbody tr:hover td</code> (nền <code>#e2e8f0</code>, chữ <code>#0f172a</code>) và biến thể hybrid, dòng khớp dùng tông xanh lá nhạt nên rê chuột không còn bị nền tối khuất chữ. Đồng bộ luôn <code>:hover</code> cho <code>.notification-item</code>, <code>.modal-btn-cancel</code>, <code>.lg-pie-card</code>, <code>.lg-group-hdr</code>, <code>.lg-month-hdr</code>, <code>.action-inline-btn</code> (kèm <code>.btn-try</code>/<code>.btn-del</code>) và <code>.sidebar-result-toggle</code>.</li>
+        <li><strong>Lọc số 8F chuyển vào Hub Tiện ích (tab đầu tiên)</strong>: Loại bỏ hoàn toàn tab và cửa sổ lọc riêng ngoài màn hình chính. Trên Desktop (<code>&gt;900px</code>), <code>renderFilterHubTab()</code> chia lưới <code>.flt-split-grid</code> gồm cột trái <em>1. Phân tích số khả thi 8F</em> và cột phải <em>2. Bảng quy đổi hàng chục &amp; Tần suất</em>; nút tắt <code>📊</code> đặt ngay cạnh nút <code>⚙️</code>.</li>
+        <li><strong>Đồng bộ kích thước mọi bảng nổi với khung biểu đồ</strong>: Hàm <code>syncModalBoundsToChart()</code> và <code>resetModalPositionToChart()</code> tính toán tọa độ trực tiếp từ <code>#matrixView</code> (hoặc <code>.main-content</code>) gắn vào CSS variables <code>--cvn-chart-left</code>, <code>--cvn-chart-top</code>, <code>--cvn-chart-w</code>, <code>--cvn-chart-h</code>. Cả 3 bảng nổi (<code>#toolsModalBox</code>, <code>#draggableModalBox</code>, <code>#extractorModalBox</code>) đều khởi mở vừa khít khung biểu đồ chính và giữ đồng đều kích thước khi chuyển giữa toàn bộ các tab Tiện ích.</li>
+        <li><strong>Tab 🧾 Xuất báo cáo (V261126.4)</strong>: nằm ngay sau <strong>♻️ Khôi phục</strong>; <code>renderReportTab()</code> gọi <code>buildReportData()</code> để gom 3 đài (<code>computeStats</code> + <code>CVN.feasible</code> + <code>CVN.predictions</code>), sau đó xuất <code>reportToText()</code> hoặc <code>reportToHtml()</code> qua <code>Utils.downloadTextFile</code> — bản HTML tự chứa CSS, in được PDF, không gửi dữ liệu ra ngoài.</li>
+        <li><strong>Xu hướng &amp; Heatmap hợp nhất vào Tiện ích</strong>: Xóa vùng panel xu hướng và heatmap phía dưới bảng ma trận tại <code>#matrixView</code>; đưa <code>#matrixTrendPanel</code> và <code>#matrixForecastHeatmapSection</code> vào bên trong <code>🧰 TIỆN ÍCH → 📈 Xu hướng</code>, nằm chung nhóm điều hướng với <em>🔮 Lồng 12 số</em> và <em>⚖️ So sánh 2 lồng cầu</em>, kèm các hộp <code>.tl-guide-box</code> giải thích bằng ngôn ngữ dễ hiểu.</li>
+      </ul>
+
+      <h3>B. Cơ chế 3 Giao diện (Dark · Hybrid · Light) &amp; Đồng bộ 5 màu</h3>
+      <ul>
+        <li><strong>Lưu trữ sớm chống nháy khung (FOUC)</strong>: Script <code>[data-cvn-theme-boot]</code> trong <code>&lt;head&gt;</code> đọc ngay <code>localStorage['cvn_ui_prefs_v1'].themeMode</code> để gán <code>document.documentElement.dataset.theme</code> trước khi CSS nạp.</li>
+        <li><strong>Chế độ Hòa trộn (<code>hybrid</code>)</strong>: Giao diện điều khiển, modal, sổ lưu, thống kê dạng bảng áp dụng nền Sáng dễ đọc, nhưng hai lớp trực quan nặng dữ liệu là <strong>Ma trận dòng chảy</strong> (<code>#matrixView</code>) và <strong>Vùng đồ thị SVG/Canvas</strong> (<code>.cvn-analytics-dark</code>: Thống kê, Xu hướng, Heatmap, PSO Canvas) giữ nền tối Obsidian chuẩn tương phản cao thông qua hàm helper <code>isAnalyticsDarkSurface()</code>.</li>
+        <li><strong>Đồng bộ 8 ô màu</strong>: Mỗi chế độ có bộ màu mặc định riêng trong <code>THEME_PICKER_DEFAULTS</code> (<code>config.js</code>). Khi chuyển sang <code>light</code> hoặc ngược lại, nếu 5 ô màu vẫn đang theo chuẩn chế độ cũ thì <code>applyThemeMode()</code> tự động cập nhật đồng bộ cả 8 màu và nút <code>🔄</code> đặt lại đúng bảng màu của chế độ hiện hành. Tất cả trạng thái được lưu chung trong JSON Backup v2.</li>
+        <li><strong>Tab Giao diện có bộ chọn thực</strong>: Thay 3 thẻ mô tả tĩnh bằng điều khiển trực tiếp — 8 ô màu, 5 bảng màu nhiệt (<code>HEAT_PALETTES</code>), cỡ biểu đồ Nhỏ/Vừa/Lớn (<code>cvn_matrix_zoom</code>), <strong>cỡ màn hình máy tính Tự động/HD/Full HD/4K</strong> (<code>screenScale</code> trong <code>cvn_ui_prefs_v1</code>, gán <code>html[data-screen]</code>), công tắc dòng Gap, Nhiệt cột và chế độ Mượt, kèm nút <em>Lưu preset</em> ghi <code>cvn_ui_preset_v1</code> để nạp lại nhanh.
+        <li><strong>Giới hạn kỳ đồng bộ</strong>: <code>getMaxDrawLimit()</code> đọc <code>weights.global.extendData</code> / <code>extendedMaxDraws</code>. Mặc định tắt = 350 kỳ; bật cho phép 350–3000 kỳ, áp dụng khi nhập tay, gộp tệp và <em>Web→data</em>; giới hạn khóa ma trận cũng nới theo.</li>
+      </ul>
+
+      <h3>C. Hệ thống Tooltip chuẩn hóa (<code>CVN_TOOLTIP_DATA</code>)</h3>
+      <p>
+        Biểu tượng gợi ý <code>?</code> đã được tiết giảm để bảng điều khiển gọn hơn; các nhóm thông số quan trọng vẫn mở được tooltip bằng cách chạm vào nhãn, tiêu đề hoặc biểu tượng trong tất cả các tab Tiện ích (Lọc số 8F, Cài đặt Chung, Tham số 8F/9F, PSO, Xu hướng Hawkes/KDE/Heatmap/Lồng 12, Tối ưu tổ hợp) đều dùng chung cơ chế <code>data-tooltip-id</code> trỏ tới từ điển <code>window.CVN_TOOLTIP_DATA</code> và render tại portal đơn <code>#cvn-tooltip-portal</code> tránh bị cắt mép bởi <code>overflow</code>.
+      </p>
+    </section>
+
+    <!-- 03 -->
+    <section class="doc-section" id="sec-math-8f" data-roles="member tech">
+      <div class="sec-head">
+        <h2>03. Toán học Mô hình 8 Đặc trưng (8F), Hòa trộn 3 Cực &amp; Backtest</h2>
+        <span class="sec-meta">Toán học · Engine</span>
+      </div>
+      <p>
+        Đối với mỗi bộ dữ liệu lịch sử gồm <code>H</code> kỳ gần nhất, hệ thống trích xuất vector 8 đặc trưng chuẩn hóa <code>[0, 1]</code> độc lập cho từng số <code>x ∈ [1..maxNum]</code> qua hàm <code>extractFeatures8()</code> trong <code>js/engine.js</code>:
+      </p>
+      <h3>Sơ đồ tính điểm và tối ưu 8F</h3>
+      <div class="operation-diagram" aria-label="Luồng thuật toán 8F, preset, PSO và bộ vé">
+        <div class="operation-node"><span class="op-step">1</span><b>Nạp kỳ</b><span>Trích dãy chính / ĐB trước kỳ kiểm chứng</span></div>
+        <div class="operation-node"><span class="op-step">2</span><b>Feature 8F</b><span>F1–F3 freq · F4 KDE · F5 Hawkes · F6–F8 chuỗi</span></div>
+        <div class="operation-node"><span class="op-step">3</span><b>Ensemble</b><span>Chuẩn hóa và cộng có trọng số w₁–w₈</span></div>
+        <div class="operation-node"><span class="op-step">4</span><b>Ràng buộc</b><span>Chẵn/lẻ · đuôi · hàng chục · 5K · 30K · tổng</span></div>
+        <div class="operation-node"><span class="op-step">5</span><b>PSO / 2-opt</b><span>Đạt 4/5 kích hoạt Local Search; 5/5 hoặc reset</span></div>
+        <div class="operation-node"><span class="op-step">6</span><b>Sinh / lưu</b><span>Bộ đơn · Bao · Nhật ký · Sổ lưu · đối chiếu</span></div>
+      </div>
+      <p><strong>Tổ hợp phím:</strong> <code>Ctrl/Cmd + M</code> mở/ẩn bảng Tiện ích; <code>Esc</code> đóng bảng nổi hoặc modal đang hoạt động.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Ký hiệu</th>
+              <th>Đặc trưng &amp; Cửa sổ mặc định</th>
+              <th>Công thức &amp; Ý nghĩa thống kê</th>
+              <th>Biên trọng số</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>F1</code></td>
+              <td>Tần suất ngắn hạn (<code>shortWin</code> = 10 Lotto · 15 Mega/Power)</td>
+              <td>Tỷ lệ xuất hiện trong 10–15 kỳ gần nhất, chuẩn hóa Min-Max trên tập số.</td>
+              <td class="num"><code>w₁ ∈ [-5, +5]</code></td>
+            </tr>
+            <tr>
+              <td><code>F2</code></td>
+              <td>Tần suất trung hạn (<code>medWin</code> = 50 Lotto · 60 Mega · 35 Power)</td>
+              <td>Tỷ lệ xuất hiện trong 35–60 kỳ gần nhất, phản ánh nhịp trung kỳ.</td>
+              <td class="num"><code>w₂ ∈ [-5, +5]</code></td>
+            </tr>
+            <tr>
+              <td><code>F3</code></td>
+              <td>Tần suất dài hạn (<code>longWin</code> = 120 Lotto/Power · 100 Mega)</td>
+              <td>Đường nền dài hạn (baseline) ổn định qua 100–120 kỳ.</td>
+              <td class="num"><code>w₃ ∈ [-5, +5]</code></td>
+            </tr>
+            <tr>
+              <td><code>F4</code></td>
+              <td>KDE Gap Density (<code>bw = 2.0</code> Lotto · <code>1.5</code> Mega/Power)</td>
+              <td>Mật độ nhân Gaussian đánh giá tại khoảng vắng (Gap) hiện tại <code>g</code> của riêng số đó.</td>
+              <td class="num"><code>w₄ ∈ [-5, +5]</code></td>
+            </tr>
+            <tr>
+              <td><code>F5</code></td>
+              <td>Hawkes Intensity (<code>α = 0.8, β = 0.22</code> Lotto · <code>α = 0.6</code> Mega/Power)</td>
+              <td>Quá trình tự kích thích suy giảm theo hàm mũ kể từ các lần nổ gần nhất.</td>
+              <td class="num"><code>w₅ ∈ [-5, +5]</code></td>
+            </tr>
+            <tr>
+              <td><code>F6</code></td>
+              <td>Markov Bậc 1</td>
+              <td>Xác suất có điều kiện <code>P(x xuất hiện tại t | trạng thái kỳ t-1)</code>.</td>
+              <td class="num"><code>w₆ ∈ [-5, +5]</code></td>
+            </tr>
+            <tr>
+              <td><code>F7</code></td>
+              <td>Markov Bậc 2</td>
+              <td>Xác suất chuỗi <code>P(x xuất hiện tại t | xuất hiện ở t-1 và t-2)</code>.</td>
+              <td class="num"><code>w₇ ∈ [-5, +5]</code></td>
+            </tr>
+            <tr>
+              <td><code>F8</code></td>
+              <td>Co-occurrence kỳ liền trước</td>
+              <td>Mức độ đồng xuất hiện chuẩn hóa giữa số <code>x</code> với các số có mặt ở kỳ gần nhất.</td>
+              <td class="num"><code>w₈ ∈ [-5, +5]</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="formula-box">
+KDE_Gap(g) = (1 / (N · bw · √(2π))) · Σ_{j=1..N} exp( -(g - g_j)² / (2 · bw²) )
+Hawkes λ(t) = Σ_{t_i &lt; t} α · exp( -β · (t - t_i) )
+Score_8F(x) = Σ_{k=1..8} ( mask_k · w_k · norm(F_k(x)) )   (mask_k ∈ {0, 1} theo enabledFeatures)
+      </div>
+
+      <h3>Phân cực Regime &amp; Chiến lược Hòa trộn 3 Cực</h3>
+      <ul>
+        <li><strong>Phân loại 3 cực</strong>: Mọi con số được gán nhãn <code>BURST</code> (Nóng: <code>λ</code> cao / Gap ngắn), <code>REGULAR</code> (Trung tính: 1 đỉnh KDE rõ / nhịp đều), hoặc <code>DORMANT</code> (Lâu ra: Gap vượt ngưỡng trung vị).</li>
+        <li><strong>Trọng số âm đảo chiều</strong>: Preset <em>❄️ Xa (Ép số lạnh)</em> dùng bộ riêng từng đài — Lotto <code>w₁ = −1.65</code>, <code>w₅ = −2.4</code>, <code>w₄ = +1.65</code>; Mega <code>−1.1 / −1.6 / +3.0</code>; Power <code>−2.6 / −3.4 / +1.65</code> — để đưa các số vắng mặt lâu năm lên nhóm đầu mà vẫn giữ ràng buộc KDE.</li>
+        <li><strong>Hòa trộn 3 Cực (<code>blend</code>)</strong>: Phối hợp tỷ lệ trọng số <code>40% Near · 40% Balanced · 20% Far</code>, chọn xen kẽ cân bằng đại diện cả 3 nhóm vào tập khả thi và ưu tiên giữ tính đa cực trong <code>Best-of-N</code> và tối ưu hoán đổi <code>2-opt</code>.</li>
+        <li><strong>Công tắc <code>acceptLastDraw</code></strong>: Khi Tắt, toàn bộ các số đã nổ ở kỳ gần nhất bị loại khỏi tập ứng viên (trừ các số được người dùng nhập thủ công trong hàng <em>Khoá số</em>).</li>
+      </ul>
+
+      <h3>Kiểm chứng Chi-square &amp; Walk-forward Backtest</h3>
+      <p>
+        Tab <strong>🎯 Kiểm chứng</strong> thực hiện kiểm định thống kê Chi-square độ đồng đều tần suất toàn bảng và chạy giả lập trượt theo thời gian (Walk-forward Backtest: dùng quá khứ trước kỳ <code>t</code> để chấm điểm 8F rồi đo độ khớp <code>Z-score</code> trên kỳ thực tế <code>t</code>), so sánh trực tiếp 5 Preset chuẩn để đánh giá độ ổn định không gian tìm kiếm.
+      </p>
+      <ul>
+        <li><strong>Chống rò rỉ dữ liệu:</strong> với mỗi kỳ kiểm định <code>i</code>, <code>btCore()</code> chỉ nạp cửa sổ <code>rows.slice(i+1, i+121)</code> — bản thân kỳ <code>i</code> và mọi kỳ mới hơn đều bị ẩn khỏi bước sinh dãy. Mẫu PSO12 cũng tách tuyệt đối: test chỉ lấy mục tiêu trong đúng 20% kỳ mới nhất, train bắt đầu sau mốc đó.</li>
+        <li><strong>Đối kháng preset (V261126.4):</strong> chế độ <code>presets</code> tự thêm tối đa 5 preset tùy chỉnh mới nhất (gồm preset PSO) dưới khoá <code>saved:&lt;tên&gt;</code>; mỗi preset chạy <code>runFourLayerFilter</code> riêng với trọng số đã lưu, kèm nhánh chọn số ĐB cho Lotto. Bảng tổng hợp <code>run-backtest-all</code> dùng Stouffer trên các đài có mặt preset và hiển thị đúng tên preset.</li>
+        <li><strong>Xếp hạng “Mạnh nhất”:</strong> điểm tổng hợp <code>score = z + 3×Δ(tỷ lệ kỳ có ≥2 số) + 5×Δ(tỷ lệ kỳ có ≥3 số)</code>; chỉ gắn 🏆 khi <code>z ≥ 2.5</code>, tránh tuyên bố “mạnh nhất” từ một chỉ số nhiễu. Nút áp dụng dùng được cả preset hệ thống lẫn preset đã lưu (<code>algo1_custom:&lt;tên&gt;</code>).</li>
+      </ul>
+    </section>
+
+    <!-- 04 -->
+    <section class="doc-section" id="sec-spec12" data-roles="member tech">
+      <div class="sec-head">
+        <h2>04. Mô hình Lồng 12 Số (9F + L2 + CV 80/20) &amp; Thuật toán PSO + Local Search</h2>
+        <span class="sec-meta">Toán học · Optimizer</span>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">Lồng 12 số (<code>spec12</code>) · 9 Đặc trưng &amp; Chống Overfit</div>
+          <ul style="font-size:.86rem;margin-bottom:0">
+            <li>Không gian nhỏ (<code>01–12</code>) dễ học vẹt nên cửa sổ được rút gọn: <code>8 / 40 / 80</code> kỳ (bộ Cân bằng, V261127.2), <code>bw = 1.0</code>, <code>α = 0.9</code>, <code>β = 0.20</code>; preset Gần/Xa/Markov có cửa sổ riêng (<code>10/32/75</code>, <code>15/35/105</code>, <code>15/45/95</code>).</li>
+            <li>Bổ sung <code>F8 = MARKOV_3</code> (khả thi với <code>12³ = 1728</code> trạng thái) và <code>F9 = PAIR_LIFT = P(i | cặp kỳ trước) - P_base(i)</code>.</li>
+            <li><strong>Chống Overfit</strong>: Khóa biên hẹp <code>w₁..w₉ ∈ [-3, +3]</code>, phạt regularization <code>L2 = 0.01 × Σ w_k²</code>, chia 80% lịch sử Train / 20% mới nhất Test với mẫu đánh giá <strong>không chồng lấn</strong> (V261126.2) và đặt cổng <code>5/5</code> hoặc <code>4/5</code> kèm trung bình <code>≥ 2.75/5</code> trên tập Test độc lập trước khi lưu Preset 12.</li>
+            <li><strong>Nối Preset 12 vào preset 8F (V261126.1)</strong>: action <code>l12-sync-preset8f</code> ghi <code>spec12</code> hiện hành vào preset tùy chỉnh 8F đang chọn (ưu tiên <code>feasiblePresetSelect</code> → <code>algoSelect</code> → <code>CVN.tabStates[game].algo</code> → <code>CVN._selectedCustomPreset</code>, nên chọn preset ở tab Lọc số rồi chuyển sang tab Xu hướng vẫn nhận đúng); chỉ thay phần 9F, giữ nguyên <code>games[game].w₁..w₈</code> và các khoá khác của preset. Sau khi ghi, hành động gọi <code>invalidateFeasibleScoreCache()</code> để xoá cache lọc và tăng <code>_weightsVer</code>, tránh dùng lại kết quả cũ. Một preset sau đó phủ đồng thời số chính và số đặc biệt trong Lọc 8F, Ma trận và Dự đoán; cache <code>runFourLayerFilter</code> tách theo <code>presetTag</code> nên kết quả từng preset không lẫn nhau.</li>
+            <li>Trực quan 3 đồ thị riêng: <strong>Heatmap 12×30 kỳ</strong>, <strong>Circular Sunburst 12 cung 30°</strong> và <strong>Ma trận chuyển trạng thái Markov 12×12</strong>.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="card-title">Bộ tối ưu PSO + Local Search (<code>engine.js</code>)</div>
+          <ul style="font-size:.86rem;margin-bottom:0">
+            <li>Bầy đàn <code>100–200</code> hạt (mỗi hạt là một vector trọng số <code>8F</code> hoặc <code>9F</code>), cập nhật vận tốc theo <code>pBest</code> và <code>gBest</code> trong giới hạn đánh giá <code>2–5 triệu</code> lượt/kỳ.</li>
+            <li><strong>Tinh chỉnh ngay từ 4/5 hit             (V261124.1)</strong>: Ngay khi hạt khởi tạo hoặc bầy đạt ngưỡng <code>gBestHits ≥ 4</code> (không chỉ đợi 5/5), bộ giải tự động kích hoạt <code>_localSearchTopK</code> thăm dò lân cận theo các bước thu hẹp dần <code>±1.0 → ±0.5 → ±0.25 → ±0.1</code> để đẩy vọt lên tối ưu 5/5 hoặc reset bầy đúng nhịp khi kẹt cực trị địa phương.</li>
+            <li><strong>PSO chính theo từng đài (V261126.4):</strong> <code>runPsoOptimizer()</code> lấy kích thước mục tiêu từ <code>CVN.GAMES[game].size</code> → Lotto 5 số, Mega/Power 6 số; ngưỡng local search và điều kiện dừng dùng <code>targetSize</code> thay cho hằng số 5. Hạt 0 có thể khởi tạo từ trọng số người dùng (<code>opts.initWeights</code>) để tái chấm điểm preset đã lưu; mỗi lần chạy được lưu vào <code>cvn_pso_main_runs_v1</code> (tối đa 20 dòng) và chỉ ghi preset khi người dùng bấm Áp dụng.</li>
+            <li><strong>PSO12 ranh giới chặt (V261126.4):</strong> hàm dựng mẫu nhận thêm <code>stopIdx</code>; test dựng với <code>stopIdx = testLen</code> nên nhóm mục tiêu không thể vắt sang kỳ của tập train. Cổng lưu vẫn là <code>5/5</code> hoặc <code>4/5</code> kèm TB <code>≥ 2.75/5</code> trên mẫu test độc lập.</li>
+            <li>Tiến trình từng bước chạy được vẽ trực tiếp lên Canvas PSO trong <em>Cài đặt → Thuật toán</em> (hỗ trợ cả nền Sáng/Tối/Hòa trộn).</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 05 -->
+    <section class="doc-section" id="sec-admin-ops" data-roles="admin superadmin">
+      <div class="sec-head">
+        <h2>05. Vận hành Quản trị: Nạp dữ liệu, Tài khoản &amp; Nhật ký Audit</h2>
+        <span class="sec-meta">Admin · Superadmin</span>
+      </div>
+      <h3>A. Nạp &amp; Cập nhật Dữ liệu Lịch sử (<code>vietlott_matrix_data</code>)</h3>
+      <ul>
+        <li><strong>Nạp hàng loạt file <code>.txt</code></strong>: Bấm hộp trạng thái <code>5/35 · 6/45 · 6/55</code> ở Sidebar. Hệ thống tự nhận diện đài theo tên file (<code>535</code>/<code>645</code>/<code>655</code>) hoặc phân tích cấu trúc từng dòng (hàm <code>detectGameTypeFromLines</code>). Nếu file ít kỳ hơn dữ liệu hiện tại trên Firebase, hộp thoại xác nhận sẽ mặc định khuyên chọn <strong>GỘP bổ sung</strong> (<code>transaction</code> chống trùng chữ ký ngày + dãy số) và giữ tối đa <code>350</code> kỳ mới nhất trên đầu mảng.</li>
+        <li><strong>Bảng đẩy nhanh &amp; Công cụ Trích xuất <code>🔍 Web→data</code></strong>: Admin dán văn bản thô sao chép từ trang kết quả (ví dụ minhchinh, ketquadientoan); công cụ tự tách ngày <code>T2..CN, dd/mm/yyyy</code>, lọc dãy số chính/ĐB chuẩn định dạng và bấm <code>📥 NẠP</code> → <code>Cập nhật</code>. Mọi kỳ mới được chèn bằng <code>transaction</code> kèm quy tắc bảo vệ không cho Admin thường làm mất các mốc độ dài <code>20 / 50 / 100 / 200</code>.</li>
+        <li><strong>Xóa dữ liệu đài (<code>🗑️ XOÁ</code>)</strong>: Chỉ Superadmin được phép xóa toàn bộ một nhánh đài trên Firebase.</li>
+      </ul>
+
+      <h3>B. Quản lý Tài khoản, Phê duyệt Đổi tên &amp; Audit Log</h3>
+      <ul>
+        <li><strong>Cấp tài khoản mới (<code>+ CẤP</code>)</strong>: Tạo tài khoản trên Firebase Auth và đồng bộ 2 chiều vào <code>user_access/{uid}</code> và <code>system_accounts/{username}</code> (quy tắc tên <code>^[a-z0-9_]{3,32}$</code>). Admin thường chỉ cấp được vai trò <code>member</code>; Superadmin cấp được cả <code>member</code> và <code>admin</code>.</li>
+        <li><strong>Quy trình Đổi tên an toàn (3 bước)</strong>: (1) Thành viên gửi yêu cầu vào <code>change_requests</code> (<code>status: pending</code>) → (2) Admin/Superadmin bấm <em>Duyệt</em> (ghi vào <code>rename_approvals/{uid}</code> và đổi trạng thái thành <code>approved</code>; Rules cấm tự duyệt yêu cầu của chính mình) → (3) Thành viên tự nhập mật khẩu hiện tại bấm <em>Hoàn tất đổi tên</em> để cập nhật Auth email và dọn key <code>system_accounts</code> cũ.</li>
+        <li><strong>Nhật ký truy cập &amp; Nhật ký quản trị</strong>: Mọi phiên đăng nhập lưu kèm snapshot vào <code>login_history</code>; mọi thao tác quản trị (tạo/khóa/xóa tài khoản, duyệt đổi tên, nạp/xóa dữ liệu, duyệt/thu hồi Donate, xuất code) tự động ghi nhận vào <code>admin_audit</code> với <code>createdAt</code> server-validated.</li>
+      </ul>
+    </section>
+
+    <!-- 06 -->
+    <section class="doc-section" id="sec-donate-admin" data-roles="admin superadmin">
+      <div class="sec-head">
+        <h2>06. Quản trị Donate theo Mã thiết bị (Độc quyền Superadmin)</h2>
+        <span class="sec-meta">Superadmin</span>
+      </div>
+      <p>
+        Hệ thống định danh mỗi trình duyệt bằng một <strong>Mã thiết bị</strong> dạng <code>CVN-XXXXXX-XX</code> (đọc/sinh tại <code>js/core.js</code>, cấu hình hiển thị tách riêng tại <code>js/donate.js</code>). Quy trình đối soát hoàn toàn minh bạch:
+      </p>
+      <ol>
+        <li>Thành viên mở <code>💖 Donate</code>, quét QR (<code>images/donate.png</code>), nhập tên, số tiền và gửi xác nhận (hoặc chọn tab <em>Đổi máy / Hỗ trợ đối soát</em> kèm <code>oldDeviceCode</code>). Dữ liệu được đẩy lên <code>donate_requests/{requestId}</code> và gắn cờ chờ ở <code>donate_devices/{deviceCode}</code>.</li>
+        <li>Tại bảng <strong>💖 QUẢN LÝ &amp; XÉT DUYỆT DONATE</strong> trong tab Quản trị: Admin thường chỉ thấy thông báo khóa quyền; duy nhất <strong>Superadmin</strong> có các nút <em>✓ Duyệt &amp; Kích hoạt Donate</em>, <em>✕ Từ chối</em> (nhập lý do), <em>↩️ Thu hồi</em>, <em>🗑️ Xóa</em> và thanh <strong>⚡ Duyệt nhanh mã máy</strong> (nhập trực tiếp Mã TB + Tên + Số tiền để cấp ngay không cần chờ form).</li>
+        <li>Khi Superadmin duyệt yêu cầu đổi máy (<code>support_transfer</code>), hệ thống tự động đối chiếu trạng thái đã duyệt của <code>oldDeviceCode</code> và cấp trạng thái <em>Đã donate</em> cho mã máy mới, đồng thời ghi vết vào <code>admin_audit</code>.</li>
+      </ol>
+    </section>
+
+    <!-- 07 -->
+    <section class="doc-section" id="sec-firebase-rules" data-roles="admin superadmin tech">
+      <div class="sec-head">
+        <h2>07. Cấu trúc Firebase Realtime Database &amp; Security Rules</h2>
+        <span class="sec-meta">Bảo mật · Database</span>
+      </div>
+      <p>
+        Toàn bộ gốc cơ sở dữ liệu khóa mặc định <code>".read": false, ".write": false</code> trong <code>database.rules.json</code>. Chỉ người dùng có bản ghi <code>user_access/{auth.uid}/status === 'active'</code> mới được cấp quyền đọc/ghi theo từng node:
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Node RTDB</th>
+              <th>Quyền Đọc (<code>.read</code>)</th>
+              <th>Quyền Ghi &amp; Ràng buộc (<code>.write</code> / <code>.validate</code>)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>user_access/{uid}</code></td>
+              <td>Chính chủ <code>uid</code>, Admin, Superadmin</td>
+              <td>Admin chỉ thao tác với <code>member</code>; Superadmin quản lý <code>member</code> &amp; <code>admin</code>; khóa cố định bảo vệ tài khoản Superadmin gốc.</td>
+            </tr>
+            <tr>
+              <td><code>system_accounts/{username}</code></td>
+              <td>Chính chủ khớp username, Admin, Superadmin</td>
+              <td>Ánh xạ ngược kiểm tra trùng tên và trỏ đúng <code>uid/role/status</code> khớp <code>user_access</code>.</td>
+            </tr>
+            <tr>
+              <td><code>rename_approvals/{uid}</code></td>
+              <td>Chính chủ, Admin, Superadmin</td>
+              <td>Chỉ Admin (cho Member) hoặc Superadmin (cho Member/Admin) ghi khác <code>auth.uid</code>; chính chủ chỉ được xóa sau khi hoàn tất.</td>
+            </tr>
+            <tr>
+              <td><code>vietlott_matrix_data/{game}</code></td>
+              <td>Mọi tài khoản đang <code>active</code></td>
+              <td>Giới hạn <code>game ∈ {lotto, mega, power}</code>, chỉ số mảng <code>0..2999</code> (350 kỳ mặc định, tối đa 3000 khi bật Mở rộng dữ liệu), kiểm tra regex số hợp lệ (5/35, 6/45, 6/55). Superadmin toàn quyền xóa/ghi đè.</td>
+            </tr>
+            <tr>
+              <td><code>login_history</code></td>
+              <td>Chính chủ; Admin (<code>lvl &lt;= 1</code>); Superadmin (tất cả)</td>
+              <td>Index trên <code>username</code>, <code>lvl</code>; snapshot tối đa 200KB; chỉ Superadmin được xóa toàn bộ.</td>
+            </tr>
+            <tr>
+              <td><code>admin_audit</code></td>
+              <td>Admin &amp; Superadmin</td>
+              <td>Chỉ thêm mới (append-only, cấm sửa/xóa bản ghi cũ), kiểm tra khớp <code>actorUid === auth.uid</code> và whitelist mã hành động <code>action</code>.</td>
+            </tr>
+            <tr>
+              <td><code>change_requests</code></td>
+              <td>Chính chủ (<code>query uid</code>), Admin, Superadmin</td>
+              <td>Chặn tạo trùng hoặc dùng tên <code>xemchung</code>; chỉ cấp quản trị khác UID được duyệt/từ chối.</td>
+            </tr>
+            <tr>
+              <td><code>donate_requests</code> &amp; <code>donate_devices</code></td>
+              <td>Chính chủ mã máy / UID; Superadmin toàn quyền</td>
+              <td>Regex chặt <code>^CVN-[A-Z0-9]{4,12}(-[A-Z0-9]{2,6})?$</code>; chỉ Superadmin mới ghi được trạng thái <code>approved</code>, <code>rejected</code>, <code>revoked</code>. Mỗi thiết bị chỉ được đọc bởi chính chủ (theo <code>uid</code> gắn lúc gửi) hoặc Superadmin, hạn chế lộ tên/số tiền người ủng hộ.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 08 -->
+    <section class="doc-section" id="sec-export-code" data-roles="superadmin tech">
+      <div class="sec-head">
+        <h2>08. Quy trình Xuất Code Sạch cho Superadmin (<code>💾 XUẤT CODE</code>)</h2>
+        <span class="sec-meta">Superadmin · Release</span>
+      </div>
+      <p>
+        Khi Superadmin tinh chỉnh xong trọng số 8F/9F, tạo xong các Preset mẫu hoặc cấu hình giao diện ưng ý và muốn đóng gói thành bộ mã mặc định phát hành cho mọi người dùng:
+      </p>
+      <ol>
+        <li>Bấm nút <strong>💾 XUẤT CODE</strong> trên thanh tiêu đề Header (chỉ hiện với tài khoản Superadmin).</li>
+        <li>Hàm <code>reconstructCleanHTML()</code> trong <code>js/hub-admin.js</code> sao chép DOM sạch, gỡ bỏ trạng thái runtime tạm thời (class active, toast, banner, thuộc tính <code>data-theme</code> tĩnh, reset <code>meta[name="theme-color"]</code> về <code>#07070a</code>), và xuất tệp <code>index.html</code> chuẩn.</li>
+        <li>Đồng thời hàm <code>injectConfigIntoSource()</code> lấy toàn bộ nội dung <code>js/config.js</code> hiện tại và nhúng trực tiếp bộ <code>CVN.weights</code>, <code>customPresets</code>, <code>spec12Presets</code>, <code>spec12Draws</code>, <code>embeds</code> cùng chế độ giao diện mặc định vào <code>DEFAULT_WEIGHTS</code> &amp; <code>DEFAULT_EXPORTED_CONFIG</code>, rồi tải xuống file <code>config.js</code> mới.</li>
+        <li><strong>Cập nhật phát hành</strong>: Chép đè <code>config.js</code> vào thư mục <code>js/</code>, tăng chuỗi <code>APP_VERSION</code> (nếu đổi bản) trong <code>js/config.js</code> &amp; <code>version.json</code>, sau đó chạy <code>update-sw.bat</code> để đóng dấu MD5 mới.</li>
+      </ol>
+      <div class="callout warn">
+        <strong>Lưu ý đường dẫn khi xuất:</strong> Luôn đặt tệp <code>config.js</code> vừa tải vào đúng thư mục con <code>js/config.js</code> (không đặt ngoài thư mục gốc) vì <code>index.html</code> và <code>sw.js</code> tải toàn bộ script nghiệp vụ từ <code>js/</code>.
+      </div>
+    </section>
+
+    <!-- 09 -->
+    <section class="doc-section" id="sec-modules-deploy" data-roles="superadmin tech">
+      <div class="sec-head">
+        <h2>09. Cấu trúc Thư mục Mô-đun, PWA &amp; Triển khai từ <code>/github/</code></h2>
+        <span class="sec-meta">Kiến trúc · GitHub Pages</span>
+      </div>
+      <p>
+        Dự án được chuẩn hóa mô-đun hoàn chỉnh theo Yêu cầu 01 &amp; 09. Thư mục <code>github/</code> ở gốc dự án chứa trọn vẹn bản tĩnh sẵn sàng tải về hoặc đẩy thẳng lên GitHub Pages / Hosting tĩnh:
+      </p>
+      <pre>github/
+├── index.html                  # Khung ứng dụng chính sạch, tải css/, js/ và registerSW.js
+├── Readme.html                 # Hướng dẫn chi tiết dành cho Thành viên (Member)
+├── Readme_Full.html            # Tài liệu Toàn diện (Member · Admin · Superadmin · Toán học)
+├── manifest.webmanifest        # Khai báo PWA (tên, biểu tượng 192/512/maskable, start_url)
+├── registerSW.js               # Đăng ký Service Worker &amp; bắt sự kiện cập nhật phiên bản mới
+├── sw.js                       # Workbox Service Worker + bảng precacheAndRoute với hash MD5 thật
+├── workbox.js                  # Thư viện Workbox chạy offline nội bộ (không lệ thuộc CDN)
+├── version.json                # Kiểm tra phiên bản từ xa (mode: "on"/"off", highlights, version)
+├── database.rules.json         # Security Rules chuẩn cho Firebase Realtime Database
+├── update-sw.bat               # Script Windows tự tính MD5 tất cả file trong sw.js &amp; kiểm tra JSON
+├── css/
+│   └── styles.css              # Toàn bộ stylesheet (Dark · Hybrid · Light, Filter 2 cột, Xu hướng, Admin)
+├── js/
+│   ├── config.js               # APP_VERSION, THEME_PICKER_DEFAULTS, DEFAULT_WEIGHTS, Presets, Tooltip
+│   ├── core.js                 # Namespace CVN, Auth, Theme Switcher, đồng bộ modal, Ma trận &amp; Heatmap
+│   ├── engine.js               # Thuật toán 8F/9F, KDE, Hawkes, Markov, Hòa trộn 3 Cực, PSO + Local Search
+│   ├── ui-filter-settings.js   # Bộ lọc 8F 2 cột, Cài đặt &amp; 3 Theme, PSO Canvas, Composer &amp; Nhật ký
+│   ├── hub-admin.js            # Hub 8 tab (Filter, Verify, Settings, Stats, Trend, Opt, Ledger, Embeds) &amp; Admin
+│   └── donate.js               # Cấu hình Donate QR, mô tả &amp; mốc tiền gợi ý độc lập
+└── images/
+    ├── logo.png
+    ├── donate.png
+    ├── apple-touch-icon.png
+    ├── pwa-192x192.png
+    ├── pwa-512x512.png
+    └── pwa-maskable-512x512.png</pre>
+
+      <h3>Quy trình Cập nhật &amp; Đẩy bản mới lên Host / GitHub</h3>
+      <ol>
+        <li><strong>Chỉnh sửa hoặc thay thế tệp</strong> trong bộ mã (ví dụ <code>js/config.js</code> sau khi Superadmin xuất code, hoặc cập nhật <code>version.json</code>).</li>
+        <li><strong>Chạy <code>update-sw.bat</code></strong> (trên Windows nhấp đúp trực tiếp): Script PowerShell nhúng bên trong sẽ tự động quét mọi mục trong <code>precacheAndRoute</code> của <code>sw.js</code>, tính lại mã <strong>MD5</strong> từng file, xác thực cú pháp JSON của <code>manifest.webmanifest</code> &amp; <code>version.json</code>, và kiểm tra sự tồn tại của <code>js/donate.js</code>, <code>Readme.html</code>, <code>Readme_Full.html</code>.</li>
+        <li><strong>Đẩy thư mục lên GitHub / Host</strong>: Người dùng đang cài App (PWA) sẽ nhận thông báo phiên bản mới qua <code>version.json</code> và nạp lại Cache mới sạch sẽ khi có sự thay đổi MD5 trong <code>sw.js</code>.</li>
+      </ol>
+
+      <footer class="doc-footer">
+        <span>        CVN System V261127.2 · Hỗ trợ tổ hợp &amp; xác suất thống kê</span>
+      </footer>
+    </section>
+  </main>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  const THEME_KEY = 'cvn_readme_theme_v1';
+  const root = document.documentElement;
+  const themeBtn = document.getElementById('btnThemeDoc');
+
+  function applyDocTheme(theme) {
+    const t = theme === 'light' ? 'light' : 'dark';
+    root.setAttribute('data-doc-theme', t);
+    if (themeBtn) themeBtn.textContent = t === 'light' ? 'Giao diện: Sáng' : 'Giao diện: Tối';
+    try { localStorage.setItem(THEME_KEY, t); } catch (e) {}
+  }
+  try {
+    const saved = localStorage.getItem(THEME_KEY);
+    if (saved === 'light' || saved === 'dark') applyDocTheme(saved);
+  } catch (e) {}
+
+  themeBtn?.addEventListener('click', () => {
+    const cur = root.getAttribute('data-doc-theme') === 'light' ? 'light' : 'dark';
+    applyDocTheme(cur === 'light' ? 'dark' : 'light');
+  });
+
+  document.getElementById('btnPrintDoc')?.addEventListener('click', () => window.print());
+
+  const searchInput = document.getElementById('docSearchInput');
+  const clearBtn = document.getElementById('docSearchClear');
+  const statusEl = document.getElementById('searchStatus');
+  const sections = Array.from(document.querySelectorAll('.doc-section'));
+  const tocLinks = Array.from(document.querySelectorAll('#tocNav .toc-link'));
+  const roleBtns = Array.from(document.querySelectorAll('[data-role-filter]'));
+
+  let activeRole = 'all';
+
+  function updateVisibility() {
+    const q = String(searchInput?.value || '').trim().toLowerCase();
+    clearBtn.style.display = q ? 'block' : 'none';
+    let matched = 0;
+    sections.forEach(sec => {
+      const roles = (sec.dataset.roles || '').split(/\s+/);
+      const roleMatch = activeRole === 'all' || roles.includes(activeRole);
+      const textMatch = !q || sec.textContent.toLowerCase().includes(q);
+      sec.classList.toggle('hidden-by-role', !roleMatch);
+      sec.classList.toggle('hidden-by-search', !textMatch);
+      if (roleMatch && textMatch) matched++;
+    });
+    if (q) {
+      statusEl.style.display = 'block';
+      statusEl.textContent = matched
+        ? `Tìm thấy ${matched} mục phù hợp với "${searchInput.value.trim()}"`
+        : `Không có mục nào khớp "${searchInput.value.trim()}"`;
+    } else {
+      statusEl.style.display = 'none';
+    }
+    updateActiveToc();
+  }
+
+  roleBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeRole = btn.dataset.roleFilter || 'all';
+      roleBtns.forEach(b => b.classList.toggle('active', b === btn));
+      updateVisibility();
+    });
+  });
+
+  searchInput?.addEventListener('input', updateVisibility);
+  clearBtn?.addEventListener('click', () => {
+    searchInput.value = '';
+    updateVisibility();
+    searchInput.focus();
+  });
+
+  function updateActiveToc() {
+    const scrollPos = window.scrollY + 120;
+    const visibleSections = sections.filter(s => !s.classList.contains('hidden-by-search') && !s.classList.contains('hidden-by-role'));
+    let currentId = visibleSections[0]?.id || '';
+    for (const sec of visibleSections) {
+      if (sec.offsetTop <= scrollPos) currentId = sec.id;
+    }
+    tocLinks.forEach(link => {
+      const href = link.getAttribute('href') || '';
+      if (!href.startsWith('#sec-')) return;
+      link.classList.toggle('active', href === '#' + currentId);
+    });
+  }
+  window.addEventListener('scroll', updateActiveToc, { passive: true });
+})();
+</script>
+  <section class="doc-section" id="sec-request-updates">
+    <div class="sec-head"><div><span class="sec-num">09</span><h2>Cập nhật bố cục, tham số và sơ đồ thuật toán</h2></div></div>
+    <div class="callout callout-blue">
+      <strong>Bộ lọc 8F:</strong> phần lựa kỳ, nhánh trọng số, <code>⚡ LỌC</code> và <code>🔄 RESET</code> được gom sát nhau. Dàn Top hỗ trợ 6 / 10 / 15 / 18 số. Bảng quy đổi hàng chục có bề rộng và chiều cao đồng bộ; chế độ mobile chuyển sang 1 cột, các ô nhập không ép tự zoom.
+    </div>
+    <h3>Sơ đồ luồng xử lý thống nhất</h3>
+    <pre>Tiền xử lý dữ liệu
+  → Trích xuất F1–F8 (15K/50K/100K, KDE Gap, Hawkes, Markov B1–B2, Co-occurrence)
+  → Chuẩn hóa trọng số theo Cài đặt / 5 Preset / Preset cá nhân
+  → Lọc ngưỡng &amp; ràng buộc Hàng chục, Biên 5K, QĐ 30K, Tổng
+  → CVN 8F chọn dàn chính / số ĐB
+  → Tối ưu Bao/Bộ đơn (Greedy/heuristic + 2-opt)
+  → Thử nghiệm, Nhật ký, Sổ lưu</pre>
+    <div class="table-wrap" style="margin-top:10px">
+      <table>
+        <thead><tr><th>Nhóm thông số</th><th>Giá trị / Cấu hình</th><th>Ý nghĩa</th></tr></thead>
+        <tbody>
+          <tr><td>Cửa sổ F1–F3</td><td>Riêng từng đài (V261127.2): Lotto 10/50/120 · Mega 15/60/100 · Power 15/35/120 kỳ; có thể chỉnh trong Cài đặt</td><td>Tần suất ngắn, trung và dài hạn.</td></tr>
+          <tr><td>KDE / Hawkes</td><td><code>bw=2.0</code> Lotto · <code>1.5</code> Mega/Power; <code>α=0.8/0.6</code>, <code>β=0.22</code></td><td>Mật độ Gap và cường độ burst mặc định cho lồng chính.</td></tr>
+          <tr><td>Markov / Co-occurrence</td><td>w6 / w7 / w8, các feature có thể bật/tắt</td><td>Chuỗi chuyển trạng thái và đồng xuất hiện kỳ gần nhất.</td></tr>
+          <tr><td>PSO</td><td>100–200 hạt; 2–5 triệu eval; 4/5 kích hoạt Local Search</td><td>Tối ưu bộ trọng số; kết quả có log từng vòng và reset khi cần.</td></tr>
+          <tr><td>2-opt</td><td>30–50 vòng / dãy mặc định</td><td>Hoán đổi cục bộ để nâng điểm mà vẫn giữ ràng buộc.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout callout-green" style="margin-top:10px">
+      <strong>Giao diện:</strong> chế độ Tối · Hòa trộn · Sáng đã được đưa vào tab <code>Giao diện</code> ngay sau <code>Trang nhúng</code>; tab Cài đặt chỉ tập trung thuật toán và ràng buộc 8F/9F/PSO.
+    </div>
+    <h3>Kiểm soát bố cục bảng quy đổi</h3>
+    <pre>Desktop:
+  Grid Tiện ích = Cột phân tích : Cột quy đổi
+  Cột quy đổi co theo không gian modal, không để table vượt viewport
+  Bảng ghi record có table-layout: fixed và cột 22/36/26/16%
+
+Mobile:
+  Grid chuyển 1 cột
+  Công cụ tra cứu xuống dòng gọn, ô Trùng rộng 38px
+  Bảng quy đổi không ép chiều rộng trang; cuộn theo trục y/x trong vùng bảng
+  Chạm nút dùng touch-action:manipulation, không kích hoạt kéo modal ngoài phạm vi</pre>
+    <h3>Đồng nhất thuật toán Tối ưu tổ hợp</h3>
+    <ul>
+      <li><b>Dàn Bao CVN 8F:</b> lấy điểm F1–F8 từ preset/cấu hình đang chọn, dùng điểm để ưu tiên dàn nguồn rồi quy đổi C(B,K) thành bộ đơn.</li>
+      <li><b>Bộ số đơn:</b> ứng viên vẫn tuân thủ ràng buộc lịch sử, tần suất, tính chẵn/lẻ và trùng tối đa; thêm điểm 8F trung bình làm tiêu chí chọn khi áp dụng.</li>
+      <li><b>Bộ 4-layers:</b> nhãn hiển thị đã đổi thành CVN 8F; mã cũ <code>4layers</code> được giữ làm alias tương thích, không dùng chức năng 4 lớp riêng biệt.</li>
+      <li><b>PSO 8F:</b> tối ưu w₁–w₈, kích hoạt Local Search tại 4/5 mục tiêu Top 10 và reset swarm khi vượt budget nhưng chưa đạt 5/5.</li>
+      <li><b>Bao Lotto 535:</b> hai chế độ độc lập trong tab Tối ưu tổ hợp. <code>BC6–BC9</code> bao dàn số chính (6–9 số), có thể ghép thêm đúng một số ĐB cố định sau dấu <code>-</code>; <code>BD4–BD12</code> bao dàn số ĐB (4–12 số), khóa dàn chính đúng 5 số rồi nhân bản theo từng số ĐB. Khi đã chọn Bao chính thì chỉ được chọn tối đa 1 số ĐB; khi chọn Bao ĐB thì ô dàn chính bị khóa ở 5 số. Dấu <code>-</code> nối dàn chính với dàn ĐB, không có khoảng trắng: <code>535 K1 BD4 S 10 15 22 28 31-01 05 08 11</code>.</li>
+      <li><b>Bao Mega 645 / Power 655:</b> định dạng <code>B7–B11</code> theo dàn số chính (7–11 số); Power 655 giữ thêm số ĐB dạng <code>|</code> ở nguồn dữ liệu nhưng không đổi cấu trúc SMS <code>B[size]</code>.</li>
+      <li><b>Công tắc cấu trúc:</b> <code>allowConsecutive</code> khi false loại ứng viên có cặp số liên tiếp; <code>allowSameTail</code> khi false loại ứng viên có hai số trở lên cùng đuôi; <code>acceptLastDraw</code> khi false loại số vừa ra kỳ trước. Trên giao diện, công tắc <em>Loại…</em> được đảo chiều hiển thị: BẬT = áp dụng lọc loại trừ, TẮT = thuật toán chạy mặc định. Các giá trị thuộc global weights, được lưu, nạp preset/import JSON và áp dụng tại <code>checkCandidateConstraints()</code>.</li>
+      <li><b>Lệch số (Skew):</b> công tắc cùng hàng với <i>Loại số kỳ trước / Loại số liên tiếp / Loại trùng đuôi</i>, mặc định TẮT = dãy cân bằng theo thuật toán. Khi bật, bộ giải chấm thêm điểm ưu tiên cho dãy <b>lệch về phía số lớn</b> hoặc <b>số nhỏ</b> (hệ số biên nghiêng theo trọng số mềm, không khóa cứng), giúp dàn sinh ra có xu hướng cao/thấp rõ hơn. Giá trị thuộc global weights, được lưu và sao lưu JSON như các công tắc khác.</li>
+    </ul>
+    <h3>Công cụ Web→data: 3 chế độ nhập liệu</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Tab</th><th>Cách dùng</th><th>Đầu ra / Tác động</th></tr></thead>
+        <tbody>
+          <tr><td><b>1 · Văn bản thô</b></td><td>Dán nguyên khối văn bản sao chép từ trang kết quả; hệ thống tự nhận diện đài, Thứ và ngày.</td><td>Bấm <b>TRÍCH XUẤT</b> để chuẩn hóa thành <code>T?, dd/mm/yyyy | số chính | ĐB</code>; bấm <b>NẠP</b> để ghi thẳng lên Firebase và vẽ lại biểu đồ.</td></tr>
+          <tr><td><b>2 · Bảng số</b></td><td>Chọn Thứ và Ngày cho từng dòng, nhập số chính; 535 có thêm ô số ĐB. Không nhập giờ — hệ thống tự sắp xếp mới nhất lên đầu.</td><td><b>DUYỆT</b> xuất bản nháp ngay dưới ô kết quả để đối chiếu trước khi dùng nút <b>NẠP</b>.</td></tr>
+          <tr><td><b>3 · Sửa dữ liệu</b></td><td>Soạn trực tiếp toàn bộ dữ liệu dạng văn bản thuần (mỗi dòng một kỳ).</td><td><b>LƯU</b> kiểm tra định dạng từng dòng, xác nhận ghi đè rồi cập nhật Firebase và tải lại biểu đồ ngay.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Cả ba bảng nổi <b>Web→data</b>, <b>Xuất mẫu</b> và <b>Lịch sử phiên</b> đều kéo được bằng thanh tiêu đề trên máy tính và bằng một ngón tay trên di động; vị trí không ảnh hưởng dữ liệu đang nhập.</p>
+    <h3>Thống kê &amp; Xu hướng: lớp diễn giải trực quan</h3>
+    <ul>
+      <li><b>Thống kê:</b> dải 7 thẻ KPI (số kỳ, trung bình tổng, tỉ lệ Lẻ/Chẵn, Thấp/Cao, mẫu QĐ 30K, Hawkes TB, Regime) và 4 thẻ góc nhìn nhanh (3 số nóng, 3 số lạnh, độ lệch Lẻ/Chẵn so với lý thuyết, số vắng &gt;2σ cùng cặp Lift cao nhất).</li>
+      <li><b>Xu hướng:</b> 4 thẻ tín hiệu (số tăng/giảm mạnh nhất, số bất thường, số tăng nhẹ, gợi ý sử dụng) đặt ngay trên Heatmap; mọi con số đều bấm được để lọc/nạp khóa.</li>
+      <li><b>Quy ước pháp lý:</b> toàn bộ chỉ số là thống kê mô tả quá khứ và xác suất lý thuyết; không hàm ý bảo đảm trúng thưởng.</li>
+    </ul>
+    <h3>Chuẩn PWA / Service Worker</h3>
+    <pre>manifest: start_url="./index.html", scope="./", display="standalone"
+đăng ký: navigator.serviceWorker.register("./sw.js", {scope:"./"})
+cache shell: index + Readme + CSS + config/core/engine/filter/hub/donate
+cập nhật: chạy update-sw.bat sau sửa source để Workbox precache có revision mới</pre>
+    <h3>Cài đặt nhanh &amp; phát hành bản mới</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Bước</th><th>Thực hiện</th><th>Ghi chú kiểm soát</th></tr></thead>
+        <tbody>
+          <tr><td>1 · Triển khai tĩnh</td><td>Đưa toàn bộ thư mục lên hosting HTTP/HTTPS. Không mở bằng <code>file://</code> vì Firebase Auth, Service Worker và PWA cần origin hợp lệ.</td><td>Kiểm tra MIME <code>.webmanifest</code> là <code>application/manifest+json</code>.</td></tr>
+          <tr><td>2 · Firebase</td><td>Đối chiếu cấu hình trong <code>js/config.js</code>, bật rules cho <code>vietlott_matrix_data/{lotto|mega|power}</code> và tài khoản đăng nhập.</td><td>Mặc định mỗi game 350 kỳ (tối đa 3000 khi bật Mở rộng dữ liệu); ghi đè qua nút <b>NẠP</b> của Web→data hoặc <b>Cập nhật</b>.</td></tr>
+          <tr><td>3 · Phát hành</td><td>Tăng <code>APP_VERSION</code> và chèn mục <code>APP_CHANGELOG</code> đầu tiên; đồng bộ nhãn V trong <code>index.html</code>, <code>version.json</code> và revision precache <code>sw.js</code> (MD5 tệp thay đổi).</td><td>Chấm đỏ phiên bản và hộp thoại changelog hiển thị cho người dùng.</td></tr>
+          <tr><td>4 · Kiểm thử</td><td>Đăng nhập, chạy <b>⚡ LỌC</b>, tạo bao BC/BD, mở cả 3 tab Web→data, kéo các bảng nổi, xuất code sạch.</td><td>Console chỉ có <code>[CVN] System ready</code>; dữ liệu cục bộ giữ nguyên sau cập nhật.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3>Sơ đồ chức năng &amp; kịch bản thao tác mẫu</h3>
+    <pre>Nạp dữ liệu (Web→data 3 tab / Cập nhật)
+  → Phân tích (Lọc 8F + Thống kê KPI + Xu hướng/Heatmap)
+  → Chọn dàn (Top 6/10/15/18, Nạp khóa, Rải chục)
+  → Tạo tổ hợp (Bao BC/BD/B, Bộ đơn, Lệch số)
+  → Lưu &amp; đối chiếu (Sổ lưu, Nhật ký, kết quả mới)</pre>
+    <p><b>Kịch bản mẫu:</b> nhập 1 kỳ mới ở tab <i>Bảng số</i> → <b>DUYỆT</b> → <b>NẠP</b>; lọc 8F chọn Top 10 → Nạp khóa; mở Tối ưu tổ hợp chọn <code>BD4</code>, tạo dàn và lưu Sổ lưu; khi kỳ mới về, bấm đối chiếu để tô màu các số khớp. Mọi bước đều có tooltip giải thích tham số và không thay đổi dữ liệu nếu chưa xác nhận ghi đè.</p>
+  </section>
+</body>
+</html>
