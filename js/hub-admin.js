@@ -468,7 +468,11 @@ let _renderAccRaf=0;
 function scheduleRenderAccounts(){
   if(_renderAccRaf) return;
   const run=()=>{ _renderAccRaf=0; Actions['render-accounts']?.(); };
-  _renderAccRaf=typeof requestAnimationFrame==='function'?requestAnimationFrame(run):setTimeout(run,0);
+  /* Không dùng rAF khi tab đang ẩn: rAF bị treo nên danh sách tài khoản không vẽ ra
+     cho tới khi người dùng quay lại tab (lỗi "vào trang quản trị phải F5 mới thấy"). */
+  _renderAccRaf=(typeof document!=='undefined'&&document.hidden)
+    ? setTimeout(run,16)
+    : (typeof requestAnimationFrame==='function'?requestAnimationFrame(run):setTimeout(run,16));
 }
 function loadAdminPanels(){
   if(!CVN.db) return;
@@ -586,7 +590,7 @@ const ADMIN_AUDIT_LABELS={
   data_updated:'Cập nhật KQ', data_cleared:'Xóa dữ liệu đài', data_exported:'Xuất .TXT',
   logs_cleared:'Xóa hết nhật ký', log_deleted:'Xóa dòng nhật ký', history_chunk_deleted:'Xóa mục dự đoán',
   algo_updated:'Lưu thuật toán', algo_reset:'Mặc định thuật toán', preset_applied:'Áp dụng Preset',
-  preset_saved:'Lưu Preset', preset_deleted:'Xóa Preset', weights_imported:'Nhập JSON cấu hình', weights_exported:'Xuất JSON cấu hình',
+  preset_saved:'Lưu Preset', preset_deleted:'Xóa Preset', preset8f_sync12:'Gộp 12 số vào Preset 8F', weights_imported:'Nhập JSON cấu hình', weights_exported:'Xuất JSON cấu hình',
   backup_exported:'Sao lưu JSON', backup_restored:'Khôi phục JSON', code_exported:'Xuất Code HTML',
   embeds_updated:'Cập nhật nhúng', accounts_exported:'Xuất DS tài khoản', logs_exported:'Xuất nhật ký',
   donate_approved:'Duyệt Donate', donate_rejected:'Từ chối Donate', donate_revoked:'Thu hồi Donate', donate_deleted:'Xóa yêu cầu Donate'
@@ -6385,6 +6389,12 @@ document.addEventListener('toggle',e=>{
   document.getElementById('btnExportCode')?.classList.add('hidden');
   document.getElementById('adminDeleteBtn')?.classList.add('hidden'); document.getElementById('adminUpdateBoard')?.classList.add('hidden'); document.getElementById('viewAdminBtn')?.classList.add('hidden');
   document.getElementById('mobAdminBtn')?.classList.add('hidden');
+  /* Nếu phiên đã được khôi phục trước khi file này chạy xong, áp lại quyền để nút Quản trị/Lịch sử không bị ẩn nhầm */
+  if(typeof CVN!=='undefined'&&CVN.user&&CVN.user.name&&CVN.user.role&&CVN.user.role!=='guest'&&typeof applyRoleUI==='function'){
+    applyRoleUI(CVN.user.role,CVN.user.name);
+    const hb=document.getElementById('headerButtonsGroup'); if(hb) hb.style.display='flex';
+    const ov=document.getElementById('loginOverlay'); if(ov) ov.style.display='none';
+  }
   if(typeof renderMatrix!=='function') console.error('[CVN] Part 3 chưa load — renderMatrix');
   if(typeof startSyncingDatabase!=='function') console.error('[CVN] Part 2 chưa load — startSyncingDatabase');
   if(typeof renderAlgoSettings!=='function') console.error('[CVN] Part 4 chưa load — renderAlgoSettings');

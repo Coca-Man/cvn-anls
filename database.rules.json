@@ -138,7 +138,7 @@
           ".validate": "newData.isString() && newData.val() === root.child('user_access').child(auth.uid).child('role').val() && (newData.val() === 'admin' || newData.val() === 'superadmin')"
         },
         "action": {
-          ".validate": "newData.isString() && newData.val().matches(/^(account_status|account_role|account_deleted|account_created|rename_approved|rename_rejected|profile_renamed|password_changed|data_updated|data_cleared|data_exported|logs_cleared|log_deleted|history_chunk_deleted|algo_updated|algo_reset|preset_applied|preset_saved|preset_deleted|pso_preset_saved|weights_imported|weights_exported|backup_exported|backup_restored|code_exported|embeds_updated|accounts_exported|logs_exported|donate_approved|donate_rejected|donate_revoked|donate_deleted)$/)"
+          ".validate": "newData.isString() && newData.val().matches(/^(account_status|account_role|account_deleted|account_created|rename_approved|rename_rejected|profile_renamed|password_changed|data_updated|data_cleared|data_exported|logs_cleared|log_deleted|history_chunk_deleted|algo_updated|algo_reset|preset_applied|preset_saved|preset_deleted|preset8f_sync12|pso_preset_saved|weights_imported|weights_exported|backup_exported|backup_restored|code_exported|embeds_updated|accounts_exported|logs_exported|donate_approved|donate_rejected|donate_revoked|donate_deleted)$/)"
         },
         "target": {
           ".validate": "newData.isString() && newData.val().length <= 64"

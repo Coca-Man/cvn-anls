@@ -1,14 +1,15 @@
 {
   "mode": "on",
-  "version": "261127.2",
-  "releasedAt": "2026-11-27T15:00:00Z",
+  "version": "261128.1",
+  "releasedAt": "2026-11-28T02:00:00Z",
   "requireReauth": false,
-  "title": "Bộ cài đặt riêng cho từng đài — chọn bộ cho nhiều số trùng nhất",
+  "title": "Ổn định đăng nhập, tự khóa và nhật ký phiên",
   "highlights": [
-    "Mỗi đài dùng bộ cài đặt riêng, chọn từ hơn 1.400 bộ thử trên 300 kỳ: số trùng trung bình mỗi kỳ tăng 12–23% so với trước, cao hơn chọn ngẫu nhiên 12–14%.",
-    "Mỗi chế độ (Cân bằng, Gần, Xa, Hòa trộn, Markov) có bộ tốt nhất riêng. Số đặc biệt 535 vào nhóm 6 số gợi ý nhiều hơn (45,7% → 56,3%); số đặc biệt 655 vẫn chỉ để tham khảo.",
-    "Đã thử dò bộ riêng từng kỳ và chỉnh cách sinh vé 6 dãy: không bộ nào tốt hơn ổn định, nên giữ nguyên cấu hình hiện tại. Cài đặt bạn tự chỉnh vẫn giữ nguyên.",
-    "Đây là bộ khớp nhất với dữ liệu đã qua, không phải dự báo chắc chắn cho kỳ tới."
+    "Sửa lỗi sau khi tự khóa rồi tải lại trang bị đăng nhập lại từ đầu: phiên làm việc được khôi phục rồi khóa đúng như trước.",
+    "Sửa lỗi mở khóa xong bị mất nhật ký phân tích: nhật ký tiếp tục đúng phiên cũ, không phải tải lại trang.",
+    "Sửa lỗi vào trang quản trị phải tải lại trang mới thấy danh sách tài khoản/nhật ký khi tab đang chạy nền.",
+    "Phiên hết hạn sau 60 phút không hoạt động sẽ yêu cầu đăng nhập lại; tải lại trang bình thường vẫn giữ nguyên phiên, không tạo thêm dòng nhật ký.",
+    "Đăng xuất rồi tải lại trang luôn hiện trang đăng nhập, không tự đăng nhập lại; đăng nhập tiếp theo hoạt động bình thường."
   ],
   "preserveDataNotice": "Toàn bộ dữ liệu cá nhân trong trình duyệt (Sổ lưu, Ngân sách, Trọng số, Preset, Cài đặt giao diện, Trang nhúng, Mã thiết bị, Nhật ký) và dữ liệu trên hệ thống đều được giữ nguyên 100%."
 }

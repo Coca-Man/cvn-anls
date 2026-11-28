@@ -1171,6 +1171,10 @@ function writeLastActive(value=Date.now()){ try{ localStorage.setItem('cvn_last_
 function clearLastActive(){ try{ localStorage.removeItem('cvn_last_active'); _lastActiveWriteAt=0; }catch{} }
 function setSessionFlag(k,on){ try{ if(on) localStorage.setItem(k,'1'); else localStorage.removeItem(k); }catch{} }
 function getSessionFlag(k){ try{ return localStorage.getItem(k)==='1'; }catch{ return false; } }
+const LOCKED_IDENTITY_KEY='cvn_locked_identity';
+function saveLockedIdentity(){ if(!CVN.user||!CVN.user.name) return; try{ localStorage.setItem(LOCKED_IDENTITY_KEY,JSON.stringify({ uid:CVN.user.uid, name:CVN.user.name, role:CVN.user.role, at:Date.now() })); }catch{} }
+function readLockedIdentity(){ try{ return JSON.parse(localStorage.getItem(LOCKED_IDENTITY_KEY)||'null'); }catch{ return null; } }
+function clearLockedIdentity(){ try{ localStorage.removeItem(LOCKED_IDENTITY_KEY); }catch{} }
 function resetIdleTimer(force=false){
   const now=Date.now();
   if(force!==true&&_idleTimer&&now-_lastIdleResetAt<1000) return;
@@ -1183,12 +1187,6 @@ function resetIdleTimer(force=false){
   if(CVN.user.name&&!isLocked&&(force===true||now-_lastActiveWriteAt>=2000)) writeLastActive(now);
 }
 ['mousemove','keydown','click','scroll','touchstart'].forEach(evt=>document.addEventListener(evt,()=>resetIdleTimer(false),{ passive:true }));
-function checkLastActiveTimeout(){
-  if(getSessionFlag('cvn_explicit_logout')||getSessionFlag('cvn_session_locked')) return false;
-  const lastActive=readLastActive();
-  if(lastActive&&Date.now()-parseInt(lastActive,10)>IDLE_TIMEOUT_MS){ clearLastActive(); return false; }
-  return true;
-}
 
 /* ═══ 2.10 — MATRIX RENDERING ═══ */
 const HEAT_PALETTES={
@@ -2881,6 +2879,7 @@ async function verifyCurrentPassword(password){
     return { success:true };
   }catch(err){
     if(err.code==='auth/wrong-password'||err.code==='auth/invalid-credential') return { success:false, error:'Mật khẩu không đúng.' };
+    if(err.code==='auth/network-request-failed') return { success:false, error:'Cần kết nối mạng để xác thực mở khóa. Kiểm tra mạng rồi thử lại.' };
     if(err.code==='auth/too-many-requests') return { success:false, error:'Quá nhiều lần thử. Vui lòng đợi vài phút.' };
     return { success:false, error:err.message||'Lỗi xác thực.' };
   }
@@ -2914,6 +2913,8 @@ Actions['reset-browser-session']=async function(){
     stopAllDbListeners();
     try{ CVN.db?.goOffline(); }catch{}
     clearLastActive(); setSessionFlag('cvn_explicit_logout',false); setSessionFlag('cvn_session_locked',false);
+    clearLockedIdentity();
+    if(CVN.user&&CVN.user.uid) clearSessionCache(CVN.user.uid);
     await safeAuthSignOut();
     clearFirebaseWebStorage(true);
     setCleanBootFlag(false);
@@ -2951,7 +2952,6 @@ Actions['login']=async function(){
   let signedInCred=null;
   try{
     stopAllDbListeners();
-    setSessionFlag('cvn_explicit_logout',false); setSessionFlag('cvn_session_locked',false);
     try{ CVN.db?.goOnline(); }catch{}
     if(CVN._pendingSignOutPromise) await Promise.race([CVN._pendingSignOutPromise,new Promise(r=>setTimeout(r,800))]);
     const email=toAuthEmail(username);
@@ -2985,31 +2985,40 @@ Actions['login']=async function(){
     errEl.style.display='block';
   }finally{ btn.disabled=false; btn.textContent='ĐĂNG NHẬP'; CVN._loginInProgress=false; }
 };
-async function onLoginSuccess(username,role,firebaseUser){
-  CVN.user={ name:username, role, uid:firebaseUser.uid, email:firebaseUser.email };
-  setSessionFlag('cvn_explicit_logout',false); setSessionFlag('cvn_session_locked',false); setCleanBootFlag(false);
-  if(typeof Hub!=='undefined') Hub._syncedGame='';
-  if(typeof Ledger!=='undefined'&&Ledger._evalCache) Ledger._evalCache.clear();
-  document.getElementById('loginOverlay').style.display='none';
-  document.getElementById('lockOverlay').style.display='none';
-  document.getElementById('headerButtonsGroup').style.display='flex';
-  document.getElementById('loginPass').value='';
-  applyRoleUI(role,username);
+function initSessionServices(){
   try{ CVN.db?.goOnline(); }catch{}
-  CVN._sessionLogPromise=startSessionLog();
   setResultDrawerOpen(false);
   startSyncingDatabase();
   startUserAccessWatcher();
   if(typeof startDonateWatcher==='function') startDonateWatcher();
-  if(typeof loadAdminPanels==='function'&&(role==='admin'||role==='superadmin')) loadAdminPanels();
-  if(typeof loadMemberLogs==='function'&&role==='member') loadMemberLogs();
-  if(typeof loadMemberChangeRequests==='function'&&role==='member'&&username!=='xemchung') loadMemberChangeRequests();
+  if(typeof loadAdminPanels==='function'&&(CVN.user.role==='admin'||CVN.user.role==='superadmin')) loadAdminPanels();
+  if(typeof loadMemberLogs==='function'&&CVN.user.role==='member') loadMemberLogs();
+  if(typeof loadMemberChangeRequests==='function'&&CVN.user.role==='member'&&CVN.user.name!=='xemchung') loadMemberChangeRequests();
   resetIdleTimer(true);
   CVN._reconcileDone=false;
   if(typeof recalcLocalNotifications==='function') recalcLocalNotifications('login'); else refreshDrawLamp();
   if(typeof syncDonateUI==='function') syncDonateUI();
+}
+async function onLoginSuccess(username,role,firebaseUser,opts={}){
+  const restored=!!opts.restored;
+  CVN.user={ name:username, role, uid:firebaseUser.uid, email:firebaseUser.email };
+  setSessionFlag('cvn_explicit_logout',false); setSessionFlag('cvn_session_locked',false); setCleanBootFlag(false);
+  if(typeof Hub!=='undefined') Hub._syncedGame='';
+  if(typeof Ledger!=='undefined'&&Ledger._evalCache) Ledger._evalCache.clear();
+  const loginOv=document.getElementById('loginOverlay');
+  if(loginOv) loginOv.style.display='none';
+  const lockOv=document.getElementById('lockOverlay');
+  if(lockOv) lockOv.style.display='none';
+  const hb=document.getElementById('headerButtonsGroup');
+  if(hb) hb.style.display='flex';
+  const passEl=document.getElementById('loginPass');
+  if(passEl) passEl.value='';
+  setLoginRestoreHint(false);
+  applyRoleUI(role,username);
+  CVN._sessionLogPromise = opts.deferLog ? Promise.resolve() : (restored ? resumeSessionLog() : startSessionLog());
+  initSessionServices();
   if(typeof handlePostLoginVersionNotice==='function') handlePostLoginVersionNotice();
-  Utils.toast(`Xin chào ${username}!`,'success',2500);
+  if(!restored) Utils.toast(`Xin chào ${username}!`,'success',2500);
 }
 function stopUserAccessWatcher(){
   if(CVN._accessWatchRef){ CVN._accessWatchRef.off('value'); CVN._accessWatchRef=null; }
@@ -3024,6 +3033,8 @@ function startUserAccessWatcher(){
     if(!val||val.status==='locked'){
       stopAllDbListeners();
       clearLastActive(); setSessionFlag('cvn_explicit_logout',true); setSessionFlag('cvn_session_locked',false);
+      clearLockedIdentity();
+      if(CVN.user.uid) clearSessionCache(CVN.user.uid);
       if(_idleTimer) clearTimeout(_idleTimer);
       CVN.user.name=''; CVN.user.role='guest';
       Utils.toast(!val?'Tài khoản đã bị thu hồi quyền truy cập.':'Tài khoản của bạn vừa bị khóa.','error',5000);
@@ -3069,7 +3080,7 @@ function applyRoleUI(role,username){
     memberReqBox:document.getElementById('memberChangeRequestsBox')
   };
   if(els.exportCodeBtn) els.exportCodeBtn.classList.toggle('hidden',role!=='superadmin');
-  els.viewAdminBtn.classList.remove('hidden');
+  if(els.viewAdminBtn) els.viewAdminBtn.classList.remove('hidden');
   const mobAdminBtn=document.getElementById('mobAdminBtn');
   if(mobAdminBtn){
     mobAdminBtn.classList.remove('hidden');
@@ -3082,14 +3093,14 @@ function applyRoleUI(role,username){
   }
   const donateOn=typeof isDonateEnabled==='function'?isDonateEnabled():true;
   if(role==='superadmin'){
-    els.adminDeleteBtn.classList.remove('hidden');
-    els.adminUpdateBox.classList.remove('hidden');
-    els.viewAdminBtn.textContent='🛡️ QUẢN TRỊ';
-    els.adminWrapper.classList.remove('hidden');
-    els.memberWrapper.classList.add('hidden');
-    els.headerTitle.textContent=`Xin chào: ${username}`;
-    els.clearLogsBtn.classList.remove('hidden');
-    els.sharedPwdBox.classList.remove('hidden');
+    if(els.adminDeleteBtn) els.adminDeleteBtn.classList.remove('hidden');
+    if(els.adminUpdateBox) els.adminUpdateBox.classList.remove('hidden');
+    if(els.viewAdminBtn) els.viewAdminBtn.textContent='🛡️ QUẢN TRỊ';
+    if(els.adminWrapper) els.adminWrapper.classList.remove('hidden');
+    if(els.memberWrapper) els.memberWrapper.classList.add('hidden');
+    if(els.headerTitle) els.headerTitle.textContent=`Xin chào: ${username}`;
+    if(els.clearLogsBtn) els.clearLogsBtn.classList.remove('hidden');
+    if(els.sharedPwdBox) els.sharedPwdBox.classList.remove('hidden');
     if(els.selfTitle) els.selfTitle.textContent='🔐 Tự đổi Tên / Mật khẩu Superadmin (Cập nhật trực tiếp)';
     if(els.reqNewUserWrap) els.reqNewUserWrap.classList.remove('hidden');
     if(els.btnDirect){ els.btnDirect.classList.remove('hidden'); els.btnDirect.textContent='⚡ CẬP NHẬT TÀI KHOẢN'; }
@@ -3102,14 +3113,14 @@ function applyRoleUI(role,username){
     return;
   }
   if(role==='admin'){
-    els.adminDeleteBtn.classList.add('hidden');
-    els.adminUpdateBox.classList.remove('hidden');
-    els.viewAdminBtn.textContent='🛡️ QUẢN TRỊ';
-    els.adminWrapper.classList.remove('hidden');
-    els.memberWrapper.classList.add('hidden');
-    els.headerTitle.textContent=`Xin chào: ${username}`;
-    els.clearLogsBtn.classList.add('hidden');
-    els.sharedPwdBox.classList.remove('hidden');
+    if(els.adminDeleteBtn) els.adminDeleteBtn.classList.add('hidden');
+    if(els.adminUpdateBox) els.adminUpdateBox.classList.remove('hidden');
+    if(els.viewAdminBtn) els.viewAdminBtn.textContent='🛡️ QUẢN TRỊ';
+    if(els.adminWrapper) els.adminWrapper.classList.remove('hidden');
+    if(els.memberWrapper) els.memberWrapper.classList.add('hidden');
+    if(els.headerTitle) els.headerTitle.textContent=`Xin chào: ${username}`;
+    if(els.clearLogsBtn) els.clearLogsBtn.classList.add('hidden');
+    if(els.sharedPwdBox) els.sharedPwdBox.classList.remove('hidden');
     if(els.selfTitle) els.selfTitle.textContent='🔐 Tự đổi Tên & Mật khẩu Admin (Trực tiếp)';
     if(els.reqNewUserWrap) els.reqNewUserWrap.classList.remove('hidden');
     if(els.btnDirect){ els.btnDirect.classList.remove('hidden'); els.btnDirect.textContent='⚡ ĐỔI TÊN & MẬT KHẨU'; }
@@ -3120,26 +3131,30 @@ function applyRoleUI(role,username){
     if(donateQuickBar) donateQuickBar.classList.add('hidden');
     return;
   }
-  els.adminDeleteBtn.classList.add('hidden');
-  els.adminUpdateBox.classList.add('hidden');
-  els.adminWrapper.classList.add('hidden');
-  els.memberWrapper.classList.remove('hidden');
+  if(els.adminDeleteBtn) els.adminDeleteBtn.classList.add('hidden');
+  if(els.adminUpdateBox) els.adminUpdateBox.classList.add('hidden');
+  if(els.adminWrapper) els.adminWrapper.classList.add('hidden');
+  if(els.memberWrapper) els.memberWrapper.classList.remove('hidden');
   if(username==='xemchung'){
-    els.viewAdminBtn.textContent='📋 LỊCH SỬ CỦA BẠN';
-    els.sharedPwdBox.classList.add('hidden');
+    if(els.viewAdminBtn) els.viewAdminBtn.textContent='📋 LỊCH SỬ CỦA BẠN';
+    if(els.sharedPwdBox) els.sharedPwdBox.classList.add('hidden');
     if(els.memberReqBox) els.memberReqBox.classList.add('hidden');
-    els.headerTitle.textContent=`Xin chào: ${username}`;
+    if(els.headerTitle) els.headerTitle.textContent=`Xin chào: ${username}`;
   } else {
-    els.viewAdminBtn.textContent='📋 LỊCH SỬ & TÀI KHOẢN';
-    els.sharedPwdBox.classList.remove('hidden');
+    if(els.viewAdminBtn) els.viewAdminBtn.textContent='📋 LỊCH SỬ & TÀI KHOẢN';
+    if(els.sharedPwdBox) els.sharedPwdBox.classList.remove('hidden');
     if(els.memberReqBox) els.memberReqBox.classList.remove('hidden');
     if(els.selfTitle) els.selfTitle.textContent='🔐 Tự đổi Mật khẩu · Gửi yêu cầu đổi TÊN (Admin / Superadmin duyệt)';
     if(els.reqNewUserWrap) els.reqNewUserWrap.classList.remove('hidden');
     if(els.btnDirect){ els.btnDirect.classList.remove('hidden'); els.btnDirect.textContent='🔑 ĐỔI MẬT KHẨU NHANH'; }
     if(els.btnReq){ els.btnReq.classList.remove('hidden'); els.btnReq.textContent='📨 GỬI YÊU CẦU ĐỔI TÊN'; }
-    els.headerTitle.textContent=`Xin chào: ${username}`;
+    if(els.headerTitle) els.headerTitle.textContent=`Xin chào: ${username}`;
   }
 }
+const sessionCacheKey=uid=>'cvn_last_session_'+(uid||'');
+function clearSessionCache(uid){ try{ localStorage.removeItem(sessionCacheKey(uid)); }catch{} }
+function readSessionCache(uid){ try{ const d=JSON.parse(localStorage.getItem(sessionCacheKey(uid))||'null'); return d&&d.key?d:null; }catch{ return null; } }
+function writeSessionCache(uid,key){ try{ localStorage.setItem(sessionCacheKey(uid),JSON.stringify({ key, at:Date.now() })); }catch{} }
 async function startSessionLog(){
   const timeStr=VNTime.dateTimeStr();
   const roleVN=CVN.user.role==='superadmin'?'Superadmin':CVN.user.role==='admin'?'Admin thường':'Thành viên';
@@ -3151,10 +3166,42 @@ async function startSessionLog(){
       ref.set({ username:CVN.user.name, role:roleVN, time:timeStr, snapshot:'Chưa kích hoạt Phân tích', uid:CVN.user.uid, lvl:roleLevel() }),
       new Promise((_,rej)=>setTimeout(()=>rej(new Error('session_log_timeout')),3500))
     ]);
+    writeSessionCache(CVN.user.uid,ref.key);
   }catch(err){ console.warn(err.message); }
 }
+/* F5/khôi phục phiên: KHÔNG tạo dòng nhật ký mới, dùng tiếp phiên gần nhất để giữ nhật ký phân tích */
+async function resumeSessionLog(){
+  CVN.predictionCount=0; CVN.cachedLogSnapshot='Chưa kích hoạt Phân tích';
+  CVN.sessionKey=null; CVN.viewingSessionKey=null;
+  if(!CVN.db||!CVN.user.uid) return;
+  const timeout=ms=>new Promise(r=>setTimeout(()=>r(null),ms));
+  try{
+    let key=readSessionCache(CVN.user.uid)?.key||null;
+    if(!key){
+      const snap=await Promise.race([
+        CVN.db.ref('login_history').orderByChild('username').equalTo(CVN.user.name).limitToLast(1).once('value'),
+        timeout(4000)
+      ]);
+      if(snap) snap.forEach(c=>{ key=c.key; });
+    }
+    if(!key) return;
+    const cur=await Promise.race([CVN.db.ref('login_history/'+key).once('value'),timeout(3500)]);
+    /* cur=null: chưa kết luận được (mất mạng/bị khóa nên DB offline) → GIỮ cache để lần khôi phục sau dùng tiếp */
+    if(!cur) return;
+    const val=cur.val();
+    if(!val||val.uid!==CVN.user.uid){ clearSessionCache(CVN.user.uid); return; }
+    CVN.sessionKey=key; CVN.viewingSessionKey=key;
+    const text=String(val.snapshot||'');
+    CVN.cachedLogSnapshot=text||'Chưa kích hoạt Phân tích';
+    let max=0; (text.match(/\[Lần\s+(\d+)/g)||[]).forEach(s=>{ const n=parseInt(s.replace(/\D+/g,''),10)||0; if(n>max) max=n; });
+    CVN.predictionCount=max;
+    writeSessionCache(CVN.user.uid,key);
+  }catch(err){ console.warn('Không khôi phục được nhật ký phiên:',err?.message||err); }
+}
 Actions['lock-session']=function(){
+  if(!CVN.user||!CVN.user.name) return;
   setSessionFlag('cvn_session_locked',true);
+  saveLockedIdentity();
   document.getElementById('lockOverlay').style.display='flex';
   updateClock(true);
   document.getElementById('lockTitleText').innerHTML=`Xin chào [ ${escapeHtml(CVN.user.name)} ],<br>Phiên làm việc đang khóa`;
@@ -3172,9 +3219,12 @@ Actions['unlock']=async function(){
   const r=await verifyCurrentPassword(pass);
   if(r.success){
     clearLoginAttempts(lockKey);
+    clearLockedIdentity();
     setSessionFlag('cvn_session_locked',false);
     document.getElementById('lockOverlay').style.display='none'; passEl.value='';
     try{ CVN.db?.goOnline(); }catch{}
+    if(typeof initSessionServices==='function'&&!CVN._accessWatchRef) initSessionServices();
+    if(!CVN.sessionKey&&CVN.user.uid) CVN._sessionLogPromise=resumeSessionLog();
     resetIdleTimer(true);
     Utils.toast('Đã mở khóa','success',2000);
   } else {
@@ -3195,6 +3245,8 @@ Actions['logout']=async function(){
   if(!confirm('Đăng xuất khỏi hệ thống?')) return;
   if(_idleTimer) clearTimeout(_idleTimer);
   stopAllDbListeners(); clearLastActive(); setSessionFlag('cvn_explicit_logout',true); setSessionFlag('cvn_session_locked',false);
+  clearLockedIdentity();
+  if(CVN.user&&CVN.user.uid) clearSessionCache(CVN.user.uid);
   await safeAuthSignOut();
   clearFirebaseWebStorage(true);
   location.reload();
@@ -3202,6 +3254,8 @@ Actions['logout']=async function(){
 Actions['switch-account']=async function(){
   if(_idleTimer) clearTimeout(_idleTimer);
   stopAllDbListeners(); clearLastActive(); setSessionFlag('cvn_explicit_logout',true); setSessionFlag('cvn_session_locked',false);
+  clearLockedIdentity();
+  if(CVN.user&&CVN.user.uid) clearSessionCache(CVN.user.uid);
   await safeAuthSignOut();
   clearFirebaseWebStorage(true);
   location.reload();
@@ -3213,12 +3267,36 @@ Actions['toggle-login-pass']=function(el){
   inp.type=show?'text':'password';
   el.textContent=show?'🙈':'👁️';
 };
+async function hardSignOutAndClear(keepLogoutFlag=false){
+  if(CVN.user&&CVN.user.uid) clearSessionCache(CVN.user.uid);
+  setLoginRestoreHint(false);
+  stopAllDbListeners();
+  if(_idleTimer) clearTimeout(_idleTimer);
+  clearLastActive(); clearLockedIdentity();
+  setSessionFlag('cvn_session_locked',false);
+  if(!keepLogoutFlag) setSessionFlag('cvn_explicit_logout',false);
+  CVN.user.name=''; CVN.user.role='guest'; CVN.user.uid=null; CVN.user.email='';
+  const lk=document.getElementById('lockOverlay'); if(lk) lk.style.display='none';
+  const ov=document.getElementById('loginOverlay'); if(ov) ov.style.display='flex';
+  const hb=document.getElementById('headerButtonsGroup'); if(hb) hb.style.display='none';
+  try{ CVN.db?.goOffline(); }catch{}
+  await safeAuthSignOut();
+  /* Không xoá IndexedDB khi vẫn còn phiên SDK đang dùng (dễ xoá nhầm phiên đăng nhập kế tiếp);
+     cờ cvn_explicit_logout chặn tự đăng nhập lại kể cả khi bộ nhớ Auth còn sót. */
+  if(CVN.auth&&CVN.auth.currentUser) clearFirebaseWebStorage(true);
+}
+function setLoginRestoreHint(on){
+  const el=document.getElementById('loginRestoreHint');
+  if(el) el.classList.toggle('hidden',!on);
+}
 function startAuthObserver(){
   CVN.auth.onAuthStateChanged(async user=>{
     const opSeq=CVN._authOpSeq||0;
     if(!user){
+      setLoginRestoreHint(false);
       const loginVis=document.getElementById('loginOverlay')?.style.display!=='none';
-      if(!loginVis&&CVN.user.name){
+      const lockVis=document.getElementById('lockOverlay')?.style.display==='flex';
+      if(!loginVis&&CVN.user.name&&!lockVis){
         stopAllDbListeners(); clearLastActive(); setSessionFlag('cvn_session_locked',false);
         Utils.toast('Phiên đăng nhập hết hạn.','warning',5000); setTimeout(()=>location.reload(),2000);
       }
@@ -3227,21 +3305,70 @@ function startAuthObserver(){
     if(CVN._loginInProgress) return;
     const loginOv=document.getElementById('loginOverlay');
     if(!loginOv||loginOv.style.display==='none') return;
-    if(!checkLastActiveTimeout()){
-      const wasLocked=getSessionFlag('cvn_session_locked'), wasLogout=getSessionFlag('cvn_explicit_logout');
-      clearLastActive(); setSessionFlag('cvn_explicit_logout',false); setSessionFlag('cvn_session_locked',false);
-      if(!wasLogout&&!wasLocked) Utils.toast('Phiên làm việc đã hết hạn do không hoạt động quá 60 phút. Vui lòng đăng nhập lại.','warning',6000);
-      await safeAuthSignOut();
-      clearFirebaseWebStorage(true);
+    if(getSessionFlag('cvn_explicit_logout')){ await hardSignOutAndClear(true); return; }
+    setLoginRestoreHint(true);
+    const locked=getSessionFlag('cvn_session_locked');
+    const lastActive=readLastActive();
+    const idleExpired=!!lastActive&&Date.now()-parseInt(lastActive,10)>IDLE_TIMEOUT_MS;
+    if(locked&&idleExpired){
+      setSessionFlag('cvn_explicit_logout',true);
+      await hardSignOutAndClear(true);
+      Utils.toast('Phiên làm việc đã hết hạn do không hoạt động quá 60 phút. Vui lòng đăng nhập lại.','warning',6000);
+      return;
+    }
+    if(locked){
+      try{
+        const access=await readUserAccess(user.uid,user,12000);
+        if(CVN._loginInProgress||opSeq!==(CVN._authOpSeq||0)) return;
+        if(!access||access.status==='locked'){ setSessionFlag('cvn_explicit_logout',true); await hardSignOutAndClear(true); return; }
+        const username=access.username||access.user||fromAuthEmail(user.email);
+        await onLoginSuccess(username,access.role||'member',user,{restored:true,deferLog:true});
+        Actions['lock-session']();
+        Utils.toast('Phiên làm việc đang khóa. Nhập mật khẩu để mở khóa.','info',3000);
+      }catch(err){
+        const cached=readLockedIdentity();
+        if(cached&&cached.uid===user.uid&&cached.name){
+          CVN.user={ name:cached.name, role:cached.role||'member', uid:user.uid, email:user.email };
+          setLoginRestoreHint(false);
+          const ov=document.getElementById('loginOverlay'); if(ov) ov.style.display='none';
+          const hb=document.getElementById('headerButtonsGroup'); if(hb) hb.style.display='flex';
+          applyRoleUI(CVN.user.role,CVN.user.name);
+          Actions['lock-session']();
+        } else {
+          setSessionFlag('cvn_explicit_logout',true);
+          await hardSignOutAndClear(true);
+        }
+      }
+      return;
+    }
+    if(idleExpired){
+      setSessionFlag('cvn_explicit_logout',true);
+      await hardSignOutAndClear(true);
+      Utils.toast('Phiên làm việc đã hết hạn do không hoạt động quá 60 phút. Vui lòng đăng nhập lại.','warning',6000);
       return;
     }
     try{
       const access=await readUserAccess(user.uid,user,12000);
       if(CVN._loginInProgress||opSeq!==(CVN._authOpSeq||0)) return;
-      if(!access||access.status==='locked'){ await safeAuthSignOut(); return; }
+      if(!access||access.status==='locked'){ setSessionFlag('cvn_explicit_logout',true); await hardSignOutAndClear(true); return; }
       const username=access.username||access.user||fromAuthEmail(user.email);
-      await onLoginSuccess(username,access.role||'member',user);
-    }catch(err){ console.warn('Restore fail:',err?.message||err); }
+      await onLoginSuccess(username,access.role||'member',user,{restored:true});
+    }catch(err){ console.warn('Restore fail:',err?.message||err); setLoginRestoreHint(false); }
+  });
+  window.addEventListener('storage',e=>{
+    if(!e.key) return;
+    if(e.key==='cvn_explicit_logout'&&e.newValue==='1'&&CVN.user&&CVN.user.name){ location.reload(); return; }
+    if(e.key==='cvn_session_locked'){
+      const lock=document.getElementById('lockOverlay');
+      if(e.newValue==='1'&&CVN.user&&CVN.user.name&&lock&&lock.style.display!=='flex'){ Actions['lock-session'](); }
+      else if(!e.newValue&&CVN.user&&CVN.user.name&&lock&&lock.style.display==='flex'){
+        clearLockedIdentity(); lock.style.display='none';
+        try{ CVN.db?.goOnline(); }catch{}
+        if(typeof initSessionServices==='function'&&!CVN._accessWatchRef) initSessionServices();
+        resetIdleTimer(true);
+        Utils.toast('Phiên đã được mở khóa từ tab khác','info',2500);
+      }
+    }
   });
 }
 function readPendingUpdateNotice(){
@@ -3483,9 +3610,10 @@ CVN._initPromise=(async function initCore(){
   Utils.makeDraggable('extractorModalBox','draggableExtractorTitle');
   syncDonateUI();
   setupCrosshair(); setupTooltips();
-  if(mustReauth||hasCleanBootFlag()||!checkLastActiveTimeout()){
+  if(mustReauth||hasCleanBootFlag()){
     setCleanBootFlag(false);
     setSessionFlag('cvn_explicit_logout',false); setSessionFlag('cvn_session_locked',false); clearLastActive();
+    clearLockedIdentity();
     clearFirebaseWebStorage(true);
   }
   if(!initFirebase()) return;

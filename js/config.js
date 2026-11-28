@@ -3,7 +3,7 @@
    CVN SYSTEM — CONFIG, WEIGHTS, PRESETS & TOOLTIP DICTIONARY (V261127.2)
    ================================================================== */
 
-const APP_VERSION = '261127.2';
+const APP_VERSION = '261128.1';
 const APP_VERSION_KEY = 'cvn_app_version';
 const APP_CHANGELOG_SEEN_KEY = 'cvn_seen_changelog_version';
 const APP_PENDING_UPDATE_KEY = 'cvn_pending_update_notice';

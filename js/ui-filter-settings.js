@@ -2310,6 +2310,7 @@ async function pushPredictionsToLog(triggerName, purchaseMeta=null){
     const ref=CVN.db.ref('login_history').push();
     await ref.set({ username:CVN.user.name, role:roleVN, time:VNTime.dateTimeStr(), snapshot:'Chưa kích hoạt Phân tích', uid:CVN.user.uid, lvl:roleLevel() });
     CVN.sessionKey=ref.key; key=ref.key;
+    if(typeof writeSessionCache==='function') writeSessionCache(CVN.user.uid,ref.key);
   }
   const meta=purchaseMeta||{};
   const logGame=(meta.game&&CVN.GAMES[meta.game])?meta.game:CVN.currentType;
@@ -2408,6 +2409,7 @@ Actions['open-history']=async function(){
   const modal=document.getElementById('composeModal');
   if(modal?.style.display==='flex'){ Actions['close-compose'](); return; }
   closeOtherModals('compose');
+  if(!CVN.sessionKey&&CVN._sessionLogPromise){ try{ await CVN._sessionLogPromise; }catch{} }
   if(CVN.sessionKey) await viewLogSnapshot(CVN.sessionKey);
   else openHistoryModal(CVN.cachedLogSnapshot||'');
 };
