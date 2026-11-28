@@ -1,0 +1,14 @@
+{
+  "mode": "on",
+  "version": "261128.5",
+  "releasedAt": "2026-11-28T12:00:00Z",
+  "requireReauth": false,
+  "title": "Thêm nút Chia vé theo preset & tùy chọn Chặn dồn top (mặc định tắt)",
+  "highlights": [
+    "Nút 🧩 Chia vé preset ngay dưới Tạo bộ số: chia các dãy lần lượt theo 5 preset CVN (Cân bằng · Nóng · Trễ · Hòa trộn · Markov), vẫn giữ Khoá số, Hàng chục, QĐ 30K, Tổng 5K và giới hạn trùng.",
+    "Thêm Chặn dồn top trong Tiện ích → Cài đặt thuật toán → Chung & Ràng buộc: giới hạn mỗi số nằm trong tối đa N dãy của cả bộ vé. Mặc định 0 = tắt; đặt 2–3 khi tạo nhiều dãy.",
+    "Nếu khoá quá chặt khiến Chặn dồn top không thể thỏa, ứng dụng vẫn tạo dãy và cảnh báo rõ; không im lặng bỏ qua.",
+    "Áp dụng cho cả 535/645/655; không thay đổi dữ liệu Sổ lưu, Ngân sách, Preset hay cài đặt giao diện."
+  ],
+  "preserveDataNotice": "Toàn bộ dữ liệu cá nhân trong trình duyệt (Sổ lưu, Ngân sách, Trọng số, Preset, Cài đặt giao diện, Trang nhúng, Mã thiết bị, Nhật ký) và dữ liệu trên hệ thống đều được giữ nguyên 100%."
+}
