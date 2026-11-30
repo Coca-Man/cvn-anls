@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Hướng dẫn sử dụng CVN System V261130.2: chọn số, sinh tổ hợp, đọc thống kê mô tả, kiểm chứng và lưu dữ liệu an toàn.">
+<title>CVN System V261130.2 · Hướng dẫn sử dụng</title>
+<style>
+:root{--bg:#080d1a;--panel:#111a2e;--panel2:#16213a;--line:#26344f;--text:#eef4ff;--muted:#aebbd0;--cyan:#5eead4;--blue:#7dd3fc;--violet:#c4b5fd;--orange:#fdba74;--green:#86efac;--red:#fda4af;--radius:18px}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(circle at 15% 0%,#172554 0,transparent 34%),var(--bg);color:var(--text);font:15px/1.65 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}a{color:var(--blue)}code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.92em;background:#0b1222;border:1px solid #26344f;border-radius:6px;padding:1px 5px;color:#dbeafe}wrap{display:block;max-width:1120px;margin:auto;padding:0 20px}.hero{padding:64px 0 34px}.eyebrow{display:inline-flex;gap:8px;align-items:center;color:var(--cyan);font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}.eyebrow:before{content:"";width:26px;height:2px;background:var(--cyan);border-radius:2px}h1{font-size:clamp(34px,5vw,58px);line-height:1.05;letter-spacing:-.04em;margin:16px 0}h1 span{color:var(--cyan)}.lead{max-width:820px;font-size:18px;color:#cbd5e1;margin:0}.hero-meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}.pill{border:1px solid var(--line);background:#0e1729;border-radius:999px;padding:6px 12px;color:var(--muted);font-size:13px}.pill b{color:var(--text)}nav{position:sticky;top:0;z-index:5;background:rgba(8,13,26,.92);backdrop-filter:blur(12px);border-top:1px solid #1e293b;border-bottom:1px solid #1e293b;margin:12px 0 30px}.nav-inner{display:flex;gap:8px;overflow:auto;padding:11px 20px;max-width:1120px;margin:auto}nav a{white-space:nowrap;text-decoration:none;color:#cbd5e1;font-size:13px;font-weight:700;padding:7px 11px;border-radius:999px;border:1px solid transparent}nav a:hover{color:#fff;background:#17233a;border-color:#2c3b58}section{margin:0 0 28px;padding:26px;background:linear-gradient(180deg,rgba(22,33,58,.92),rgba(17,26,46,.92));border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 16px 44px rgba(0,0,0,.16)}.section-title{display:flex;align-items:flex-start;gap:14px;margin-bottom:18px}.num{display:grid;place-items:center;flex:0 0 34px;height:34px;border-radius:10px;background:#1e293b;color:var(--cyan);font-weight:900}h2{font-size:24px;line-height:1.25;margin:0}h3{font-size:17px;margin:22px 0 10px;color:#f8fafc}p{margin:0 0 12px}.muted{color:var(--muted)}.grid{display:grid;gap:14px}.grid-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-3{grid-template-columns:repeat(3,minmax(0,1fr))}.card{background:#0d1628;border:1px solid #25334d;border-radius:14px;padding:18px;min-width:0}.card h3{margin:0 0 8px;font-size:16px}.card p:last-child{margin-bottom:0}.tag{display:inline-block;margin-bottom:10px;padding:3px 8px;border-radius:999px;background:#153e3a;color:#99f6e4;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}.tag.violet{background:#34265b;color:#ddd6fe}.tag.orange{background:#4a2b18;color:#fed7aa}.flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;counter-reset:flow}.step{position:relative;background:#0c1526;border:1px solid #273754;border-radius:14px;padding:18px 14px;min-width:0}.step:not(:last-child):after{content:"→";position:absolute;right:-12px;top:50%;transform:translateY(-50%);color:#64748b;font-weight:900;z-index:1}.step b{display:block;font-size:14px;margin-bottom:6px}.step span{display:block;color:var(--muted);font-size:12.5px;line-height:1.5}.step i{display:grid;place-items:center;width:26px;height:26px;margin-bottom:12px;border-radius:8px;background:#164e63;color:#a5f3fc;font-style:normal;font-weight:900}.callout{border-left:4px solid var(--blue);background:#0c1b30;border-radius:0 12px 12px 0;padding:13px 16px;margin:14px 0;color:#dbeafe}.callout.warn{border-color:var(--orange);background:#291b12;color:#ffedd5}.callout.ok{border-color:var(--green);background:#10251c;color:#dcfce7}.callout strong{color:#fff}.table-wrap{overflow:auto;border:1px solid #293754;border-radius:12px;margin:12px 0}table{width:100%;border-collapse:collapse;font-size:14px;min-width:580px}th{background:#0a1222;color:#bae6fd;text-align:left;font-size:12px;letter-spacing:.03em;text-transform:uppercase}th,td{padding:11px 13px;border-bottom:1px solid #26344f;vertical-align:top}tr:last-child td{border-bottom:0}td{color:#e2e8f0}td strong{color:#fff}.check{list-style:none;padding:0;margin:10px 0}.check li{position:relative;padding-left:25px;margin:8px 0;color:#dbe4f0}.check li:before{content:"✓";position:absolute;left:0;color:var(--green);font-weight:900}.mini{font-size:13px;color:var(--muted)}.kpi{display:flex;align-items:baseline;gap:8px;margin:6px 0}.kpi b{font-size:30px;line-height:1;color:var(--cyan)}.kpi span{color:var(--muted);font-size:13px}.release{display:grid;grid-template-columns:170px 1fr;gap:22px}.version{font-size:13px;color:var(--cyan);font-weight:900;letter-spacing:.08em}.release h3{margin:0 0 10px}.footer{padding:22px 0 50px;color:#8290a8;font-size:13px;text-align:center}.footer b{color:#cbd5e1}details{border:1px solid #293754;border-radius:12px;background:#0d1628;margin:10px 0;padding:0 15px}summary{cursor:pointer;padding:13px 0;font-weight:800;color:#f1f5f9}details p{padding-bottom:10px;color:#cbd5e1}.mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}.nowrap{white-space:nowrap}
+@media(max-width:900px){.grid-3{grid-template-columns:1fr}.flow{grid-template-columns:1fr}.step:not(:last-child):after{content:"↓";right:50%;top:auto;bottom:-16px;transform:translateX(50%)}.release{grid-template-columns:1fr;gap:8px}}
+@media(max-width:640px){wrap{padding:0 12px}.hero{padding:38px 0 22px}.lead{font-size:16px}section{padding:19px 15px;border-radius:15px}.grid-2{grid-template-columns:1fr}h2{font-size:21px}.nav-inner{padding:9px 12px}.kpi b{font-size:26px}}
+@media print{body{background:#fff;color:#111}nav{display:none}section,.card,.step{background:#fff;box-shadow:none;break-inside:avoid}.hero{padding-top:0}.muted,.step span,.mini{color:#475569}code{background:#f1f5f9;color:#111}a{color:#0369a1}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">Hướng dẫn thành viên · V261130.2</div>
+    <h1>CVN System<br><span>Chọn số có hệ thống, đọc số liệu có bối cảnh.</span></h1>
+    <p class="lead">Công cụ hỗ trợ quan sát lịch sử, thiết lập ràng buộc, sinh tổ hợp và đối chiếu kết quả cho Lotto 5/35, Mega 6/45 và Power 6/55. Mọi thống kê chỉ mô tả quá khứ; không có số “đến hạn” và không cam kết tăng khả năng trúng thưởng.</p>
+    <div class="hero-meta">
+      <span class="pill">Phiên bản <b>261130.2</b></span>
+      <span class="pill">Cập nhật <b>30/11/2026</b></span>
+      <span class="pill">Dữ liệu mặc định <b>350 kỳ</b></span>
+      <span class="pill">Giữ nguyên <b>Sổ lưu · Preset · Cài đặt</b></span>
+    </div>
+  </div>
+</header>
+<nav aria-label="Mục lục">
+  <div class="nav-inner">
+    <a href="#bat-dau">Bắt đầu nhanh</a>
+    <a href="#du-lieu">Ba loại dữ liệu</a>
+    <a href="#chon-so">Chọn số</a>
+    <a href="#bo-sinh">Bộ sinh &amp; Preset</a>
+    <a href="#thong-ke">Thống kê</a>
+    <a href="#kiem-chung">Kiểm chứng</a>
+    <a href="#luu-tru">Lưu trữ &amp; PWA</a>
+    <a href="#hoi-dap">Hỏi đáp</a>
+  </div>
+</nav>
+<main class="wrap">
+
+<section id="bat-dau">
+  <div class="section-title"><span class="num">01</span><div><h2>Bắt đầu trong 5 bước</h2><p class="muted">Luồng sử dụng thực tế: nạp dữ liệu → chọn số → sinh tổ hợp → kiểm tra → lưu và đối chiếu.</p></div></div>
+  <div class="flow">
+    <div class="step"><i>1</i><b>Chọn đài</b><span>Lotto, Mega hoặc Power. Kiểm tra lịch sử mới nhất trên ma trận.</span></div>
+    <div class="step"><i>2</i><b>Chọn số</b><span>Mở Tiện ích → Chọn số, chọn kỳ và bấm Tải dàn.</span></div>
+    <div class="step"><i>3</i><b>Nạp lựa chọn</b><span>Nạp thành khóa cứng hoặc Dàn nguồn cứng tùy số lượng đã chọn.</span></div>
+    <div class="step"><i>4</i><b>Tạo &amp; kiểm tra</b><span>Chọn bộ sinh, số bộ/dãy rồi tạo. Đọc cảnh báo và tầng kết quả.</span></div>
+    <div class="step"><i>5</i><b>Lưu &amp; đối chiếu</b><span>Xuất mẫu hoặc lưu vào Sổ lưu để theo dõi chi phí và kết quả.</span></div>
+  </div>
+  <div class="callout"><strong>Phím tắt:</strong> <code>Ctrl/Cmd + M</code> mở hoặc thu gọn bảng Tiện ích; <code>Esc</code> đóng bảng hoặc cửa sổ đang mở.</div>
+</section>
+
+<section id="du-lieu">
+  <div class="section-title"><span class="num">02</span><div><h2>Ba bộ dữ liệu</h2><p class="muted">Cấu trúc số chính và số đặc biệt được xử lý riêng, không trộn lẫn giữa các đài.</p></div></div>
+  <div class="grid grid-3">
+    <article class="card"><span class="tag">Hằng ngày</span><h3>Lotto 5/35</h3><p><strong>5 số chính</strong> trong lồng 01–35 và <strong>1 số đặc biệt</strong> trong lồng 01–12.</p><p class="mini">Số đặc biệt có bảng chi tiết, biểu đồ và thiết lập bộ sinh riêng.</p></article>
+    <article class="card"><span class="tag violet">3 kỳ/tuần</span><h3>Mega 6/45</h3><p><strong>6 số chính</strong> trong lồng 01–45.</p><p class="mini">Không có số đặc biệt riêng; mọi phép đo cấu trúc dùng đúng 6 số chính.</p></article>
+    <article class="card"><span class="tag orange">3 kỳ/tuần</span><h3>Power 6/55</h3><p><strong>6 số chính</strong> và <strong>1 số Power</strong> trong lồng 01–55.</p><p class="mini">Tần suất gộp số Power vào lồng 01–55, tối đa một lần mỗi kỳ; cấu trúc vé vẫn dùng 6 số chính.</p></article>
+  </div>
+  <div class="callout warn"><strong>Nguyên tắc đọc:</strong> tần suất, khoảng vắng, Top số đi sau và cặp đi cùng chỉ là quan sát lịch sử. Chúng không phải tín hiệu dự đoán, không khẳng định tương quan và không bảo đảm hiệu quả tương lai.</div>
+</section>
+
+<section id="chon-so">
+  <div class="section-title"><span class="num">03</span><div><h2>Tab Chọn số</h2><p class="muted">Xem đủ bóng, chọn nhanh và nạp đúng loại ràng buộc.</p></div></div>
+  <div class="grid grid-2">
+    <div class="card">
+      <h3>Chọn kỳ và hiển thị</h3>
+      <ul class="check">
+        <li>Cửa sổ <code>10 / 30 / 50 / 100 / 200 / 350</code> kỳ; mặc định <strong>30</strong>.</li>
+        <li>Hiển thị đủ số chính theo thứ tự tự nhiên; Lotto có thêm số đặc biệt 01–12.</li>
+        <li>Có thể xem dạng Thẻ bóng hoặc Bảng chi tiết, tìm số và lọc theo hàng chục.</li>
+        <li>Gap hiện tại khớp hàng <strong>KỲ VẮNG</strong>; trùng kỳ trước hiển thị rõ Có/Không và số kỳ lặp liên tiếp.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Thao tác nhanh</h3>
+      <ul class="check">
+        <li><strong>Tải dàn:</strong> nạp toàn bộ số của đài để chọn.</li>
+        <li><strong>Rải chục:</strong> chọn 4 số ngẫu nhiên không trùng trong mỗi hàng chục.</li>
+        <li><strong>Chọn hết / Bỏ hết / Reset:</strong> thay đổi nhanh vùng chọn.</li>
+        <li><strong>Thử:</strong> đưa lựa chọn vào hàng THỬ NGHIỆM trên ma trận.</li>
+        <li><strong>Nạp lựa chọn:</strong> chuyển lựa chọn thành khóa hoặc Dàn nguồn.</li>
+      </ul>
+    </div>
+  </div>
+  <h3>Khóa cứng hay Dàn nguồn cứng?</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Lựa chọn</th><th>Kết quả khi nạp</th><th>Ý nghĩa</th></tr></thead>
+    <tbody>
+      <tr><td>Đúng số lượng số cần tạo</td><td><strong>Khóa cứng</strong></td><td>Các số đã chọn phải có mặt trong dãy do chế độ “Theo Bộ sinh” tạo.</td></tr>
+      <tr><td>Nhiều hơn số lượng cần tạo, hoặc đang ở chế độ Dàn nguồn</td><td><strong>Dàn nguồn cứng</strong></td><td>Bộ sinh chỉ được lấy số từ dàn này, kể cả ở nhánh dự phòng.</td></tr>
+      <tr><td>Khóa nằm ngoài dàn tương ứng</td><td><strong>Báo lỗi</strong></td><td>Hệ thống không tự mở rộng nguồn hoặc bỏ khóa để tạo dãy.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout ok"><strong>Top 12 trong Chọn số:</strong> mỗi số nguồn hiển thị tối đa 12 số chính hay ra sau và 12 cặp hay đi cùng, kèm số lần trong ngoặc. Đây là danh sách mô tả, không tự nạp vào bộ sinh.</div>
+</section>
+
+<section id="bo-sinh">
+  <div class="section-title"><span class="num">04</span><div><h2>Bộ sinh tổ hợp &amp; Preset</h2><p class="muted">Hai chế độ rõ ràng: áp dụng cấu hình có kiểm soát hoặc lấy mẫu hoàn toàn ngẫu nhiên.</p></div></div>
+  <div class="grid grid-2">
+    <article class="card"><span class="tag">algo4</span><h3>Ngẫu nhiên · theo Bộ sinh</h3><p>Áp dụng thông số bộ sinh, ba nhóm công tắc đang bật, khóa cứng và Dàn nguồn cứng.</p><p class="mini">Có thể nới ràng buộc mềm hoặc dùng fallback; mọi tầng kết quả đều được báo rõ.</p></article>
+    <article class="card"><span class="tag violet">algo5</span><h3>Ngẫu nhiên · hoàn toàn</h3><p>Lấy mẫu đồng đều trong toàn lồng hợp lệ.</p><p class="mini">Bỏ qua toàn bộ thông số bộ sinh, khóa, dàn chọn, dàn nguồn, lịch sử đã xóa và mọi ràng buộc.</p></article>
+  </div>
+  <h3>Ba nhóm công tắc mặc định BẬT</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Nhóm</th><th>Phạm vi</th><th>Khi tắt</th></tr></thead>
+    <tbody>
+      <tr><td><code>genConstraint</code></td><td>Ràng buộc theo từng loại xổ số</td><td>Bỏ qua toàn bộ thông số ràng buộc của nhóm.</td></tr>
+      <tr><td><code>genStructure</code></td><td>Cấu trúc và thông số bộ sinh vé</td><td>Bỏ qua nhóm cấu trúc/thông số; dùng bộ sinh ngẫu nhiên đơn giản.</td></tr>
+      <tr><td><code>genAccept</code></td><td>Quy tắc Nhận / Loại</td><td>Bỏ qua toàn bộ quy tắc Nhận/Loại của nhóm.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted">Khóa tay và Dàn nguồn cứng vẫn được giữ khi tắt nhóm. Các thiết lập này chỉ áp dụng cho “Theo Bộ sinh”.</p>
+  <h3>Số đặc biệt Lotto</h3>
+  <div class="grid grid-3">
+    <div class="card"><div class="kpi"><b>2</b><span>giới hạn lặp mặc định</span></div><p class="mini"><code>maxSpecRepeat</code> kiểm soát số lần lặp của số đặc biệt trong các kỳ gần nhau.</p></div>
+    <div class="card"><div class="kpi"><b>Bật</b><span>ưu tiên số chưa dùng</span></div><p class="mini"><code>specPreferUnused</code> ưu tiên mềm các số đặc biệt chưa xuất hiện trong phạm vi ràng buộc.</p></div>
+    <div class="card"><div class="kpi"><b>Bật</b><span>nhận số kỳ trước</span></div><p class="mini"><code>specAcceptLastDraw</code> cho phép số đặc biệt kỳ trước xuất hiện lại.</p></div>
+  </div>
+  <div class="callout"><strong>Preset:</strong> nút <em>Nạp · Lưu · Xoá</em> chỉ thao tác trên thông số bộ sinh. Preset không thay đổi thuật toán, khóa, dàn nguồn, số đang chọn hay cửa sổ thống kê. Khi kiểm chứng, mỗi preset đã lưu được chạy thành một chiến lược riêng với đúng ngân sách cấu hình của preset đó.</div>
+  <h3>Đọc kết quả sau khi tạo</h3>
+  <ul class="check">
+    <li><strong>Đúng ràng buộc:</strong> <code>best-of-N</code>, <code>retry-same-constraints</code>; với chế độ hoàn toàn là <code>random-pure</code>.</li>
+    <li><strong>Điều chỉnh mềm:</strong> <code>relaxed-overlap</code>.</li>
+    <li><strong>Fallback cứng:</strong> <code>no-bound</code>, <code>locks-only</code> hoặc <code>random-fallback</code>.</li>
+    <li><strong>Dãy lỗi:</strong> <code>none</code> được tính riêng, không phải fallback cứng.</li>
+  </ul>
+</section>
+
+<section id="thong-ke">
+  <div class="section-title"><span class="num">05</span><div><h2>Tab Thống kê</h2><p class="muted">Bảng rõ hơn, Top 8 cho từng số nguồn và biểu đồ trượt đến đúng kỳ mới nhất.</p></div></div>
+  <div class="grid grid-2">
+    <div class="card"><span class="tag">Top 8</span><h3>Số hay ra sau &amp; hay đi cùng</h3><p>Mỗi hàng là một số nguồn, sắp theo thứ tự số tự nhiên; liệt kê tối đa <strong>8 mục</strong> có tần suất cao nhất, số trong ngoặc là số lần.</p><p class="mini">“Ra sau” đếm chuyển từ kỳ nguồn sang kỳ kế tiếp. “Đi cùng” đếm trong cùng kỳ.</p></div>
+    <div class="card"><span class="tag orange">Cột bổ sung</span><h3>Số đặc biệt / số Power</h3><p>Bảng “Số hay ra sau” của số đặc biệt có thêm cột chính nó: số ĐB hoặc số Power kỳ nguồn → số ĐB hoặc số Power kỳ kế tiếp.</p><p class="mini">Cột này chỉ có ở bảng “Ra sau”; bảng “Đi cùng” giữ cấu trúc cũ.</p></div>
+  </div>
+  <h3>Biểu đồ tần suất trượt 30 kỳ</h3>
+  <div class="callout ok"><strong>Trục thời gian:</strong> quá khứ bên trái → hiện tại bên phải. Mỗi điểm là một cửa sổ trượt tối đa 30 kỳ; nhãn ngày là ngày mới nhất trong cửa sổ đó. Điểm cuối luôn khớp ngày mới nhất trong dữ liệu đang nạp.</div>
+  <ul class="check">
+    <li>Biểu đồ số chính cho phép chọn tối đa 8 số.</li>
+    <li>Lotto có biểu đồ riêng cho toàn bộ số đặc biệt 01–12.</li>
+    <li>Các bảng thống kê dùng cửa sổ <code>10/30/50/100/200/350</code> kỳ, mặc định 30.</li>
+    <li>Bảng được tăng cỡ chữ, độ tương phản và khoảng cách để dễ đọc hơn trên desktop lẫn mobile.</li>
+  </ul>
+  <div class="callout warn"><strong>Không diễn giải thành dự đoán:</strong> biểu đồ và bảng Top 8 chỉ mô tả lịch sử. Một số xuất hiện nhiều, ít hoặc vắng mặt dài không có nghĩa nó “sắp ra” hoặc “đến hạn”.</div>
+</section>
+
+<section id="kiem-chung">
+  <div class="section-title"><span class="num">06</span><div><h2>Kiểm chứng &amp; Sổ lưu</h2><p class="muted">Đối chiếu quá khứ một cách nhất quán, rồi quản lý kết quả thực tế của bạn.</p></div></div>
+  <div class="grid grid-2">
+    <div class="card"><h3>Kiểm chứng walk-forward</h3><p>Chạy bộ sinh hiện tại, ngẫu nhiên hoàn toàn và <strong>từng preset đã lưu</strong> thành các chiến lược riêng.</p><ul class="check"><li>Chỉ dùng dữ liệu trước kỳ đang chấm.</li><li>Cùng seed cho từng kỳ; ngân sách tìm kiếm đúng theo từng cấu hình.</li><li>Tách fallback cứng khỏi dãy lỗi <code>none</code>.</li><li>Chỉ ghép cặp các kỳ mà cả hai chiến lược đều tạo đủ dãy.</li></ul></div>
+    <div class="card"><h3>Sổ lưu &amp; ngân sách</h3><p>Lưu từng bộ số, gắn ngày tham chiếu và chi phí; đối chiếu khi có kỳ mới.</p><ul class="check"><li>Theo dõi số khớp trên từng dòng đã lưu.</li><li>Cập nhật chi phí và ngân sách tháng.</li><li>Hỗ trợ định dạng tin nhắn 535 / 645 / 655.</li><li>Sao lưu toàn bộ trạng thái hợp lệ bằng JSON.</li></ul></div>
+  </div>
+  <div class="callout warn"><strong>Diễn giải backtest đúng:</strong> chênh lệch số trùng trên mẫu lịch sử không chứng minh chiến lược nào dự đoán tốt hơn. Backtest chỉ mô tả quá trình đã kiểm chứng trên quá khứ.</div>
+</section>
+
+<section id="luu-tru">
+  <div class="section-title"><span class="num">07</span><div><h2>Sao lưu, khôi phục &amp; PWA</h2><p class="muted">Giữ dữ liệu cá nhân an toàn khi đổi thiết bị hoặc cập nhật ứng dụng.</p></div></div>
+  <div class="grid grid-2">
+    <div class="card"><h3>Sao lưu JSON</h3><p>Dùng chức năng Sao lưu/Khôi phục trong Sổ lưu hoặc tab Khôi phục để giữ cấu hình, preset, giao diện, tab, Sổ lưu và ngân sách.</p><p class="mini">Các trường cũ không còn được dùng được giữ trong <code>_legacy</code>, không tự khôi phục lại tính năng đã gỡ.</p></div>
+    <div class="card"><h3>Cài đặt PWA</h3><p>Trên PC/Android, bấm <strong>APP</strong> rồi chọn Cài đặt. Trên iPhone/iPad, dùng Chia sẻ → Thêm vào Màn hình chính.</p><p class="mini">Ứng dụng cần chạy qua HTTP/HTTPS, không mở trực tiếp bằng <code>file://</code>. Khi có bản mới, hãy mở lại ứng dụng để nhận bộ nhớ đệm mới.</p></div>
+  </div>
+  <div class="callout ok"><strong>Dữ liệu được giữ nguyên:</strong> Sổ lưu, Ngân sách, Trọng số, Preset, Cài đặt giao diện, Trang nhúng, Mã thiết bị, Nhật ký, bookmark và các lựa chọn hợp lệ không bị xóa khi nâng cấp.</div>
+</section>
+
+<section id="hoi-dap">
+  <div class="section-title"><span class="num">08</span><div><h2>Hỏi đáp nhanh</h2><p class="muted">Những tình huống thường gặp khi dùng.</p></div></div>
+  <details><summary>Vì sao nút “Ngẫu nhiên · hoàn toàn” không giữ khóa?</summary><p>Đây là chế độ lấy mẫu đồng đều toàn lồng và bỏ qua mọi cài đặt, khóa, dàn chọn, dàn nguồn cùng ràng buộc. Nếu muốn giữ khóa, hãy chọn “Ngẫu nhiên · theo Bộ sinh”.</p></details>
+  <details><summary>Preset có lưu khóa hoặc dàn số đã chọn không?</summary><p>Không. Preset chỉ lưu thông số bộ sinh. Thuật toán, khóa, dàn nguồn và cửa sổ thống kê là các trạng thái riêng.</p></details>
+  <details><summary>Fallback cứng có phải dãy lỗi không?</summary><p>Không. Fallback cứng vẫn tạo được dãy nhưng đã bỏ một phần ràng buộc. <code>none</code> là dãy lỗi và được báo riêng.</p></details>
+  <details><summary>Kỳ chờ dài có nghĩa số sắp ra?</summary><p>Không. Kỳ chờ, tần suất và cặp số chỉ mô tả quá khứ. Không có số “đến hạn” và không có bảo đảm tăng khả năng trúng.</p></details>
+  <details><summary>Hai nút Tạo bộ số và Xuất mẫu hiển thị thế nào trên mobile?</summary><p>Chúng được bố trí thành khung thao tác riêng, giữ kích thước chạm phù hợp và không làm tràn ngang màn hình. Trên PC, hai nút phủ đầy chiều cao khung điều khiển.</p></details>
+</section>
+
+<section id="phien-ban">
+  <div class="release">
+    <div><div class="version">V261130.2</div><p class="mini">30/11/2026</p></div>
+    <div><h3>Nội dung cập nhật</h3>
+      <ul class="check">
+        <li>Biểu đồ trượt đi đến đúng ngày mới nhất trong dữ liệu.</li>
+        <li>Thêm cột số đặc biệt/số Power kỳ kế tiếp trong bảng “Số hay ra sau”.</li>
+        <li>Thống kê dùng Top 8; tab Chọn số dùng Top 12.</li>
+        <li>Hai nút Tạo bộ số/Xuất mẫu phủ khung trên PC và đã kiểm tra ở mobile 390px, 320px.</li>
+        <li>Tăng cỡ chữ, độ tương phản và khoảng cách cho bảng thống kê; điều chỉnh nhẹ bố cục.</li>
+        <li>Sửa gap/lặp liên tiếp theo kỳ mới nhất, giữ đúng cửa sổ đã lưu và tránh kẹt ở dòng cuối khi tạo bộ 36 dòng.</li>
+        <li>Viết lại tài liệu gọn hơn, bỏ phần lịch sử và kỹ thuật không cần thiết cho người dùng hằng ngày.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<div class="footer"><b>CVN System V261130.2</b> · Tài liệu hướng dẫn thành viên · Số liệu chỉ mang tính mô tả lịch sử.</div>
+</main>
+</body>
+</html>

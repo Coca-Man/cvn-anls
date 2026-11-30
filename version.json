@@ -1,0 +1,17 @@
+{
+  "mode": "on",
+  "version": "261130.2",
+  "releasedAt": "2026-11-30T00:00:00Z",
+  "requireReauth": false,
+  "title": "V261130.2: biểu đồ tới kỳ mới nhất, Top 8/12 và giao diện dễ đọc hơn",
+  "highlights": [
+    "Biểu đồ trượt dùng cửa sổ đầy đủ và điểm cuối khớp ngày mới nhất trong dữ liệu.",
+    "Thêm cột số đặc biệt/số Power kỳ kế tiếp trong bảng Số hay ra sau.",
+    "Thống kê dùng Top 8; tab Chọn số dùng Top 12.",
+    "Hai nút Tạo bộ số/Xuất mẫu phủ khung trên PC và đã kiểm tra mobile 390px, 320px.",
+    "Tăng cỡ chữ, khoảng cách và độ tương phản cho bảng thống kê; điều chỉnh nhẹ bố cục.",
+    "Sửa gap/lặp liên tiếp theo kỳ mới nhất, giữ cửa sổ thống kê đã lưu và tránh kẹt dòng cuối khi sinh bộ 36 dòng.",
+    "Viết lại hai tài liệu ngắn gọn, trực quan; đồng bộ phiên bản và cache PWA."
+  ],
+  "preserveDataNotice": "Toàn bộ dữ liệu cá nhân trong trình duyệt (Sổ lưu, Ngân sách, Trọng số, Preset, Cài đặt giao diện, Trang nhúng, Mã thiết bị, Nhật ký) và dữ liệu trên hệ thống đều được giữ nguyên 100%."
+}
