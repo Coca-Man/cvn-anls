@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Hướng dẫn sử dụng CVN System V261130.6: chọn số, sinh tổ hợp có điểm cân bằng, phân biệt ngẫu nhiên hoàn toàn, đọc thống kê mô tả và lưu dữ liệu an toàn.">
+<title>CVN System V261130.6 · Hướng dẫn sử dụng</title>
+<style>
+:root{--bg:#080d1a;--panel:#111a2e;--panel2:#16213a;--line:#26344f;--text:#eef4ff;--muted:#aebbd0;--cyan:#5eead4;--blue:#7dd3fc;--violet:#c4b5fd;--orange:#fdba74;--green:#86efac;--red:#fda4af;--radius:18px}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(circle at 15% 0%,#172554 0,transparent 34%),var(--bg);color:var(--text);font:15px/1.65 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}a{color:var(--blue)}code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.92em;background:#0b1222;border:1px solid #26344f;border-radius:6px;padding:1px 5px;color:#dbeafe}wrap{display:block;max-width:1120px;margin:auto;padding:0 20px}.hero{padding:64px 0 34px}.eyebrow{display:inline-flex;gap:8px;align-items:center;color:var(--cyan);font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}.eyebrow:before{content:"";width:26px;height:2px;background:var(--cyan);border-radius:2px}h1{font-size:clamp(34px,5vw,58px);line-height:1.05;letter-spacing:-.04em;margin:16px 0}h1 span{color:var(--cyan)}.lead{max-width:820px;font-size:18px;color:#cbd5e1;margin:0}.hero-meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}.pill{border:1px solid var(--line);background:#0e1729;border-radius:999px;padding:6px 12px;color:var(--muted);font-size:13px}.pill b{color:var(--text)}nav{position:sticky;top:0;z-index:5;background:rgba(8,13,26,.92);backdrop-filter:blur(12px);border-top:1px solid #1e293b;border-bottom:1px solid #1e293b;margin:12px 0 30px}.nav-inner{display:flex;gap:8px;overflow:auto;padding:11px 20px;max-width:1120px;margin:auto}nav a{white-space:nowrap;text-decoration:none;color:#cbd5e1;font-size:13px;font-weight:700;padding:7px 11px;border-radius:999px;border:1px solid transparent}nav a:hover{color:#fff;background:#17233a;border-color:#2c3b58}section{margin:0 0 28px;padding:26px;background:linear-gradient(180deg,rgba(22,33,58,.92),rgba(17,26,46,.92));border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 16px 44px rgba(0,0,0,.16)}.section-title{display:flex;align-items:flex-start;gap:14px;margin-bottom:18px}.num{display:grid;place-items:center;flex:0 0 34px;height:34px;border-radius:10px;background:#1e293b;color:var(--cyan);font-weight:900}h2{font-size:24px;line-height:1.25;margin:0}h3{font-size:17px;margin:22px 0 10px;color:#f8fafc}p{margin:0 0 12px}.muted{color:var(--muted)}.grid{display:grid;gap:14px}.grid-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-3{grid-template-columns:repeat(3,minmax(0,1fr))}.card{background:#0d1628;border:1px solid #25334d;border-radius:14px;padding:18px;min-width:0}.card h3{margin:0 0 8px;font-size:16px}.card p:last-child{margin-bottom:0}.tag{display:inline-block;margin-bottom:10px;padding:3px 8px;border-radius:999px;background:#153e3a;color:#99f6e4;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}.tag.violet{background:#34265b;color:#ddd6fe}.tag.orange{background:#4a2b18;color:#fed7aa}.flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;counter-reset:flow}.step{position:relative;background:#0c1526;border:1px solid #273754;border-radius:14px;padding:18px 14px;min-width:0}.step:not(:last-child):after{content:"→";position:absolute;right:-12px;top:50%;transform:translateY(-50%);color:#64748b;font-weight:900;z-index:1}.step b{display:block;font-size:14px;margin-bottom:6px}.step span{display:block;color:var(--muted);font-size:12.5px;line-height:1.5}.step i{display:grid;place-items:center;width:26px;height:26px;margin-bottom:12px;border-radius:8px;background:#164e63;color:#a5f3fc;font-style:normal;font-weight:900}.callout{border-left:4px solid var(--blue);background:#0c1b30;border-radius:0 12px 12px 0;padding:13px 16px;margin:14px 0;color:#dbeafe}.callout.warn{border-color:var(--orange);background:#291b12;color:#ffedd5}.callout.ok{border-color:var(--green);background:#10251c;color:#dcfce7}.callout strong{color:#fff}.table-wrap{overflow:auto;border:1px solid #293754;border-radius:12px;margin:12px 0}table{width:100%;border-collapse:collapse;font-size:14px;min-width:580px}th{background:#0a1222;color:#bae6fd;text-align:left;font-size:12px;letter-spacing:.03em;text-transform:uppercase}th,td{padding:11px 13px;border-bottom:1px solid #26344f;vertical-align:top}tr:last-child td{border-bottom:0}td{color:#e2e8f0}td strong{color:#fff}.check{list-style:none;padding:0;margin:10px 0}.check li{position:relative;padding-left:25px;margin:8px 0;color:#dbe4f0}.check li:before{content:"✓";position:absolute;left:0;color:var(--green);font-weight:900}.mini{font-size:13px;color:var(--muted)}.kpi{display:flex;align-items:baseline;gap:8px;margin:6px 0}.kpi b{font-size:30px;line-height:1;color:var(--cyan)}.kpi span{color:var(--muted);font-size:13px}.release{display:grid;grid-template-columns:170px 1fr;gap:22px}.version{font-size:13px;color:var(--cyan);font-weight:900;letter-spacing:.08em}.release h3{margin:0 0 10px}.footer{padding:22px 0 50px;color:#8290a8;font-size:13px;text-align:center}.footer b{color:#cbd5e1}details{border:1px solid #293754;border-radius:12px;background:#0d1628;margin:10px 0;padding:0 15px}summary{cursor:pointer;padding:13px 0;font-weight:800;color:#f1f5f9}details p{padding-bottom:10px;color:#cbd5e1}.mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}.nowrap{white-space:nowrap}.diagram{margin:18px 0;padding:16px;border:1px solid #293754;border-radius:16px;background:#08111f}.diagram svg{display:block;width:100%;height:auto}.diagram figcaption{margin-top:10px;color:var(--muted);font-size:13px;text-align:center}.tierline{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}.tier{border-radius:12px;padding:12px;border:1px solid #2a3a59;background:#0c1526;min-width:0}.tier b{display:block;font-size:13px;margin-bottom:4px}.tier span{display:block;font-size:12px;color:var(--muted);line-height:1.45}.tier.ok{border-color:#166534;background:#0b2016}.tier.soft{border-color:#9a3412;background:#22140c}.tier.bad{border-color:#7f1d1d;background:#210f12}@media(max-width:900px){.tierline{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:520px){.tierline{grid-template-columns:1fr}}
+@media(max-width:900px){.grid-3{grid-template-columns:1fr}.flow{grid-template-columns:1fr}.step:not(:last-child):after{content:"↓";right:50%;top:auto;bottom:-16px;transform:translateX(50%)}.release{grid-template-columns:1fr;gap:8px}}
+@media(max-width:640px){wrap{padding:0 12px}.hero{padding:38px 0 22px}.lead{font-size:16px}section{padding:19px 15px;border-radius:15px}.grid-2{grid-template-columns:1fr}h2{font-size:21px}.nav-inner{padding:9px 12px}.kpi b{font-size:26px}}
+@media print{body{background:#fff;color:#111}nav{display:none}section,.card,.step{background:#fff;box-shadow:none;break-inside:avoid}.hero{padding-top:0}.muted,.step span,.mini{color:#475569}code{background:#f1f5f9;color:#111}a{color:#0369a1}}
+</style>
+<style id="doc-theme">
+html[data-theme="light"]{--bg:#eef3fb;--panel:#ffffff;--panel2:#f4f8ff;--card:#ffffff;--line:#d7e1ef;--text:#0f1d33;--muted:#55657e;--cyan:#0f766e;--blue:#1d4ed8;--violet:#6d28d9;--orange:#c2410c;--green:#15803d;--red:#be123c}
+html[data-theme="light"] body{background:radial-gradient(circle at 12% 0%,#dbeafe 0,transparent 36%),radial-gradient(circle at 90% 10%,#ede9fe 0,transparent 30%),var(--bg);color:var(--text)}
+html[data-theme="light"] .lead,html[data-theme="light"] .hero .lead{color:#334155}
+html[data-theme="light"] nav{background:rgba(255,255,255,.9);border-color:#dbe3f0}
+html[data-theme="light"] nav a{color:#3b4a63}
+html[data-theme="light"] nav a:hover{background:#e8effc;color:#0f172a}
+html[data-theme="light"] section{background:linear-gradient(180deg,#ffffff,#f7faff);box-shadow:0 14px 34px rgba(15,35,70,.08)}
+html[data-theme="light"] .num{background:#e2ecfb;color:#0f766e}
+html[data-theme="light"] h3,html[data-theme="light"] h4{color:#14243f}
+html[data-theme="light"] .pill{background:#fff;color:#55657e}
+html[data-theme="light"] .pill b{color:#0f1d33}
+html[data-theme="light"] code{background:#edf3fd;border-color:#d7e1ef;color:#1e3a8a}
+html[data-theme="light"] .card,html[data-theme="light"] .node{background:#fff;border-color:#e0e8f4}
+html[data-theme="light"] .step{background:#fff;border-color:#e0e8f4}
+html[data-theme="light"] .step span{color:#5b6b84}
+html[data-theme="light"] .step i{background:#ccfbf1;color:#0f766e}
+html[data-theme="light"] .step:not(:last-child):after{color:#94a3b8}
+html[data-theme="light"] .callout{background:#eff6ff;color:#1e3a8a;border-color:#2563eb}
+html[data-theme="light"] .callout.warn{background:#fff7ed;color:#9a3412;border-color:#ea580c}
+html[data-theme="light"] .callout.ok{background:#f0fdf4;color:#166534;border-color:#16a34a}
+html[data-theme="light"] .callout strong{color:#0f1d33}
+html[data-theme="light"] table th{background:#f1f6fd;color:#1e40af}
+html[data-theme="light"] td{color:#22304a}
+html[data-theme="light"] td strong{color:#0f1d33}
+html[data-theme="light"] details{background:#fff;border-color:#e0e8f4}
+html[data-theme="light"] summary{color:#14243f}
+html[data-theme="light"] .footer{color:#64748b}
+html[data-theme="light"] .footer b{color:#334155}
+html[data-theme="light"] .tier{background:#fff;border-color:#e0e8f4}
+html[data-theme="light"] .tier.ok{background:#f0fdf4;border-color:#86efac}
+html[data-theme="light"] .tier.soft{background:#fff7ed;border-color:#fdba74}
+html[data-theme="light"] .tier.bad{background:#fef2f2;border-color:#fca5a5}
+html[data-theme="light"] .tier span,html[data-theme="light"] .mini,html[data-theme="light"] .small,html[data-theme="light"] .muted{color:#55657e}
+html[data-theme="light"] .tag{background:#ccfbf1;color:#0f766e}
+html[data-theme="light"] .tag.violet{background:#ede9fe;color:#5b21b6}
+html[data-theme="light"] .tag.orange{background:#ffedd5;color:#9a3412}
+html[data-theme="light"] .tag.blue{background:#e0f2fe;color:#075985}
+html[data-theme="light"] .kpi b{color:#0f766e}
+html[data-theme="light"] .formula{background:#f8fafc;border-color:#d7e1ef;color:#334155}
+html[data-theme="light"] .architecture .arrow{color:#475569}
+html[data-theme="light"] .release .version{color:#0f766e}
+html[data-theme="light"] .diagram{background:#f8fbff;border-color:#dbe5f2}
+html[data-theme="light"] .check li,html[data-theme="light"] .check li strong,html[data-theme="light"] details p{color:#22304a}
+html[data-theme="light"] .node b{color:#14243f}
+html[data-theme="light"] .file{color:#0e7490}
+.theme-toggle{margin-left:auto;flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:999px;padding:7px 12px;font:700 12.5px/1 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer;white-space:nowrap;transition:background .2s,border-color .2s,transform .2s}
+.theme-toggle{position:sticky;right:0;box-shadow:-10px 0 12px -10px rgba(2,6,23,.55)}
+.theme-toggle:hover{transform:translateY(-1px);border-color:var(--cyan)}
+.theme-toggle:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.theme-toggle .tt-ico{font-size:14px}
+html[data-theme="light"] .theme-toggle{background:#fff;border-color:#d7e1ef;color:#1e293b}
+/* Sơ đồ cây tĩnh, không hiệu ứng động */
+.treeflow{display:flex;flex-direction:column;max-width:800px;margin:10px auto 2px}
+.tstage{--c:#5eead4;--cs:rgba(94,234,212,.14);display:flex;align-items:flex-start;gap:13px;padding:14px 16px;border:1px solid var(--line);border-left:4px solid var(--c);border-radius:14px;background:linear-gradient(100deg,var(--cs),var(--panel) 58%);box-shadow:0 8px 20px rgba(2,8,23,.16)}
+.tico{flex:0 0 38px;width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:var(--cs);font-size:18px}
+.tmain{flex:1;min-width:0}
+.tmain b{display:block;font-size:14px;line-height:1.3;margin:1px 0 3px;color:var(--text)}
+.tmain small{display:block;font-size:12.2px;line-height:1.5;color:var(--muted)}
+.tmain small code{font-size:.92em;padding:0 3px}
+.tnum{flex:0 0 auto;padding:3px 8px;border-radius:999px;background:var(--cs);color:var(--c);font-size:11px;font-weight:900;letter-spacing:.08em}
+.tlink{height:24px;position:relative}
+.tlink:before{content:"";position:absolute;left:50%;top:0;bottom:7px;width:2px;background:var(--line);transform:translateX(-50%)}
+.tlink:after{content:"";position:absolute;left:50%;bottom:1px;width:7px;height:7px;border-right:2px solid var(--line);border-bottom:2px solid var(--line);transform:translateX(-50%) rotate(45deg)}
+.troots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:25px;padding-top:16px;position:relative}
+.troots:before{content:"";position:absolute;left:12.5%;right:12.5%;top:0;height:12px;border-top:2px solid var(--line);border-left:2px solid var(--line);border-right:2px solid var(--line);border-radius:10px 10px 0 0}
+.tleaf{position:relative;min-width:0;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.tleaf:before{content:"";position:absolute;left:50%;top:-12px;width:2px;height:12px;background:var(--line);transform:translateX(-50%)}
+.tleaf b{display:block;font-size:12.5px;line-height:1.35;color:var(--text)}
+.tleaf small{display:block;margin-top:3px;font-size:11.5px;line-height:1.45;color:var(--muted)}
+.tleaf.ok{border-color:#166534;background:rgba(22,101,52,.14)}
+.tleaf.soft{border-color:#9a3412;background:rgba(154,52,18,.12)}
+.tleaf.bad{border-color:#7f1d1d;background:rgba(127,29,29,.12)}
+.p1{--c:#5eead4;--cs:rgba(94,234,212,.15)}
+.p2{--c:#c4b5fd;--cs:rgba(196,181,253,.16)}
+.p3{--c:#7dd3fc;--cs:rgba(125,211,252,.15)}
+.p4{--c:#fdba74;--cs:rgba(253,186,116,.16)}
+.p5{--c:#86efac;--cs:rgba(134,239,172,.15)}
+html[data-theme="light"] .p1{--c:#0f766e;--cs:#e0f7f3}
+html[data-theme="light"] .p2{--c:#6d28d9;--cs:#efe9fe}
+html[data-theme="light"] .p3{--c:#0369a1;--cs:#e0f2fe}
+html[data-theme="light"] .p4{--c:#c2410c;--cs:#fff1e6}
+html[data-theme="light"] .p5{--c:#15803d;--cs:#e7f8ec}
+html[data-theme="light"] .tstage{box-shadow:0 8px 18px rgba(15,35,70,.08)}
+html[data-theme="light"] .tleaf.ok{border-color:#86efac;background:#f0fdf4}
+html[data-theme="light"] .tleaf.soft{border-color:#fdba74;background:#fff7ed}
+html[data-theme="light"] .tleaf.bad{border-color:#fca5a5;background:#fef2f2}
+@media(max-width:900px){.troots{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.troots:before,.tleaf:before{display:none}}
+@media(max-width:560px){.tstage{padding:12px 13px;gap:10px}.tnum{display:none}.tmain b{font-size:13.5px}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">Hướng dẫn thành viên · V261130.6</div>
+    <h1>CVN System<br><span>Chọn số có hệ thống, đọc số liệu có bối cảnh.</span></h1>
+    <p class="lead">Công cụ hỗ trợ quan sát lịch sử, thiết lập ràng buộc, sinh tổ hợp và đối chiếu kết quả cho Lotto 5/35, Mega 6/45 và Power 6/55. Mọi thống kê chỉ mô tả quá khứ; không có số “đến hạn” và không cam kết tăng khả năng trúng thưởng.</p>
+    <div class="hero-meta">
+      <span class="pill">Phiên bản <b>261130.6</b></span>
+      <span class="pill">Cập nhật <b>30/11/2026</b></span>
+      <span class="pill">Dữ liệu mặc định <b>350 kỳ</b></span>
+      <span class="pill">Giữ nguyên <b>Sổ lưu · Preset · Cài đặt</b></span>
+      <span class="pill">Tài liệu <b>nền sáng / tối</b></span>
+    </div>
+  </div>
+</header>
+<nav aria-label="Mục lục">
+  <div class="nav-inner">
+    <a href="#bat-dau">Bắt đầu nhanh</a>
+    <a href="#du-lieu">Ba loại dữ liệu</a>
+    <a href="#chon-so">Chọn số</a>
+    <a href="#bo-sinh">Bộ sinh &amp; Preset</a>
+    <a href="#thong-ke">Thống kê</a>
+    <a href="#kiem-chung">Kiểm chứng</a>
+    <a href="#luu-tru">Lưu trữ &amp; PWA</a>
+    <a href="#hoi-dap">Hỏi đáp</a>
+    <button type="button" class="theme-toggle" id="docTheme" aria-pressed="false" title="Chuyển nền sáng / tối" aria-label="Chuyển chế độ nền"><span class="tt-ico" aria-hidden="true">☀️</span><span class="tt-txt">Nền sáng</span></button>
+
+  </div>
+</nav>
+<main class="wrap">
+
+<section id="bat-dau">
+  <div class="section-title"><span class="num">01</span><div><h2>Bắt đầu trong 5 bước</h2><p class="muted">Luồng sử dụng thực tế: nạp dữ liệu → chọn số → sinh tổ hợp → kiểm tra → lưu và đối chiếu.</p></div></div>
+  <div class="flow">
+    <div class="step"><i>1</i><b>Chọn đài</b><span>Lotto, Mega hoặc Power. Kiểm tra lịch sử mới nhất trên ma trận.</span></div>
+    <div class="step"><i>2</i><b>Chọn số</b><span>Mở Tiện ích → Chọn số, chọn kỳ và bấm Tải dàn.</span></div>
+    <div class="step"><i>3</i><b>Nạp lựa chọn</b><span>Nạp thành khóa cứng hoặc Dàn nguồn cứng tùy số lượng đã chọn.</span></div>
+    <div class="step"><i>4</i><b>Tạo &amp; kiểm tra</b><span>Chọn bộ sinh, số bộ/dãy rồi tạo. Đọc cảnh báo và tầng kết quả.</span></div>
+    <div class="step"><i>5</i><b>Lưu &amp; đối chiếu</b><span>Xuất mẫu hoặc lưu vào Sổ lưu để theo dõi chi phí và kết quả.</span></div>
+  </div>
+  <div class="callout"><strong>Phím tắt:</strong> <code>Ctrl/Cmd + M</code> mở hoặc thu gọn bảng Tiện ích; <code>Esc</code> đóng bảng hoặc cửa sổ đang mở.</div>
+</section>
+
+<section id="du-lieu">
+  <div class="section-title"><span class="num">02</span><div><h2>Ba bộ dữ liệu</h2><p class="muted">Cấu trúc số chính và số đặc biệt được xử lý riêng, không trộn lẫn giữa các đài.</p></div></div>
+  <div class="grid grid-3">
+    <article class="card"><span class="tag">Hằng ngày</span><h3>Lotto 5/35</h3><p><strong>5 số chính</strong> trong lồng 01–35 và <strong>1 số đặc biệt</strong> trong lồng 01–12.</p><p class="mini">Số đặc biệt có bảng chi tiết, biểu đồ và thiết lập bộ sinh riêng.</p></article>
+    <article class="card"><span class="tag violet">3 kỳ/tuần</span><h3>Mega 6/45</h3><p><strong>6 số chính</strong> trong lồng 01–45.</p><p class="mini">Không có số đặc biệt riêng; mọi phép đo cấu trúc dùng đúng 6 số chính.</p></article>
+    <article class="card"><span class="tag orange">3 kỳ/tuần</span><h3>Power 6/55</h3><p><strong>6 số chính</strong> và <strong>1 số Power</strong> trong lồng 01–55.</p><p class="mini">Tần suất gộp số Power vào lồng 01–55, tối đa một lần mỗi kỳ; cấu trúc vé vẫn dùng 6 số chính.</p></article>
+  </div>
+  <div class="callout warn"><strong>Nguyên tắc đọc:</strong> tần suất, khoảng vắng, Top số đi sau và cặp đi cùng chỉ là quan sát lịch sử. Chúng không phải tín hiệu dự đoán, không khẳng định tương quan và không bảo đảm hiệu quả tương lai.</div>
+</section>
+
+<section id="chon-so">
+  <div class="section-title"><span class="num">03</span><div><h2>Tab Chọn số</h2><p class="muted">Xem đủ bóng, chọn nhanh và nạp đúng loại ràng buộc.</p></div></div>
+  <div class="grid grid-2">
+    <div class="card">
+      <h3>Chọn kỳ và hiển thị</h3>
+      <ul class="check">
+        <li>Cửa sổ <code>10 / 30 / 50 / 100 / 200 / 350</code> kỳ; mặc định <strong>30</strong>.</li>
+        <li>Hiển thị đủ số chính theo thứ tự tự nhiên; Lotto có thêm số đặc biệt 01–12.</li>
+        <li>Có thể xem dạng Thẻ bóng hoặc Bảng chi tiết, tìm số và lọc theo hàng chục.</li>
+        <li>Gap hiện tại khớp hàng <strong>KỲ VẮNG</strong>; trùng kỳ trước hiển thị rõ Có/Không và số kỳ lặp liên tiếp.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Thao tác nhanh</h3>
+      <ul class="check">
+        <li><strong>Tải dàn:</strong> nạp toàn bộ số của đài để chọn.</li>
+        <li><strong>Rải chục:</strong> chọn 4 số ngẫu nhiên không trùng trong mỗi hàng chục.</li>
+        <li><strong>Chọn hết / Bỏ hết / Reset:</strong> thay đổi nhanh vùng chọn.</li>
+        <li><strong>Thử:</strong> đưa lựa chọn vào hàng THỬ NGHIỆM trên ma trận.</li>
+        <li><strong>Nạp lựa chọn:</strong> chuyển lựa chọn thành khóa hoặc Dàn nguồn.</li>
+      </ul>
+    </div>
+  </div>
+  <h3>Khóa cứng hay Dàn nguồn cứng?</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Lựa chọn</th><th>Kết quả khi nạp</th><th>Ý nghĩa</th></tr></thead>
+    <tbody>
+      <tr><td>Đúng số lượng số cần tạo</td><td><strong>Khóa cứng</strong></td><td>Các số đã chọn phải có mặt trong dãy do chế độ “Theo Bộ sinh” tạo.</td></tr>
+      <tr><td>Nhiều hơn số lượng cần tạo, hoặc đang ở chế độ Dàn nguồn</td><td><strong>Dàn nguồn cứng</strong></td><td>Bộ sinh chỉ được lấy số từ dàn này, kể cả ở nhánh dự phòng.</td></tr>
+      <tr><td>Khóa nằm ngoài dàn tương ứng</td><td><strong>Báo lỗi</strong></td><td>Hệ thống không tự mở rộng nguồn hoặc bỏ khóa để tạo dãy.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout ok"><strong>Top 12 trong Chọn số:</strong> mỗi số nguồn hiển thị tối đa 12 số chính hay ra sau và 12 cặp hay đi cùng, kèm số lần trong ngoặc. Đây là danh sách mô tả, không tự nạp vào bộ sinh.</div>
+  <div class="callout ok"><strong>15 số gộp sau kỳ mới nhất:</strong> khối đầu tab gộp mọi kỳ có chứa ít nhất một số của kỳ mới nhất, đếm số ra ngay kỳ kế tiếp rồi lấy 15 số nhiều nhất, kèm số kỳ đối chiếu. Bấm một số để soi chi tiết; danh sách chỉ mô tả lịch sử, không dự đoán kỳ tới và không tự nạp vào bộ sinh.</div>
+</section>
+
+<section id="bo-sinh">
+  <div class="section-title"><span class="num">04</span><div><h2>Bộ sinh tổ hợp &amp; Preset</h2><p class="muted">Hai chế độ rõ ràng: áp dụng cấu hình có kiểm soát hoặc lấy mẫu hoàn toàn ngẫu nhiên.</p></div></div>
+  <div class="grid grid-2">
+    <article class="card"><span class="tag">algo4</span><h3>Ngẫu nhiên · theo Bộ sinh</h3><p>Áp dụng thông số bộ sinh, ba nhóm công tắc đang bật, khóa cứng và Dàn nguồn cứng.</p><p class="mini">Có thể nới ràng buộc mềm hoặc dùng fallback; mọi tầng kết quả đều được báo rõ.</p></article>
+    <article class="card"><span class="tag violet">algo5</span><h3>Ngẫu nhiên · hoàn toàn</h3><p>Lấy mẫu đồng đều trong toàn lồng hợp lệ, mỗi dãy nhận entropy mới.</p><p class="mini">Bỏ qua toàn bộ thông số bộ sinh, khóa, dàn chọn, dàn nguồn, lịch sử đã xóa và mọi ràng buộc. Số đặc biệt Lotto cũng lấy mẫu đều 01–12.</p></article>
+  </div>
+  <figure class="diagram">
+    <div class="treeflow" role="group" aria-label="Luồng bộ sinh: năm bước dẫn tới bốn nhóm kết quả">
+      <article class="tstage p1"><span class="tico" aria-hidden="true">🗂️</span><div class="tmain"><b>Nguồn &amp; lựa chọn</b><small>350 kỳ · khóa tay · Dàn nguồn cứng</small></div><span class="tnum">1</span></article>
+      <div class="tlink" aria-hidden="true"></div>
+      <article class="tstage p2"><span class="tico" aria-hidden="true">🔘</span><div class="tmain"><b>Ba công tắc</b><small>Ràng buộc · Cấu trúc · Nhận / Loại</small></div><span class="tnum">2</span></article>
+      <div class="tlink" aria-hidden="true"></div>
+      <article class="tstage p3"><span class="tico" aria-hidden="true">🧪</span><div class="tmain"><b>Kiểm tra nhanh</b><small>Hàng chục · Biên 5K · Tổng vé · Tổng 5K</small></div><span class="tnum">3</span></article>
+      <div class="tlink" aria-hidden="true"></div>
+      <article class="tstage p4"><span class="tico" aria-hidden="true">🧠</span><div class="tmain"><b>Best-of-N + cân bằng</b><small>Dựng trực tiếp; DFS chỉ khi Biên 5K</small></div><span class="tnum">4</span></article>
+      <div class="tlink" aria-hidden="true"></div>
+      <article class="tstage p5"><span class="tico" aria-hidden="true">🎟️</span><div class="tmain"><b>36 dãy rõ tầng</b><small>Đánh dấu tầng và cảnh báo fallback</small></div><span class="tnum">5</span></article>
+      <div class="troots" role="group" aria-label="Bốn nhóm kết quả">
+        <div class="tleaf ok"><b>Đúng ràng buộc</b><small><code>best-of-N</code> · thử lại cùng ràng buộc · <code>random-pure</code></small></div>
+        <div class="tleaf soft"><b>Nới mềm</b><small><code>relaxed-overlap</code> — chỉ nới mức trùng tối đa.</small></div>
+        <div class="tleaf bad"><b>Fallback cứng</b><small><code>no-bound</code> · <code>locks-only</code> · <code>random-fallback</code></small></div>
+        <div class="tleaf bad"><b>Dãy lỗi</b><small><code>none</code> — tính riêng, không phải fallback.</small></div>
+      </div>
+    </div>
+    <figcaption>Sơ đồ tĩnh: dòng chảy một chiều từ dữ liệu đến kết quả. Khóa tay và Dàn nguồn không bị mở rộng ở bất kỳ tầng nào; mọi tầng nới ràng buộc đều được báo rõ.</figcaption>
+  </figure>
+  <h3>Ba nhóm công tắc mặc định BẬT</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Nhóm</th><th>Phạm vi</th><th>Khi tắt</th></tr></thead>
+    <tbody>
+      <tr><td><code>genConstraint</code></td><td>Ràng buộc theo từng loại xổ số</td><td>Bỏ qua toàn bộ thông số ràng buộc của nhóm.</td></tr>
+      <tr><td><code>genStructure</code></td><td>Cấu trúc và thông số bộ sinh vé</td><td>Bỏ qua nhóm cấu trúc/thông số; dùng bộ sinh ngẫu nhiên đơn giản.</td></tr>
+      <tr><td><code>genAccept</code></td><td>Quy tắc Nhận / Loại</td><td>Bỏ qua toàn bộ quy tắc Nhận/Loại của nhóm.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted">Khóa tay và Dàn nguồn cứng vẫn được giữ khi tắt nhóm. Các thiết lập này chỉ áp dụng cho “Theo Bộ sinh”.</p>
+  <div class="grid grid-2">
+    <div class="card"><span class="tag">Mới</span><h3>Cân bằng dãy</h3><p class="mini">Mỗi ứng viên được chấm thêm điểm cân bằng: tổng quanh tâm, chẵn/lẻ, trải hàng chục, trải đuôi và hạn chế số liền kề. Nhờ vậy tạo 1 bộ hay 6 bộ chất lượng từng dãy vẫn đồng đều; dải tóm tắt hiện <strong>Cân bằng x/10</strong>. Điểm này chỉ chọn giữa các dãy đã hợp lệ, không dự đoán và không nới ràng buộc.</p></div>
+    <div class="card"><span class="tag">Tự động</span><h3>Mức phủ theo tải thực</h3><p class="mini">Khi Chặn dồn top để <code>0</code>, bộ sinh tự nâng mức phủ theo số dãy, hàng chục, mẫu 30 kỳ và Biên 5K. Nhờ vậy tạo 36 dãy không bị cạn số ở dòng cuối.</p></div>
+    <div class="card"><span class="tag violet">Tối ưu</span><h3>Chỉ dò sâu khi cần</h3><p class="mini">Hàng chục và mẫu quy đổi được dựng trực tiếp. Chỉ Biên 5K theo vị trí mới cần dò sâu, và được cắt nhánh sớm khi tổng hoặc mức trùng không thể đạt.</p></div>
+    <div class="card"><span class="tag orange">Ổn định</span><h3>Không kẹt khi tăng bộ</h3><p class="mini">Cấu hình vô nghiệm được phát hiện trước khi tìm dãy; các nhánh dự phòng vẫn giữ khóa và Dàn nguồn. Mỗi dãy được sinh trong thời gian ngắn, kể cả 36 dãy.</p></div>
+  </div>
+  <h3>Số đặc biệt Lotto</h3>
+  <div class="grid grid-3">
+    <div class="card"><div class="kpi"><b>2</b><span>giới hạn lặp mặc định</span></div><p class="mini"><code>maxSpecRepeat</code> kiểm soát số lần lặp của số đặc biệt trong các kỳ gần nhau.</p></div>
+    <div class="card"><div class="kpi"><b>Bật</b><span>ưu tiên số chưa dùng</span></div><p class="mini"><code>specPreferUnused</code> ưu tiên mềm các số đặc biệt chưa xuất hiện trong phạm vi ràng buộc.</p></div>
+    <div class="card"><div class="kpi"><b>Bật</b><span>nhận số kỳ trước</span></div><p class="mini"><code>specAcceptLastDraw</code> cho phép số đặc biệt kỳ trước xuất hiện lại.</p></div>
+  </div>
+  <div class="callout"><strong>Preset:</strong> nút <em>Nạp · Lưu · Xoá</em> chỉ thao tác trên thông số bộ sinh. Preset không thay đổi thuật toán, khóa, dàn nguồn, số đang chọn hay cửa sổ thống kê. Khi kiểm chứng, mỗi preset đã lưu được chạy thành một chiến lược riêng với đúng ngân sách cấu hình của preset đó.</div>
+  <h3>Đọc kết quả sau khi tạo</h3>
+  <ul class="check">
+    <li><strong>Đúng ràng buộc:</strong> <code>best-of-N</code>, <code>retry-same-constraints</code>; với chế độ hoàn toàn là <code>random-pure</code>.</li>
+    <li><strong>Điều chỉnh mềm:</strong> <code>relaxed-overlap</code>.</li>
+    <li><strong>Fallback cứng:</strong> <code>no-bound</code>, <code>locks-only</code> hoặc <code>random-fallback</code>.</li>
+    <li><strong>Dãy lỗi:</strong> <code>none</code> được tính riêng, không phải fallback cứng.</li>
+    <li><strong>Cân bằng:</strong> điểm 0–10 trên dải tóm tắt mô tả hình dạng dãy (tổng, chẵn/lẻ, hàng chục, đuôi, liền kề), không phải xác suất trúng.</li>
+  </ul>
+</section>
+
+<section id="thong-ke">
+  <div class="section-title"><span class="num">05</span><div><h2>Tab Thống kê</h2><p class="muted">Bảng rõ hơn, Top 8 cho từng số nguồn và biểu đồ trượt đến đúng kỳ mới nhất.</p></div></div>
+  <div class="grid grid-2">
+    <div class="card"><span class="tag">Top 8</span><h3>Số hay ra sau &amp; hay đi cùng</h3><p>Mỗi hàng là một số nguồn, sắp theo thứ tự số tự nhiên; liệt kê tối đa <strong>8 mục</strong> có tần suất cao nhất, số trong ngoặc là số lần.</p><p class="mini">“Ra sau” đếm chuyển từ kỳ nguồn sang kỳ kế tiếp. “Đi cùng” đếm trong cùng kỳ.</p></div>
+    <div class="card"><span class="tag orange">Cột bổ sung</span><h3>Số đặc biệt / số Power</h3><p>Bảng “Số hay ra sau” của số đặc biệt có thêm cột chính nó: số ĐB hoặc số Power kỳ nguồn → số ĐB hoặc số Power kỳ kế tiếp.</p><p class="mini">Cột này chỉ có ở bảng “Ra sau”; bảng “Đi cùng” giữ cấu trúc cũ.</p></div>
+  </div>
+  <h3>Biểu đồ tần suất trượt 30 kỳ</h3>
+  <div class="callout ok"><strong>Trục thời gian:</strong> quá khứ bên trái → hiện tại bên phải. Mỗi điểm là một cửa sổ trượt tối đa 30 kỳ; nhãn ngày là ngày mới nhất trong cửa sổ đó. Điểm cuối luôn khớp ngày mới nhất trong dữ liệu đang nạp.</div>
+  <ul class="check">
+    <li>Biểu đồ số chính cho phép chọn tối đa 8 số.</li>
+    <li>Lotto có biểu đồ riêng cho toàn bộ số đặc biệt 01–12.</li>
+    <li>Các bảng thống kê dùng cửa sổ <code>10/30/50/100/200/350</code> kỳ, mặc định 30.</li>
+    <li>Bảng được tăng cỡ chữ, độ tương phản và khoảng cách để dễ đọc hơn trên desktop lẫn mobile.</li>
+  </ul>
+  <div class="callout warn"><strong>Không diễn giải thành dự đoán:</strong> biểu đồ và bảng Top 8 chỉ mô tả lịch sử. Một số xuất hiện nhiều, ít hoặc vắng mặt dài không có nghĩa nó “sắp ra” hoặc “đến hạn”.</div>
+</section>
+
+<section id="kiem-chung">
+  <div class="section-title"><span class="num">06</span><div><h2>Kiểm chứng &amp; Sổ lưu</h2><p class="muted">Đối chiếu quá khứ một cách nhất quán, rồi quản lý kết quả thực tế của bạn.</p></div></div>
+  <div class="grid grid-2">
+    <div class="card"><h3>Kiểm chứng walk-forward</h3><p>Chạy bộ sinh hiện tại, ngẫu nhiên hoàn toàn và <strong>từng preset đã lưu</strong> thành các chiến lược riêng.</p><ul class="check"><li>Chỉ dùng dữ liệu trước kỳ đang chấm.</li><li>Cùng seed cho từng kỳ; ngân sách tìm kiếm đúng theo từng cấu hình.</li><li>Tách fallback cứng khỏi dãy lỗi <code>none</code>.</li><li>Chỉ ghép cặp các kỳ mà cả hai chiến lược đều tạo đủ dãy.</li></ul></div>
+    <div class="card"><h3>Sổ lưu &amp; ngân sách</h3><p>Lưu từng bộ số, gắn ngày tham chiếu và chi phí; đối chiếu khi có kỳ mới.</p><ul class="check"><li>Theo dõi số khớp trên từng dòng đã lưu.</li><li>Cập nhật chi phí và ngân sách tháng.</li><li>Hỗ trợ định dạng tin nhắn 535 / 645 / 655.</li><li>Sao lưu toàn bộ trạng thái hợp lệ bằng JSON.</li></ul></div>
+  </div>
+  <div class="callout warn"><strong>Diễn giải backtest đúng:</strong> chênh lệch số trùng trên mẫu lịch sử không chứng minh chiến lược nào dự đoán tốt hơn. Backtest chỉ mô tả quá trình đã kiểm chứng trên quá khứ.</div>
+</section>
+
+<section id="luu-tru">
+  <div class="section-title"><span class="num">07</span><div><h2>Sao lưu, khôi phục &amp; PWA</h2><p class="muted">Giữ dữ liệu cá nhân an toàn khi đổi thiết bị hoặc cập nhật ứng dụng.</p></div></div>
+  <div class="grid grid-2">
+    <div class="card"><h3>Sao lưu JSON</h3><p>Dùng chức năng Sao lưu/Khôi phục trong Sổ lưu hoặc tab Khôi phục để giữ cấu hình, preset, giao diện, tab, Sổ lưu và ngân sách.</p><p class="mini">Các trường cũ không còn được dùng được giữ trong <code>_legacy</code>, không tự khôi phục lại tính năng đã gỡ.</p></div>
+    <div class="card"><h3>Cài đặt PWA</h3><p>Trên PC/Android, bấm <strong>APP</strong> rồi chọn Cài đặt. Trên iPhone/iPad, dùng Chia sẻ → Thêm vào Màn hình chính.</p><p class="mini">Ứng dụng cần chạy qua HTTP/HTTPS, không mở trực tiếp bằng <code>file://</code>. Khi có bản mới, hãy mở lại ứng dụng để nhận bộ nhớ đệm mới.</p></div>
+  </div>
+  <div class="callout ok"><strong>Dữ liệu được giữ nguyên:</strong> Sổ lưu, Ngân sách, Trọng số, Preset, Cài đặt giao diện, Trang nhúng, Mã thiết bị, Nhật ký, bookmark và các lựa chọn hợp lệ không bị xóa khi nâng cấp.</div>
+</section>
+
+<section id="hoi-dap">
+  <div class="section-title"><span class="num">08</span><div><h2>Hỏi đáp nhanh</h2><p class="muted">Những tình huống thường gặp khi dùng.</p></div></div>
+  <details><summary>Vì sao nút “Ngẫu nhiên · hoàn toàn” không giữ khóa?</summary><p>Đây là chế độ lấy mẫu đồng đều toàn lồng, mỗi dãy nhận entropy mới và bỏ qua mọi cài đặt, khóa, dàn chọn, dàn nguồn cùng ràng buộc. Nếu muốn giữ khóa, hãy chọn “Ngẫu nhiên · theo Bộ sinh”.</p></details>
+    <details><summary>Tạo 6 bộ có làm từng dãy yếu đi so với 1 bộ?</summary><p>Không theo nghĩa xác suất. Khi số bộ tăng, mức phủ và độ đa dạng được nới để đủ chỗ cho mọi dãy, nhưng mỗi dãy vẫn qua cùng bộ lọc cấu trúc và được chấm điểm cân bằng. Đo trên 350 kỳ thật, điểm cân bằng trung bình khoảng 8/10 ở cả 1 bộ lẫn 6 bộ; không có dãy lỗi trong cấu hình chuẩn.</p></details>
+    <details><summary>Điểm “Cân bằng” có phải là dự đoán không?</summary><p>Không. Điểm chỉ mô tả hình dạng dãy: tổng có gần tâm không, chẵn/lẻ, trải hàng chục, trải đuôi và số cặp liền kề. Nó không dùng để khẳng định khả năng trúng và không thay đổi xác suất của bất kỳ tổ hợp nào.</p></details>
+  <details><summary>Preset có lưu khóa hoặc dàn số đã chọn không?</summary><p>Không. Preset chỉ lưu thông số bộ sinh. Thuật toán, khóa, dàn nguồn và cửa sổ thống kê là các trạng thái riêng.</p></details>
+  <details><summary>Fallback cứng có phải dãy lỗi không?</summary><p>Không. Fallback cứng vẫn tạo được dãy nhưng đã bỏ một phần ràng buộc. <code>none</code> là dãy lỗi và được báo riêng.</p></details>
+  <details><summary>Kỳ chờ dài có nghĩa số sắp ra?</summary><p>Không. Kỳ chờ, tần suất và cặp số chỉ mô tả quá khứ. Không có số “đến hạn” và không có bảo đảm tăng khả năng trúng.</p></details>
+  <details><summary>Hai nút Tạo bộ số và Xuất mẫu hiển thị thế nào trên mobile?</summary><p>Chúng được bố trí thành khung thao tác riêng, giữ kích thước chạm phù hợp và không làm tràn ngang màn hình. Trên PC, hai nút phủ đầy chiều cao khung điều khiển.</p></details>
+</section>
+
+<section id="phien-ban">
+  <div class="release">
+    <div><div class="version">V261130.6</div><p class="mini">30/11/2026</p></div>
+    <div><h3>Nội dung cập nhật</h3>
+      <ul class="check">
+        <li><strong>15 số gộp sau kỳ mới nhất:</strong> đầu tab Chọn số có thêm khối gộp mọi kỳ chứa ít nhất một số của kỳ mới nhất, đếm số ra ngay kỳ kế tiếp và xếp hạng 15 số nhiều nhất kèm số kỳ đối chiếu.</li>
+        <li><strong>Bấm để soi:</strong> chọn một số trong khối để mở thống kê chi tiết; top 3 được tô viền vàng. Khối dùng chung cửa sổ dữ liệu của đài và không tự nạp vào bộ sinh.</li>
+        <li><strong>Đã kiểm trên 350 kỳ thật:</strong> Lotto 184 kỳ đối chiếu, Mega 222, Power 210; đủ 15 số cho cả ba đài, không tràn ngang ở khung hẹp.</li>
+        <li><strong>Nền sáng dễ đọc:</strong> chip số, số lần và tiêu đề khối đạt tương phản từ 4:1 trở lên; rà tự động không còn mục chữ nào dưới ngưỡng.</li>
+        <li>Đồng bộ hai tài liệu, phiên bản và bộ nhớ đệm PWA v18; dữ liệu cá nhân và lựa chọn đã lưu giữ nguyên.</li>
+      </ul>
+      <details><summary>Bản trước · V261130.5</summary><p class="mini">Sơ đồ cây tĩnh thay sơ đồ luồng động, bốn nhánh kết quả ở chân cây; nền sáng đọc rõ với tương phản từ 4:1; bỏ nhãn A–F trùng nhãn hàng.</p></details>
+    </div>
+  </div>
+</section>
+
+<div class="footer"><b>CVN System V261130.6</b> · Tài liệu hướng dẫn thành viên · Số liệu chỉ mang tính mô tả lịch sử.</div>
+</main>
+<script>
+(function(){
+  var K='cvn_readme_theme', root=document.documentElement, btn=document.getElementById('docTheme');
+  var mq=window.matchMedia?window.matchMedia('(prefers-color-scheme: light)'):null;
+  function apply(t,persist){
+    root.setAttribute('data-theme',t);
+    if(btn){
+      var light=t==='light';
+      var ico=btn.querySelector('.tt-ico'), txt=btn.querySelector('.tt-txt');
+      if(ico) ico.textContent=light?'🌙':'☀️';
+      if(txt) txt.textContent=light?'Nền tối':'Nền sáng';
+      btn.setAttribute('aria-pressed',light?'true':'false');
+    }
+    if(persist){ try{ localStorage.setItem(K,t); }catch(e){} }
+  }
+  var saved=null; try{ saved=localStorage.getItem(K); }catch(e){}
+  apply(saved==='light'||saved==='dark'?saved:(mq&&mq.matches?'light':'dark'),false);
+  if(btn) btn.addEventListener('click',function(){ apply(root.getAttribute('data-theme')==='light'?'dark':'light',true); });
+  if(mq){
+    var onChange=function(e){ var s=null; try{ s=localStorage.getItem(K); }catch(err){} if(!s) apply(e.matches?'light':'dark',false); };
+    if(mq.addEventListener) mq.addEventListener('change',onChange);
+    else if(mq.addListener) mq.addListener(onChange);
+  }
+})();
+</script>
+</body>
+</html>
