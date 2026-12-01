@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Tài liệu kỹ thuật và vận hành CVN System V261130.8: kiến trúc, hợp đồng dữ liệu, bộ sinh, thống kê, kiểm chứng, bảo mật và phát hành PWA.">
+<title>CVN System V261130.8 · Kỹ thuật &amp; Vận hành</title>
+<style>
+:root{--bg:#070c17;--panel:#101a2d;--card:#0c1526;--line:#263650;--text:#eef4ff;--muted:#aab8cf;--cyan:#5eead4;--blue:#7dd3fc;--violet:#c4b5fd;--orange:#fdba74;--green:#86efac;--red:#fda4af;--radius:18px}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(circle at 85% 0%,#1e1b4b 0,transparent 32%),var(--bg);color:var(--text);font:15px/1.65 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.91em;background:#080f1e;border:1px solid #293754;border-radius:6px;padding:1px 5px;color:#dbeafe}.wrap{display:block;max-width:1180px;margin:auto;padding:0 20px}.hero{padding:60px 0 30px}.eyebrow{color:var(--cyan);font-size:12px;font-weight:900;letter-spacing:.15em;text-transform:uppercase}h1{font-size:clamp(34px,5vw,56px);line-height:1.06;letter-spacing:-.04em;margin:14px 0}h1 span{color:var(--cyan)}.lead{max-width:900px;color:#cbd5e1;font-size:18px}.meta{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}.pill{padding:6px 12px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:13px}.pill b{color:var(--text)}nav{position:sticky;top:0;z-index:5;background:rgba(7,12,23,.94);backdrop-filter:blur(12px);border-block:1px solid #1e293b;margin-bottom:28px}.nav-inner{max-width:1180px;margin:auto;padding:10px 20px;display:flex;gap:8px;overflow:auto}nav a{white-space:nowrap;text-decoration:none;color:#cbd5e1;font-size:13px;font-weight:700;padding:7px 11px;border-radius:999px}nav a:hover{background:#17233a;color:#fff}section{padding:26px;margin:0 0 26px;background:linear-gradient(180deg,rgba(22,33,58,.94),rgba(16,26,45,.94));border:1px solid var(--line);border-radius:var(--radius)}.section-title{display:flex;gap:14px;align-items:flex-start;margin-bottom:18px}.num{display:grid;place-items:center;flex:0 0 34px;height:34px;border-radius:10px;background:#1e293b;color:var(--cyan);font-weight:900}h2{font-size:24px;line-height:1.25;margin:0}h3{font-size:17px;margin:22px 0 10px}h4{font-size:14px;margin:14px 0 6px;color:#e0f2fe}p{margin:0 0 12px}.muted{color:var(--muted)}.small{font-size:13px;color:var(--muted)}.grid{display:grid;gap:14px}.grid-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-3{grid-template-columns:repeat(3,minmax(0,1fr))}.card{min-width:0;background:var(--card);border:1px solid #283754;border-radius:14px;padding:18px}.card h3{margin:0 0 8px;font-size:16px}.card p:last-child{margin-bottom:0}.tag{display:inline-block;margin-bottom:10px;padding:3px 8px;border-radius:999px;background:#153e3a;color:#99f6e4;font-size:11px;font-weight:900;letter-spacing:.06em;text-transform:uppercase}.tag.blue{background:#15314c;color:#bae6fd}.tag.orange{background:#4a2b18;color:#fed7aa}.callout{padding:13px 16px;margin:14px 0;border-left:4px solid var(--blue);border-radius:0 12px 12px 0;background:#0c1b30;color:#dbeafe}.callout.warn{border-color:var(--orange);background:#291b12;color:#ffedd5}.callout.ok{border-color:var(--green);background:#10251c;color:#dcfce7}.callout strong{color:#fff}.table-wrap{overflow:auto;margin:12px 0;border:1px solid #293754;border-radius:12px}table{width:100%;min-width:620px;border-collapse:collapse;font-size:14px}th{background:#091120;color:#bae6fd;text-align:left;font-size:12px;letter-spacing:.03em;text-transform:uppercase}th,td{padding:11px 13px;border-bottom:1px solid #26344f;vertical-align:top}tr:last-child td{border-bottom:0}td{color:#e2e8f0}.architecture{display:grid;grid-template-columns:1fr 28px 1.4fr 28px 1fr;align-items:center;gap:8px;margin:18px 0}.node{background:#0c1526;border:1px solid #2a3a59;border-radius:14px;padding:16px;text-align:center;min-width:0}.node b{display:block;color:#f8fafc}.node span{display:block;margin-top:5px;color:var(--muted);font-size:12.5px}.arrow{color:#64748b;text-align:center;font-size:24px;font-weight:900}.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}.flow .node{padding:14px 11px}.flow .node b{font-size:13px}.flow .node span{font-size:12px}.formula{padding:16px;border:1px solid #334155;border-radius:12px;background:#070d18;color:#cbd5e1;font:13px/1.75 ui-monospace,SFMono-Regular,Consolas,monospace;overflow:auto;white-space:pre-wrap}.list{margin:10px 0;padding-left:20px}.list li{margin:7px 0;color:#dbe4f0}.check{list-style:none;margin:10px 0;padding:0}.check li{position:relative;padding-left:25px;margin:8px 0}.check li:before{content:"✓";position:absolute;left:0;color:var(--green);font-weight:900}.file{color:#a5f3fc}.footer{padding:20px 0 48px;text-align:center;color:#8290a8;font-size:13px}.footer b{color:#cbd5e1}.nowrap{white-space:nowrap}.diagram{margin:18px 0;padding:16px;border:1px solid #293754;border-radius:16px;background:#08111f}.diagram svg{display:block;width:100%;height:auto}.diagram figcaption{margin-top:10px;color:var(--muted);font-size:13px;text-align:center}
+@media(max-width:900px){.grid-3{grid-template-columns:1fr}.flow{grid-template-columns:repeat(2,minmax(0,1fr))}.architecture{grid-template-columns:1fr}.arrow{transform:rotate(90deg)}}
+@media(max-width:640px){.wrap{padding:0 12px}.hero{padding:38px 0 20px}.lead{font-size:16px}section{padding:19px 15px;border-radius:15px}.grid-2,.flow{grid-template-columns:1fr}h2{font-size:21px}.nav-inner{padding:9px 12px}}
+@media print{body{background:#fff;color:#111}nav{display:none}section,.card,.node{background:#fff;box-shadow:none;break-inside:avoid}.muted,.small{color:#475569}code{background:#f1f5f9;color:#111}.callout{background:#f8fafc;color:#111}}
+</style>
+<style id="doc-theme">
+html[data-theme="light"]{--bg:#eef3fb;--panel:#ffffff;--panel2:#f4f8ff;--card:#ffffff;--line:#d7e1ef;--text:#0f1d33;--muted:#55657e;--cyan:#0f766e;--blue:#1d4ed8;--violet:#6d28d9;--orange:#c2410c;--green:#15803d;--red:#be123c}
+html[data-theme="light"] body{background:radial-gradient(circle at 12% 0%,#dbeafe 0,transparent 36%),radial-gradient(circle at 90% 10%,#ede9fe 0,transparent 30%),var(--bg);color:var(--text)}
+html[data-theme="light"] .lead,html[data-theme="light"] .hero .lead{color:#334155}
+html[data-theme="light"] nav{background:rgba(255,255,255,.9);border-color:#dbe3f0}
+html[data-theme="light"] nav a{color:#3b4a63}
+html[data-theme="light"] nav a:hover{background:#e8effc;color:#0f172a}
+html[data-theme="light"] section{background:linear-gradient(180deg,#ffffff,#f7faff);box-shadow:0 14px 34px rgba(15,35,70,.08)}
+html[data-theme="light"] .num{background:#e2ecfb;color:#0f766e}
+html[data-theme="light"] h3,html[data-theme="light"] h4{color:#14243f}
+html[data-theme="light"] .pill{background:#fff;color:#55657e}
+html[data-theme="light"] .pill b{color:#0f1d33}
+html[data-theme="light"] code{background:#edf3fd;border-color:#d7e1ef;color:#1e3a8a}
+html[data-theme="light"] .card,html[data-theme="light"] .node{background:#fff;border-color:#e0e8f4}
+html[data-theme="light"] .step{background:#fff;border-color:#e0e8f4}
+html[data-theme="light"] .step span{color:#5b6b84}
+html[data-theme="light"] .step i{background:#ccfbf1;color:#0f766e}
+html[data-theme="light"] .step:not(:last-child):after{color:#94a3b8}
+html[data-theme="light"] .callout{background:#eff6ff;color:#1e3a8a;border-color:#2563eb}
+html[data-theme="light"] .callout.warn{background:#fff7ed;color:#9a3412;border-color:#ea580c}
+html[data-theme="light"] .callout.ok{background:#f0fdf4;color:#166534;border-color:#16a34a}
+html[data-theme="light"] .callout strong{color:#0f1d33}
+html[data-theme="light"] table th{background:#f1f6fd;color:#1e40af}
+html[data-theme="light"] td{color:#22304a}
+html[data-theme="light"] td strong{color:#0f1d33}
+html[data-theme="light"] details{background:#fff;border-color:#e0e8f4}
+html[data-theme="light"] summary{color:#14243f}
+html[data-theme="light"] .footer{color:#64748b}
+html[data-theme="light"] .footer b{color:#334155}
+html[data-theme="light"] .tier{background:#fff;border-color:#e0e8f4}
+html[data-theme="light"] .tier.ok{background:#f0fdf4;border-color:#86efac}
+html[data-theme="light"] .tier.soft{background:#fff7ed;border-color:#fdba74}
+html[data-theme="light"] .tier.bad{background:#fef2f2;border-color:#fca5a5}
+html[data-theme="light"] .tier span,html[data-theme="light"] .mini,html[data-theme="light"] .small,html[data-theme="light"] .muted{color:#55657e}
+html[data-theme="light"] .tag{background:#ccfbf1;color:#0f766e}
+html[data-theme="light"] .tag.violet{background:#ede9fe;color:#5b21b6}
+html[data-theme="light"] .tag.orange{background:#ffedd5;color:#9a3412}
+html[data-theme="light"] .tag.blue{background:#e0f2fe;color:#075985}
+html[data-theme="light"] .kpi b{color:#0f766e}
+html[data-theme="light"] .formula{background:#f8fafc;border-color:#d7e1ef;color:#334155}
+html[data-theme="light"] .architecture .arrow{color:#475569}
+html[data-theme="light"] .release .version{color:#0f766e}
+html[data-theme="light"] .diagram{background:#f8fbff;border-color:#dbe5f2}
+html[data-theme="light"] .list li,html[data-theme="light"] .check li,html[data-theme="light"] .check li strong,html[data-theme="light"] details p{color:#22304a}
+html[data-theme="light"] .node b{color:#14243f}
+html[data-theme="light"] .file{color:#0e7490}
+.theme-toggle{margin-left:auto;flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:999px;padding:7px 12px;font:700 12.5px/1 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer;white-space:nowrap;transition:background .2s,border-color .2s,transform .2s}
+.theme-toggle{position:sticky;right:0;box-shadow:-10px 0 12px -10px rgba(2,6,23,.55)}
+.theme-toggle:hover{transform:translateY(-1px);border-color:var(--cyan)}
+.theme-toggle:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.theme-toggle .tt-ico{font-size:14px}
+html[data-theme="light"] .theme-toggle{background:#fff;border-color:#d7e1ef;color:#1e293b}
+/* Sơ đồ cây tĩnh, không hiệu ứng động */
+.treeflow{display:flex;flex-direction:column;max-width:800px;margin:10px auto 2px}
+.tstage{--c:#5eead4;--cs:rgba(94,234,212,.14);display:flex;align-items:flex-start;gap:13px;padding:14px 16px;border:1px solid var(--line);border-left:4px solid var(--c);border-radius:14px;background:linear-gradient(100deg,var(--cs),var(--panel) 58%);box-shadow:0 8px 20px rgba(2,8,23,.16)}
+.tico{flex:0 0 38px;width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:var(--cs);font-size:18px}
+.tmain{flex:1;min-width:0}
+.tmain b{display:block;font-size:14px;line-height:1.3;margin:1px 0 3px;color:var(--text)}
+.tmain small{display:block;font-size:12.2px;line-height:1.5;color:var(--muted)}
+.tmain small code{font-size:.92em;padding:0 3px}
+.tnum{flex:0 0 auto;padding:3px 8px;border-radius:999px;background:var(--cs);color:var(--c);font-size:11px;font-weight:900;letter-spacing:.08em}
+.tlink{height:24px;position:relative}
+.tlink:before{content:"";position:absolute;left:50%;top:0;bottom:7px;width:2px;background:var(--line);transform:translateX(-50%)}
+.tlink:after{content:"";position:absolute;left:50%;bottom:1px;width:7px;height:7px;border-right:2px solid var(--line);border-bottom:2px solid var(--line);transform:translateX(-50%) rotate(45deg)}
+.troots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:25px;padding-top:16px;position:relative}
+.troots:before{content:"";position:absolute;left:12.5%;right:12.5%;top:0;height:12px;border-top:2px solid var(--line);border-left:2px solid var(--line);border-right:2px solid var(--line);border-radius:10px 10px 0 0}
+.tleaf{position:relative;min-width:0;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.tleaf:before{content:"";position:absolute;left:50%;top:-12px;width:2px;height:12px;background:var(--line);transform:translateX(-50%)}
+.tleaf b{display:block;font-size:12.5px;line-height:1.35;color:var(--text)}
+.tleaf small{display:block;margin-top:3px;font-size:11.5px;line-height:1.45;color:var(--muted)}
+.tleaf.ok{border-color:#166534;background:rgba(22,101,52,.14)}
+.tleaf.soft{border-color:#9a3412;background:rgba(154,52,18,.12)}
+.tleaf.bad{border-color:#7f1d1d;background:rgba(127,29,29,.12)}
+.p1{--c:#5eead4;--cs:rgba(94,234,212,.15)}
+.p2{--c:#c4b5fd;--cs:rgba(196,181,253,.16)}
+.p3{--c:#7dd3fc;--cs:rgba(125,211,252,.15)}
+.p4{--c:#fdba74;--cs:rgba(253,186,116,.16)}
+.p5{--c:#86efac;--cs:rgba(134,239,172,.15)}
+html[data-theme="light"] .p1{--c:#0f766e;--cs:#e0f7f3}
+html[data-theme="light"] .p2{--c:#6d28d9;--cs:#efe9fe}
+html[data-theme="light"] .p3{--c:#0369a1;--cs:#e0f2fe}
+html[data-theme="light"] .p4{--c:#c2410c;--cs:#fff1e6}
+html[data-theme="light"] .p5{--c:#15803d;--cs:#e7f8ec}
+html[data-theme="light"] .tstage{box-shadow:0 8px 18px rgba(15,35,70,.08)}
+html[data-theme="light"] .tleaf.ok{border-color:#86efac;background:#f0fdf4}
+html[data-theme="light"] .tleaf.soft{border-color:#fdba74;background:#fff7ed}
+html[data-theme="light"] .tleaf.bad{border-color:#fca5a5;background:#fef2f2}
+@media(max-width:900px){.troots{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.troots:before,.tleaf:before{display:none}}
+@media(max-width:560px){.tstage{padding:12px 13px;gap:10px}.tnum{display:none}.tmain b{font-size:13.5px}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">Tài liệu kỹ thuật &amp; vận hành · V261130.8</div>
+    <h1>CVN System<br><span>Hợp đồng hiện hành và kiểm soát phát hành.</span></h1>
+    <p class="lead">Tài liệu này dành cho người bảo trì, triển khai và kiểm thử. Nội dung tập trung vào kiến trúc, ngữ nghĩa dữ liệu, bộ sinh, thống kê, kiểm chứng, phân quyền và quy trình phát hành; không lặp lại hướng dẫn thành viên.</p>
+    <div class="meta"><span class="pill">Phiên bản <b>261130.8</b></span><span class="pill">Ngày <b>01/12/2026</b></span><span class="pill">Ứng dụng <b>Vanilla JS · PWA</b></span><span class="pill">Cache shell <b>cvn-app-shell-v20</b></span></div>
+  </div>
+</header>
+<nav aria-label="Mục lục">
+  <div class="nav-inner">
+    <a href="#pham-vi">Phạm vi</a><a href="#kien-truc">Kiến trúc</a><a href="#du-lieu">Dữ liệu</a><a href="#bo-sinh">Bộ sinh</a><a href="#thong-ke">Thống kê</a><a href="#backtest">Backtest</a><a href="#bao-mat">Bảo mật</a><a href="#van-hanh">Vận hành</a><a href="#kiem-thu">Kiểm thử</a><a href="#phien-ban">Phiên bản</a>
+    <button type="button" class="theme-toggle" id="docTheme" aria-pressed="false" title="Chuyển nền sáng / tối" aria-label="Chuyển chế độ nền"><span class="tt-ico" aria-hidden="true">☀️</span><span class="tt-txt">Nền sáng</span></button>
+
+  </div>
+</nav>
+<main class="wrap">
+
+<section id="pham-vi">
+  <div class="section-title"><span class="num">01</span><div><h2>Phạm vi hiện hành</h2><p class="muted">Mô tả đúng những gì hệ thống làm, tránh diễn giải vượt quá dữ liệu.</p></div></div>
+  <div class="grid grid-3">
+    <div class="card"><span class="tag">Mô tả</span><h3>Thống kê lịch sử</h3><p>Tần suất, khoảng vắng, chuyển tiếp kỳ, cặp đồng xuất hiện và biểu đồ trượt chỉ mô tả quá khứ.</p></div>
+    <div class="card"><span class="tag blue">Sinh tổ hợp</span><h3>Ngẫu nhiên có cấu hình</h3><p><code>algo4</code> áp ràng buộc, khóa và dàn nguồn. <code>algo5</code> lấy mẫu đồng đều và bỏ toàn bộ cấu hình.</p></div>
+    <div class="card"><span class="tag orange">Kiểm chứng</span><h3>Walk-forward</h3><p>Đối chiếu bộ sinh hiện tại, ngẫu nhiên thuần và từng preset trên dữ liệu trước kỳ quay thật.</p></div>
+  </div>
+  <div class="callout warn"><strong>Giới hạn diễn giải:</strong> không có khái niệm số “đến hạn”, mô hình dự đoán hay cam kết tăng xác suất trúng. Backtest không chứng minh chiến lược nào tốt hơn trong tương lai.</div>
+</section>
+
+<section id="kien-truc">
+  <div class="section-title"><span class="num">02</span><div><h2>Kiến trúc &amp; bản đồ module</h2><p class="muted">Ứng dụng tĩnh chạy trên trình duyệt, dùng Firebase cho xác thực/dữ liệu và localStorage cho trạng thái cá nhân.</p></div></div>
+  <div class="architecture" aria-label="Kiến trúc ba tầng">
+    <div class="node"><b>Firebase Cloud</b><span>Authentication · Realtime Database · Security Rules</span></div>
+    <div class="arrow">→</div>
+    <div class="node"><b>Ứng dụng trình duyệt</b><span>Core · Engine · Hub Tiện ích · Giao diện</span></div>
+    <div class="arrow">→</div>
+    <div class="node"><b>Lưu trữ &amp; PWA</b><span>localStorage · JSON Backup · Service Worker</span></div>
+  </div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Tệp</th><th>Vai trò</th><th>Điểm cần chú ý</th></tr></thead>
+    <tbody>
+      <tr><td class="file">index.html</td><td>Khung SPA, header, ma trận, modal và thứ tự nạp script.</td><td>Nhãn phiên bản phải khớp <code>version.js</code> và <code>version.json</code>.</td></tr>
+      <tr><td class="file">css/styles.css</td><td>Giao diện, ba theme, bảng, biểu đồ và responsive.</td><td>Kiểm tra desktop, 390px, 320px và chế độ Sáng/Hòa trộn.</td></tr>
+      <tr><td class="file">js/config.js</td><td>Game config, mặc định, màu và hằng số dùng chung.</td><td>Không đặt dữ liệu cá nhân hoặc bí mật trong file này.</td></tr>
+      <tr><td class="file">js/core.js</td><td>Nạp dữ liệu, trạng thái, tiện ích, chọn số, Sổ lưu và điều phối.</td><td>Giữ thứ tự dữ liệu mới nhất trước; bảo toàn trạng thái hợp lệ.</td></tr>
+      <tr><td class="file">js/engine.js</td><td>Sinh tổ hợp <code>algo4</code>/<code>algo5</code>, khóa, dàn nguồn, nới trùng và phân tầng kết quả.</td><td>Không mở rộng nguồn ngoài Dàn nguồn cứng; tăng số bộ không xoá dãy cũ.</td></tr>
+      <tr><td class="file">js/ui-filter-settings.js</td><td>Tab Chọn số, bảng chi tiết và thiết lập hiển thị/bộ sinh.</td><td>Top 12 cho danh sách kỳ kế tiếp, cặp đi cùng và khối gộp 15 số sau kỳ mới nhất.</td></tr>
+      <tr><td class="file">js/hub-admin.js</td><td>Thống kê, biểu đồ trượt, Top 8, backtest và công cụ quản trị.</td><td>Điểm cuối biểu đồ phải khớp ngày mới nhất của dữ liệu.</td></tr>
+      <tr><td class="file">js/version.js</td><td>Phiên bản ứng dụng và changelog trong giao diện.</td><td>Chỉ giữ mục hiện hành; lịch sử dài không cần cho người dùng.</td></tr>
+      <tr><td class="file">sw.js</td><td>Precache shell và phục hồi offline.</td><td>Đổi tên cache khi phát hành; chạy <code>update-sw.bat</code> sau khi tệp đã ổn định.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout"><strong>Nguyên tắc phụ thuộc:</strong> giữ thứ tự script hiện có của <code>index.html</code>. <code>core.js</code> phụ thuộc hằng số và cấu hình từ <code>donate.js</code>, <code>version.js</code>, <code>config.js</code>; nạp sai thứ tự sẽ gây lỗi ngay khi khởi tạo.</div>
+</section>
+
+<section id="du-lieu">
+  <div class="section-title"><span class="num">03</span><div><h2>Hợp đồng dữ liệu &amp; bảo toàn trạng thái</h2><p class="muted">Dữ liệu kỳ quay, cấu hình cá nhân và dữ liệu quản trị có vòng đời khác nhau.</p></div></div>
+  <div class="grid grid-2">
+    <div class="card"><h3>Dữ liệu kỳ quay</h3><ul class="list"><li>Danh sách nguồn luôn được chuẩn hóa về <strong>mới nhất trước</strong>.</li><li><code>getRowMeta()</code> cache metadata bằng <code>WeakMap</code>; thay đổi dữ liệu phải làm mới đối tượng hàng, không sửa row cũ tại chỗ.</li><li>Lotto: 5 số chính + 1 số ĐB 01–12.</li><li>Mega: 6 số chính 01–45.</li><li>Power: 6 số chính + số Power ở vị trí riêng; tần suất gộp tối đa một lần mỗi kỳ.</li></ul></div>
+    <div class="card"><h3>Trạng thái cá nhân</h3><ul class="list"><li>Sổ lưu, ngân sách, trọng số, preset, giao diện, tab, bookmark, trang nhúng, mã thiết bị và nhật ký.</li><li>Trường không còn dùng được chuyển vào <code>_legacy</code>; trường lạ ở cấp cao nhất vào <code>_legacy.extra</code>.</li><li>Không khôi phục tính năng đã gỡ khi nạp cấu hình cũ.</li><li>Không ghi đè dữ liệu hợp lệ chỉ vì thay đổi mặc định phiên bản.</li></ul></div>
+  </div>
+  <h3>Ngữ nghĩa thống kê theo cửa sổ</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Chỉ số</th><th>Phạm vi</th><th>Ghi chú</th></tr></thead>
+    <tbody>
+      <tr><td>Cửa sổ Chọn số / Thống kê</td><td><code>10/30/50/100/200/350</code>, mặc định 30</td><td>Dùng số kỳ thực tế nếu lịch sử ngắn hơn.</td></tr>
+      <tr><td>Gap hiện tại</td><td>Toàn bộ lịch sử đã nạp</td><td>Phải khớp hàng KỲ VẮNG của ma trận.</td></tr>
+      <tr><td>Top số ra sau / đi cùng</td><td>Thống kê: 8; Chọn số: 12</td><td>Sắp theo số nguồn tự nhiên; giá trị trong ngoặc là số lần.</td></tr>
+      <tr><td>Biểu đồ trượt</td><td>30 kỳ</td><td>Chỉ dùng cửa sổ đầy đủ; nhãn là ngày mới nhất trong từng cửa sổ.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="bo-sinh">
+  <div class="section-title"><span class="num">04</span><div><h2>Hợp đồng bộ sinh</h2><p class="muted">Hai thuật toán, ba nhóm công tắc và bốn nhóm tầng kết quả.</p></div></div>
+  <div class="grid grid-2">
+    <div class="card"><span class="tag">algo4</span><h3>Ngẫu nhiên · theo Bộ sinh</h3><p>Ứng viên nằm trong lồng hợp lệ ∩ Dàn nguồn cứng nếu có. Mọi khóa cứng phải được giữ. Các nhóm đang bật được xét theo thứ tự <code>genConstraint → genStructure → genAccept</code>.</p><p class="small">Không có xếp hạng EB. Điểm số nguồn đồng đều; chỉ nới ràng buộc mềm và báo rõ tầng.</p></div>
+    <div class="card"><span class="tag blue">algo5</span><h3>Ngẫu nhiên · hoàn toàn</h3><p>Lấy mẫu đồng đều toàn lồng. Bỏ toàn bộ thông số bộ sinh, khóa chính/ĐB, dàn chọn, dàn nguồn, lịch sử đã xóa, seed cố định và mọi ràng buộc.</p><p class="small">Số ĐB Lotto lấy mẫu đồng đều trong 01–12. Dãy hợp lệ có tầng <code>random-pure</code>.</p></div>
+  </div>
+  <figure class="diagram">
+    <div class="treeflow" role="group" aria-label="Luồng bộ sinh: năm bước dẫn tới bốn nhóm kết quả">
+      <article class="tstage p1"><span class="tico" aria-hidden="true">🧩</span><div class="tmain"><b>buildPredictionContext</b><small>pool · freq5Map · conv30Map · locks · boundCons · topCap</small></div><span class="tnum">1</span></article>
+      <div class="tlink" aria-hidden="true"></div>
+      <article class="tstage p2"><span class="tico" aria-hidden="true">🔘</span><div class="tmain"><b>Ba công tắc</b><small>genConstraint / genStructure / genAccept</small></div><span class="tnum">2</span></article>
+      <div class="tlink" aria-hidden="true"></div>
+      <article class="tstage p3"><span class="tico" aria-hidden="true">🚦</span><div class="tmain"><b>Kiểm tra khả thi</b><small>Biên 5K × Tổng 5K × Tổng vé theo nhóm</small></div><span class="tnum">3</span></article>
+      <div class="tlink" aria-hidden="true"></div>
+      <article class="tstage p4"><span class="tico" aria-hidden="true">⚙️</span><div class="tmain"><b>Bộ giải + cân bằng</b><small>Dựng trực tiếp; DFS + cắt nhánh khi Biên 5K</small></div><span class="tnum">4</span></article>
+      <div class="tlink" aria-hidden="true"></div>
+      <article class="tstage p5"><span class="tico" aria-hidden="true">🧮</span><div class="tmain"><b>Kết quả theo tầng</b><small>Chọn giữa các ứng viên đã hợp lệ, không nới ràng buộc</small></div><span class="tnum">5</span></article>
+      <div class="troots" role="group" aria-label="Bốn nhóm kết quả">
+        <div class="tleaf ok"><b>Đúng ràng buộc</b><small><code>best-of-N</code> · <code>retry-same-constraints</code> · <code>random-pure</code></small></div>
+        <div class="tleaf soft"><b>Nới mềm</b><small><code>relaxed-overlap</code> — nới dần mức trùng tới <code>size−1</code>.</small></div>
+        <div class="tleaf bad"><b>Fallback cứng</b><small><code>no-bound</code> · <code>locks-only</code> · <code>random-fallback</code></small></div>
+        <div class="tleaf bad"><b>Dãy lỗi</b><small><code>none</code> — tính riêng, không phải fallback.</small></div>
+      </div>
+    </div>
+    <figcaption>Sơ đồ tĩnh: điểm cân bằng chỉ chọn giữa ứng viên đã hợp lệ; ngẫu nhiên thuần dùng entropy mới cho từng dãy và bỏ qua mọi cấu hình. DFS cắt theo tổng, capCounts và overlapCounts.</figcaption>
+  </figure>
+  <h3>Ba nhóm công tắc</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Khóa</th><th>Nhóm</th><th>Khi tắt</th></tr></thead>
+    <tbody>
+      <tr><td><code>genConstraint</code></td><td>Ràng buộc theo từng loại xổ số</td><td>Bỏ qua toàn bộ thông số thuộc nhóm này.</td></tr>
+      <tr><td><code>genStructure</code></td><td>Cấu trúc và thông số bộ sinh vé</td><td>Dùng bộ sinh ngẫu nhiên đơn giản; không Best-of-N, seed cố định, chặn dồn top hoặc giới hạn lặp số ĐB.</td></tr>
+      <tr><td><code>genAccept</code></td><td>Quy tắc Nhận / Loại</td><td>Bỏ toàn bộ thông số Nhận/Loại, kể cả hiệu lực Mở rộng dữ liệu.</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Phân tầng kết quả</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Nhóm</th><th>Tầng</th><th>Ý nghĩa</th></tr></thead>
+    <tbody>
+      <tr><td>Strict</td><td><code>best-of-N</code><br><code>retry-same-constraints</code><br><code>random-pure</code></td><td>Tạo dãy đúng phạm vi ràng buộc của chế độ.</td></tr>
+      <tr><td>Adjusted</td><td><code>relaxed-overlap</code></td><td>Nới ràng buộc mềm về mức trùng.</td></tr>
+      <tr><td>Hard fallback</td><td><code>no-bound</code><br><code>locks-only</code><br><code>random-fallback</code></td><td>Vẫn tạo được dãy nhưng đã bỏ một phần ràng buộc; vẫn giữ khóa và Dàn nguồn cứng.</td></tr>
+      <tr><td>Failed</td><td><code>none</code></td><td>Không tạo được dãy; tính riêng, không tính là fallback cứng.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout warn"><strong>Ranh giới cứng:</strong> Dàn nguồn chính và Dàn số ĐB đã chọn không được mở rộng ở bất kỳ tầng nào. Khóa ngoài dàn phải báo lỗi rõ ràng; hết số hợp lệ trong dàn phải trả <code>none</code>, không lấy thêm số ngoài dàn.</div>
+  <h3>Tối ưu hiệu năng hiện hành</h3>
+  <ul class="list">
+    <li><strong>Mức phủ thích nghi:</strong> khi <code>topCap = 0</code>, <code>estimateAutoTopCap()</code> lấy mức phủ tổng rồi nâng theo hàng chục, mẫu quy đổi 30 kỳ và các nhóm tần suất của Biên 5K. Nhờ vậy dãy cuối không cạn số trước khi đủ bộ.</li>
+    <li><strong>Nới trùng giữa dãy:</strong> <code>maxOverlap</code> mặc định <code>4</code>; đặt <code>0</code> thì chuyển thành <code>null</code> và bỏ hẳn ràng buộc. Tầng <code>relaxed-overlap</code> tăng ngưỡng lần lượt tới <code>size−1</code>, nên dãy trùng 3–5 số vẫn ra được trước khi rơi xuống fallback cứng.</li>
+    <li><strong>Tạo thêm không xoá dãy:</strong> <code>getPredictConfigSignature()</code> không chứa số bộ/số dãy và dùng <code>topCap</code> do người dùng đặt thay cho mức tự động. Tăng số lượng chỉ nối hàng mới; đổi khoá, dàn nguồn, thông số hay preset mới sinh lại toàn bộ.</li>
+    <li><strong>Không dò thừa:</strong> hàng chục và mẫu quy đổi được dựng trực tiếp theo đúng khung. <code>trySolvePositional()</code> chỉ chạy khi có Biên 5K theo vị trí.</li>
+    <li><strong>Cắt nhánh sớm:</strong> DFS theo dõi tổng tần suất, capCounts, mức trùng với từng dãy cũ và số khóa còn phải đặt; các nhánh không thể đạt bị loại trước khi tới lá.</li>
+    <li><strong>Chặn cấu hình vô nghiệm:</strong> khi mọi vị trí bị chốt tần suất, tổng số và Biên 5K được kiểm tra theo đúng nhóm tần suất; xung đột trả về sớm thay vì tiêu ngân sách Best-of-N.</li>
+    <li><strong>Đã bỏ 2-opt:</strong> không còn vòng tối ưu cục bộ trên từng ứng viên. Biên 5K giới hạn số ứng viên để giữ thời gian ổn định khi tăng số dãy.</li>
+    <li><strong>Cân bằng dãy:</strong> <code>rowBalanceQuality()</code> chấm tổng quanh tâm (0,40), chẵn/lẻ (0,24), trải hàng chục (0,20), trải đuôi (0,10) và hạn chế số liền kề (0,06); <code>evalScore</code> nhân thêm <code>1 + 0,8 × điểm</code>. Điểm chỉ chọn giữa các ứng viên đã hợp lệ, không nới ràng buộc.</li>
+    <li><strong>Ngẫu nhiên hoàn toàn:</strong> RNG <code>mulberry32</code> thay LCG 32-bit; mỗi dãy lấy entropy <code>crypto.getRandomValues()</code> mới (<code>freshEntropy</code>) và bỏ qua cấu hình, khóa, dàn nguồn, lịch sử.</li>
+  </ul>
+  <h3>Số đặc biệt Lotto</h3>
+  <div class="formula">maxSpecRepeat = 2
+specPreferUnused = true
+specAcceptLastDraw = true</div>
+  <p class="small">Các thiết lập này thuộc nhóm Cấu trúc/Nhận-Loại và chỉ có hiệu lực với <code>algo4</code>. <code>algo5</code> bỏ qua toàn bộ.</p>
+</section>
+
+<section id="thong-ke">
+  <div class="section-title"><span class="num">05</span><div><h2>Hợp đồng thống kê, quan hệ &amp; biểu đồ trượt</h2><p class="muted">Hợp đồng hiện hành cần được giữ nguyên khi tối ưu hoặc refactor.</p></div></div>
+  <h3>1. Bảng số hay ra sau / hay đi cùng</h3>
+  <div class="grid grid-2">
+    <div class="card"><h3>Ra sau</h3><p>Với mỗi số nguồn ở kỳ N, đếm số mục tiêu ở kỳ N+1. Danh sách lấy tối đa <strong>8</strong> mục trong tab Thống kê, <strong>12</strong> mục trong tab Chọn số.</p></div>
+    <div class="card"><h3>Đi cùng</h3><p>Đếm số nguồn và số mục tiêu đồng xuất hiện trong cùng một kỳ. Cùng giới hạn 8/12 và hiển thị số lần trong ngoặc.</p></div>
+  </div>
+  <p>Bảng được sắp theo số nguồn tự nhiên, không xếp hạng số nguồn. Với bảng số đặc biệt/số Power, cột <strong>“8 số ĐB/số Power kỳ kế tiếp”</strong> đếm chuyển từ chính vị trí đặc biệt ở kỳ nguồn sang vị trí đặc biệt ở kỳ kế tiếp. Cột này chỉ thêm vào bảng “Ra sau”.</p>
+  <div class="callout"><strong>Lưu ý miền số:</strong> cột số đặc biệt được phép có cùng giá trị số với số nguồn vì đây là hai vị trí khác nhau trong mô hình dữ liệu. Với số chính, bộ đếm vẫn bỏ qua cặp <code>a === b</code> như trước.</div>
+  <h3>1b. Khối gộp 15 số sau kỳ mới nhất (Chọn số)</h3>
+  <div class="formula">latest = numbers(row[0])            // thêm số Power với Power 6/55
+for r = 1 … N-1:                     // N ≤ 350, mới nhất ở index 0
+  nếu latest ∩ numbers(row[r]) ≠ ∅:
+    matched++
+    đếm duy nhất từng số của numbers(row[r-1])
+xếp giảm theo số lần, đồng hạng tăng theo giá trị số
+hiển thị 15 số đầu + matched kỳ đối chiếu</div>
+  <ul class="list"><li>Mỗi kỳ kế tiếp đóng góp tối đa một lần cho mỗi số; khối dùng toàn bộ dữ liệu hiện có, không phụ thuộc cửa sổ 10/30/… của bóng.</li><li>Bấm một chip gọi <code>flt-inspect-only</code> để mở thẻ chi tiết; danh sách không tự nạp vào bộ sinh và chỉ mô tả lịch sử, không dự đoán kỳ tới.</li></ul>
+  <h3>2. Biểu đồ trượt 30 kỳ</h3>
+  <div class="formula">rawRows: mới nhất ở index 0
+win = min(30, rawRows.length)
+count = rawRows.length - win + 1
+
+Với point = 0..count-1:
+  start = rawRows.length - win - point
+  end   = start + win - 1
+  value = tần suất trong rawRows[start..end]
+  label = ngày của rawRows[start]  // ngày mới nhất trong cửa sổ
+
+point cuối: start = 0 → label = rawRows[0].date</div>
+  <ul class="list"><li>Mỗi điểm là một cửa sổ <strong>đầy đủ</strong>; không dùng cửa sổ bị cắt ở đầu hoặc cuối dữ liệu.</li><li>Trục chạy từ cửa sổ cũ nhất đến cửa sổ mới nhất.</li><li>Với Power, lồng gộp đếm số Power tối đa một lần mỗi kỳ; biểu đồ vị trí Power dùng mức nền <code>1/55</code>.</li><li>Với Lotto, biểu đồ số đặc biệt 01–12 dùng mức nền <code>1/12</code>.</li></ul>
+  <h3>3. Hiển thị và khả năng đọc</h3>
+  <ul class="list"><li>Bảng thống kê dùng cỡ chữ và padding lớn hơn; dòng Top số được phép xuống dòng.</li><li>Màu số đặc biệt dùng cam; theme Sáng/Hòa trộn có override tương phản <code>#c2410c</code>.</li><li>Bảng rộng cuộn bên trong <code>.table-scroll</code>, không làm tràn toàn trang.</li><li>Hai nút thao tác dọc phủ khung trên desktop; mobile chuyển thành lưới và giữ kích thước chạm an toàn.</li></ul>
+</section>
+
+<section id="backtest">
+  <div class="section-title"><span class="num">06</span><div><h2>Hợp đồng backtest walk-forward</h2><p class="muted">So sánh công bằng trên quá khứ, không rò rỉ dữ liệu tương lai và không trộn ngân sách giữa các cấu hình.</p></div></div>
+  <div class="flow">
+    <div class="node"><b>1. Chụp cấu hình</b><span>Bộ sinh hiện tại và từng preset được chuẩn hóa thành bản độc lập.</span></div>
+    <div class="node"><b>2. Cắt lịch sử</b><span>Chỉ dùng các hàng trước kỳ quay thật đang được chấm.</span></div>
+    <div class="node"><b>3. Sinh cùng seed</b><span>Cùng seed cho từng kỳ; mỗi chiến lược dùng ngân sách cấu hình riêng.</span></div>
+    <div class="node"><b>4. Ghép cặp hợp lệ</b><span>Chỉ so các kỳ mà mọi chiến lược đối chiếu đều tạo đủ dãy.</span></div>
+  </div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Hạng mục</th><th>Quy tắc</th></tr></thead>
+    <tbody>
+      <tr><td>Chiến lược</td><td><code>algo4</code> hiện tại, <code>algo5</code> ngẫu nhiên thuần và từng preset đã lưu như một <code>algo4</code> riêng.</td></tr>
+      <tr><td>Kỳ chạy</td><td><code>50/100/200/300/350</code>, mặc định 300; cần ít nhất 40 kỳ dữ liệu và tối thiểu 10 bước thực tế.</td></tr>
+      <tr><td>Seed</td><td>Suy ra từ seed gốc <code>261129</code> và chỉ số kỳ; cùng seed giữa các chiến lược tại một kỳ.</td></tr>
+      <tr><td>Ngân sách</td><td>Đúng <code>bestOfN</code>, <code>bestOfNAttempts</code> và <code>maxAttempts</code> của từng cấu hình; Biên 5K vị trí dùng thêm giới hạn ứng viên để tránh dò sâu quá mức.</td></tr>
+      <tr><td>Không áp dụng</td><td>Khóa tay, biên vị trí, dàn chọn thủ công và loại trừ lịch sử đã xóa.</td></tr>
+      <tr><td>Số đặc biệt</td><td>Áp đúng thiết lập số đặc biệt của từng preset/cấu hình.</td></tr>
+      <tr><td>Báo cáo</td><td>Tách attempted/evaluated/failed, kỳ đủ/thiếu dãy, phân bố tầng, mức trùng và kỳ đủ điều kiện ghép cặp.</td></tr>
+      <tr><td>Không suy diễn</td><td>Không xếp hạng “mạnh nhất”, không tự áp preset từ kết quả, không khẳng định tăng khả năng trúng.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="bao-mat">
+  <div class="section-title"><span class="num">07</span><div><h2>Bảo mật &amp; phân quyền</h2><p class="muted">Kiểm tra quyền ở giao diện và trên máy chủ; không coi việc ẩn nút là biện pháp bảo mật.</p></div></div>
+  <div class="grid grid-2">
+    <div class="card"><h3>Xác thực</h3><p>Firebase Authentication, ánh xạ tên đăng nhập qua <code>toAuthEmail()</code> trong <code>core.js</code>. Quyền được đọc tại <code>/user_access/{uid}</code>; trạng thái <code>active | locked</code> phải được kiểm tra cả UI và Security Rules.</p></div>
+    <div class="card"><h3>Phân quyền</h3><p>Member lvl 0, Admin lvl 1, Superadmin lvl 2. Thao tác ghi dữ liệu, quản lý tài khoản, nhật ký và Donate phải được Rules giới hạn theo node và cấp.</p></div>
+  </div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Nguồn tài nguyên</th><th>Member</th><th>Admin</th><th>Superadmin</th></tr></thead>
+    <tbody>
+      <tr><td>Chọn số, thống kê, bộ sinh, kiểm chứng, Sổ lưu</td><td>Đầy đủ</td><td>Đầy đủ</td><td>Đầy đủ</td></tr>
+      <tr><td>Nạp/gộp dữ liệu kỳ quay</td><td>Chỉ đọc và xuất</td><td>Thêm/gộp có bảo vệ mốc dữ liệu</td><td>Toàn quyền</td></tr>
+      <tr><td>Quản lý tài khoản</td><td>Tự đổi mật khẩu; yêu cầu đổi tên</td><td>Quản lý Member</td><td>Quản lý Member và Admin</td></tr>
+      <tr><td>Nhật ký truy cập</td><td>Chỉ của mình</td><td>Member và Admin</td><td>Tất cả</td></tr>
+      <tr><td>Nhật ký quản trị</td><td>Không truy cập</td><td>Đọc và xuất</td><td>Đọc, xuất, đối soát</td></tr>
+      <tr><td>Duyệt Donate</td><td>Gửi yêu cầu</td><td>Chỉ xem thông báo</td><td>Độc quyền duyệt/thu hồi/xóa</td></tr>
+      <tr><td>Xuất code sạch</td><td>Ẩn</td><td>Ẩn</td><td>Hiển thị</td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout warn"><strong>Không nhúng bí mật:</strong> không đưa mật khẩu, token, tài khoản kiểm thử hoặc dữ liệu cá nhân vào mã nguồn, tài liệu, log hoặc phản hồi. Tài liệu kỹ thuật mô tả cấu trúc, không chứa thông tin đăng nhập.</div>
+</section>
+
+<section id="van-hanh">
+  <div class="section-title"><span class="num">08</span><div><h2>Vận hành &amp; phát hành</h2><p class="muted">Một bản phát hành phải đồng bộ mã nguồn, nội dung, phiên bản và cache.</p></div></div>
+  <h3>Checklist phát hành</h3>
+  <ul class="check">
+    <li>Cập nhật <code>js/version.js</code>, <code>version.json</code> và nhãn phiên bản trong <code>index.html</code>.</li>
+    <li>Cập nhật <code>Readme.html</code> và <code>Readme_Full.html</code> theo đúng hành vi hiện hành.</li>
+    <li>Đổi tên cache shell trong <code>sw.js</code>; phiên bản hiện hành là <code>cvn-app-shell-v20</code>.</li>
+    <li>Sau khi mọi tệp precache đã ổn định, chạy <code>update-sw.bat</code> để tính lại revision MD5.</li>
+    <li>Kiểm tra sạch PWA: đăng ký service worker mới, xóa cache cũ, tải lại và đối chiếu danh sách precache.</li>
+    <li>Chạy bộ dữ liệu thật 350 kỳ của cả ba đài và kiểm tra trạng thái trước/sau khi nạp lại.</li>
+    <li>Kiểm tra desktop, mobile 390px, mobile 320px, theme Sáng/Hòa trộn và console.</li>
+    <li>Xóa tệp kiểm thử tạm và dừng server tạm trước khi công bố.</li>
+  </ul>
+  <h3>Chạy và cập nhật</h3>
+  <div class="formula"># Chạy qua HTTP, không mở bằng file://
+python -m http.server 8080
+
+# Tính lại revision precache sau khi sửa tệp
+cmd.exe //d //c update-sw.bat &lt; /dev/null</div>
+  <div class="callout"><strong>Service Worker:</strong> <code>update-sw.bat</code> chỉ cập nhật MD5 revision, không tự đổi tên cache. Muốn client nhận shell mới, phiên bản phải đổi tên cache và precache phải trỏ đúng tệp.</div>
+  <h3>Sự cố thường gặp</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Hiện tượng</th><th>Hướng xử lý</th></tr></thead>
+    <tbody>
+      <tr><td>Biểu đồ không đến ngày mới nhất</td><td>Kiểm tra thứ tự <code>rawRows</code> mới nhất trước và phép tính <code>start = rawRows.length - win - point</code>; điểm cuối phải có <code>start = 0</code>.</td></tr>
+      <tr><td>Gap không khớp ma trận</td><td>Dùng cùng nguồn metadata với hàng KỲ VẮNG; kiểm tra cache <code>getRowMeta()</code> không bị dùng lại cho row đã sửa.</td></tr>
+      <tr><td>Backtest chậm</td><td>Preset có thể có ngân sách lớn hơn cấu hình hiện tại. Không dùng chung ngân sách hoặc cắt seed khác nhau giữa các chiến lược.</td></tr>
+      <tr><td>Mobile tràn ngang</td><td>Kiểm tra grid <code>minmax(0,1fr)</code>, bảng cuộn nội bộ và hàng nút ở 320px; không ẩn overflow toàn trang để che lỗi.</td></tr>
+      <tr><td>Ứng dụng vẫn dùng bản cũ</td><td>Đóng tab, gỡ service worker/cache của origin kiểm thử, tải lại sạch rồi mới kết luận lỗi precache.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="kiem-thu">
+  <div class="section-title"><span class="num">09</span><div><h2>Ma trận kiểm thử tối thiểu</h2><p class="muted">Kết quả phải được ghi nhận theo từng đài và từng kịch bản, không chỉ kiểm tra “trang có mở”.</p></div></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Nhóm</th><th>Kịch bản</th><th>Điều kiện đạt</th></tr></thead>
+    <tbody>
+      <tr><td>Dữ liệu thật</td><td>Nạp 350 kỳ của 535, 645, 655</td><td>Đủ 350 hàng hợp lệ; 0 hàng lỗi, trùng hoặc thiếu.</td></tr>
+      <tr><td>Sinh tổ hợp</td><td>Tạo 6 bộ × 6 dãy cho từng đài</td><td>Đủ 36/36 dãy; 0 <code>none</code>, thiếu hàng hoặc fallback trong cấu hình chuẩn đã kiểm chứng.</td></tr>
+      <tr><td>Tạo thêm</td><td>1 bộ × 6 dãy → tăng lên 2 bộ</td><td>6 dãy cũ giữ nguyên; đủ 12/12 hàng; chỉ đổi ràng buộc mới sinh lại toàn bộ.</td></tr>
+      <tr><td>Gap</td><td>So toàn bộ số với hàng KỲ VẮNG</td><td>0 sai lệch; kiểm tra cả số Power.</td></tr>
+      <tr><td>Top quan hệ</td><td>Thống kê và Chọn số</td><td>Tối đa 8/12 mục; bảng số ĐB có cột chuyển tiếp ĐB/Power.</td></tr>
+      <tr><td>Biểu đồ trượt</td><td>Dữ liệu đủ 30 và ngắn hơn 30 kỳ</td><td>Chỉ cửa sổ đầy đủ; nhãn cuối = ngày mới nhất của dữ liệu.</td></tr>
+      <tr><td>Backtest</td><td>Ít nhất hai preset có ngân sách khác nhau</td><td>Không rò rỉ kỳ tương lai; báo attempted/evaluated/failed và tầng đúng.</td></tr>
+      <tr><td>Bảo toàn</td><td>Lưu trạng thái hợp lệ → nâng cấp → nạp lại</td><td>Sổ lưu, preset, ngân sách, giao diện, tab, bookmark và nhật ký không đổi.</td></tr>
+      <tr><td>Giao diện</td><td>1280px, 390px, 320px; ba theme</td><td>Không tràn toàn trang; bảng cuộn nội bộ; nút đủ khung và đủ chạm.</td></tr>
+      <tr><td>PWA</td><td>Cài sạch và nâng cấp</td><td>Đủ danh sách precache, revision khớp MD5, shell mới được kích hoạt.</td></tr>
+      <tr><td>Console</td><td>Đăng nhập, chọn số, tạo, thống kê, kiểm chứng</td><td>Không lỗi JavaScript hoặc tài nguyên không tải được.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout warn"><strong>Giới hạn kiểm thử tự động:</strong> nếu màn hình đăng nhập hoặc lớp phủ bảo mật chưa mở, phải ghi rõ phần giao diện xác thực chưa kiểm tra được; không coi kiểm tra iframe hoặc unit test là thay thế hoàn toàn cho luồng thật.</div>
+</section>
+
+<section id="phien-ban">
+  <div class="section-title"><span class="num">10</span><div><h2>V261130.8 · Thay đổi kỹ thuật</h2><p class="muted">01/12/2026</p></div></div>
+  <ul class="check">
+    <li>Bộ lọc Nhật ký truy cập: <code>js/hub-admin.js</code> thêm <code>summarizeLogSnapshot()</code>, <code>logFilterMatch()</code>, <code>logSearchMatch()</code>, <code>getFilteredLogs()</code> và <code>renderLogContentTags()</code>; phân loại phiên từ chuỗi <code>snapshot</code> (đếm “Sao chép”, khớp <code>[Sổ …]</code>, <code>[Kết quả …]</code>, phiên trống).</li>
+    <li><code>renderAdminLogsPage()</code>/<code>renderMemberLogsPage()</code> lọc theo <code>CVN.adminLogsFilter</code>/<code>CVN.adminLogsSearch</code> và <code>CVN.memberLogsFilter</code>/<code>CVN.memberLogsSearch</code>; dòng tổng hiển thị “số khớp/tổng số” khi đang lọc; thêm nhãn <code>.log-tag</code> (copy/ledger/win) trong cột dữ liệu.</li>
+    <li><code>index.html</code> thêm thanh <code>.admin-logs-filterbar</code> (select <code>adminLogsFilterType</code>/<code>memberLogsFilterType</code> và ô tìm <code>adminLogsSearchInput</code>/<code>memberLogsSearchInput</code>); <code>js/core.js</code> xử lý <code>change</code> cho select và <code>input</code> cho ô tìm, đặt lại trang 1 và vẽ lại danh sách.</li>
+    <li><code>export-logs</code> xuất đúng tập đang lọc và thêm cột “Số lần sao chép vé”; <code>css/styles.css</code> thêm <code>.admin-logs-filterbar</code>, <code>.log-tag</code> và override nền sáng/hòa trộn đạt tương phản ≥ 4:1.</li>
+    <li><code>.admin-layout-equal #logsListArea</code> hạ chiều cao còn <code>calc(100% − 90px)</code> để chừa thanh lọc; bộ lọc và ô tìm tự xuống dòng trên mobile, không tràn ngang.</li>
+    <li>Đồng bộ hai tài liệu, <code>version.js</code>, <code>version.json</code>, <code>index.html</code> và cache <code>cvn-app-shell-v20</code>; không đổi dữ liệu kỳ quay hay dữ liệu cá nhân.</li>
+  </ul>
+  <details class="doc-details"><summary>Bản trước · V261130.7</summary>
+  <ul class="check">
+    <li><code>DEFAULT_WEIGHTS.global.maxOverlap</code> nâng từ 3 lên 4; <code>defaultsRev</code> 14 và <code>migrateWeightsDefaults()</code> chỉ đổi giá trị đang bằng mặc định cũ 3, giữ nguyên lựa chọn 1–2 hoặc 5–6 người dùng đã đặt.</li>
+    <li><code>baseOpts.maxOverlap</code> trong <code>solvePredictions()</code>: nhập 0 hoặc để trống thành <code>null</code> (bỏ giới hạn); tầng <code>relaxed-overlap</code> lặp <code>ov = maxOverlap+1 … mainSize−1</code> với 350 lần thử mỗi bước thay vì dừng sau 2 bước.</li>
+    <li>Tầng <code>relaxed-overlap</code> chuyển ra ngoài khối <code>if(poolFeasible)</code>: trước đây khi khoá chung vượt <code>maxOverlap</code> làm <code>isPoolFeasibleForConstraints()</code> trả false, tầng nới bị bỏ qua và rơi xuống <code>random-fallback</code>; nay mỗi mức <code>ov</code> tự kiểm khả thi theo <code>uniqueLocks.length &gt; ov</code>.</li>
+    <li><code>getPredictConfigSignature()</code> bỏ <code>ln</code>/<code>ps</code> và dùng <code>topCap</code> người dùng: tăng Số bộ/Số dãy chỉ nối hàng mới; đổi ràng buộc, khoá, dàn nguồn hoặc preset vẫn sinh lại toàn bộ.</li>
+    <li>Kiểm 350 kỳ thật, cấu hình chuẩn 6 bộ × 6 dãy: Lotto/Mega/Power đều 36/36 <code>best-of-N</code>, 0 dãy lỗi, 30–62 ms; Mega có một cặp trùng 4/6 số.</li>
+  </ul>
+  </details>
+  <details class="doc-details"><summary>Bản trước · V261130.6</summary>
+  <ul class="check">
+    <li>Thêm <code>buildLatestFollowAggHtml(type, cfg, rows)</code> trong <code>js/ui-filter-settings.js</code>: lấy số của hàng 0 (mới nhất, gồm số Power với Power), duyệt hàng 1…349, hàng nào giao với tập số mới nhất thì đếm các số duy nhất của hàng ngay trước nó; xếp giảm theo số lần, đồng hạng tăng theo giá trị số, lấy 15.</li>
+    <li>Khối <code>.flt-latest-follow</code> chèn đầu <code>renderFilterHubTab()</code>, hiển thị số kỳ mới nhất, số kỳ đối chiếu/tổng kỳ và 15 chip; chip top 3 có viền vàng; bấm chip gọi <code>flt-inspect-only</code> như bảng bóng. Tooltip mới <code>fltLatestFollow</code> nêu rõ chỉ là thống kê mô tả.</li>
+    <li>Dùng toàn bộ dữ liệu hiện có (tối đa 350 kỳ), không phụ thuộc cửa sổ 10/30/… của bóng; mỗi kỳ kế tiếp chỉ đếm một lần cho mỗi số.</li>
+    <li>Kiểm 350 kỳ thật: Lotto 184 kỳ đối chiếu (top 10 ×35), Mega 222 (top 07 ×40), Power 210 (14 và 41 cùng ×38); đủ 15 chip, <code>scrollWidth = clientWidth</code> trong khung hẹp.</li>
+    <li>Nền sáng/hòa trộn: thêm override cho <code>.flt-latest-follow</code>, <code>.flt-latest-num</code>, chip <code>b/span</code> và <code>.tooltip-text-trigger</code>; rà WCAG trong khối đạt 0 mục dưới 4:1 (trước sửa có mục 1,33–3,56).</li>
+  </ul>
+  </details>
+  <div class="callout ok"><strong>Tương thích dữ liệu:</strong> không đổi cấu trúc dữ liệu kỳ quay. Trường cấu hình cũ vẫn được giữ trong <code>_legacy</code>; dữ liệu cá nhân hợp lệ được bảo toàn.</div>
+</section>
+
+<div class="footer"><b>CVN System V261130.8</b> · Kỹ thuật &amp; Vận hành · Số liệu chỉ mang tính mô tả lịch sử.</div>
+</main>
+<script>
+(function(){
+  var K='cvn_readme_theme', root=document.documentElement, btn=document.getElementById('docTheme');
+  var mq=window.matchMedia?window.matchMedia('(prefers-color-scheme: light)'):null;
+  function apply(t,persist){
+    root.setAttribute('data-theme',t);
+    if(btn){
+      var light=t==='light';
+      var ico=btn.querySelector('.tt-ico'), txt=btn.querySelector('.tt-txt');
+      if(ico) ico.textContent=light?'🌙':'☀️';
+      if(txt) txt.textContent=light?'Nền tối':'Nền sáng';
+      btn.setAttribute('aria-pressed',light?'true':'false');
+    }
+    if(persist){ try{ localStorage.setItem(K,t); }catch(e){} }
+  }
+  var saved=null; try{ saved=localStorage.getItem(K); }catch(e){}
+  apply(saved==='light'||saved==='dark'?saved:(mq&&mq.matches?'light':'dark'),false);
+  if(btn) btn.addEventListener('click',function(){ apply(root.getAttribute('data-theme')==='light'?'dark':'light',true); });
+  if(mq){
+    var onChange=function(e){ var s=null; try{ s=localStorage.getItem(K); }catch(err){} if(!s) apply(e.matches?'light':'dark',false); };
+    if(mq.addEventListener) mq.addEventListener('change',onChange);
+    else if(mq.addListener) mq.addListener(onChange);
+  }
+})();
+</script>
+</body>
+</html>

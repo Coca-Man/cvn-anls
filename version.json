@@ -1,0 +1,16 @@
+{
+  "mode": "on",
+  "version": "261130.8",
+  "releasedAt": "2026-12-01T00:00:00Z",
+  "requireReauth": false,
+  "title": "V261130.8: bộ lọc Nhật ký truy cập theo sao chép vé và thao tác",
+  "highlights": [
+    "Nhật ký truy cập có thanh lọc: chọn loại thao tác trong phiên (Có sao chép vé, Có lưu sổ, Có kết quả, Chưa tạo vé) và ô tìm kiếm theo tên, vai trò, mốc thời gian hoặc nội dung.",
+    "Mỗi phiên hiển thị nhãn nhanh: 🎟️ số lần sao chép vé, 📋 có lưu sổ, 🎯 có kết quả, giúp nhận diện phiên chỉ trong một cái nhìn.",
+    "Bộ lọc áp dụng cho cả Nhật ký truy cập của quản trị lẫn Lịch sử tra cứu của thành viên; dòng tổng hiển thị số phiên khớp trên tổng số.",
+    "Xuất CSV đúng theo bộ lọc đang xem và thêm cột “Số lần sao chép vé” để đối chiếu nhanh.",
+    "Bố cục gọn trên mobile: bộ lọc và ô tìm kiếm tự xuống dòng; màu nhãn đạt tương phản trên cả nền sáng và tối.",
+    "Giữ nguyên dữ liệu kỳ quay, khoá, dàn chọn, preset, nhật ký và lựa chọn đã lưu; đồng bộ tài liệu, phiên bản và cache PWA v20."
+  ],
+  "preserveDataNotice": "Toàn bộ dữ liệu cá nhân trong trình duyệt (Sổ lưu, Ngân sách, Trọng số, Preset, Cài đặt giao diện, Trang nhúng, Mã thiết bị, Nhật ký) và dữ liệu trên hệ thống đều được giữ nguyên 100%."
+}
