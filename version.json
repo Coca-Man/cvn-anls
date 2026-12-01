@@ -1,0 +1,16 @@
+{
+  "mode": "on",
+  "version": "261130.10",
+  "releasedAt": "2026-12-01T00:00:00Z",
+  "requireReauth": false,
+  "title": "V261130.10: chọn Top 10–30 cho khối số gộp sau kỳ mới nhất",
+  "highlights": [
+    "Khối “số gộp hay ra sau các số kỳ mới nhất” ở tab Chọn số có thêm ô chọn Top hiển thị 10/15/20/25/30 (mặc định 15), xếp theo tần suất ra ngay kỳ kế tiếp.",
+    "Đổi Top vẽ lại danh sách ngay, giữ nguyên kỳ mới nhất, số kỳ đối chiếu và tổng kỳ dữ liệu; lựa chọn được lưu cùng tùy chọn giao diện và khôi phục khi mở lại.",
+    "Tiêu đề và chú giải cập nhật theo Top đang chọn; tooltip mô tả rõ có thể chọn N trong 10–30.",
+    "Giao diện gọn: ô chọn nhỏ nằm cùng hàng tiêu đề, tự xuống dòng trên mobile, không tràn ngang; màu chữ đạt tương phản ở nền sáng và tối.",
+    "Thống kê chỉ mô tả lịch sử, không dự đoán kết quả kỳ tới; dữ liệu kỳ quay, khoá, dàn chọn, preset và lựa chọn đã lưu giữ nguyên.",
+    "Đồng bộ hai tài liệu, phiên bản và cache PWA v22 trong cùng một bản phát hành."
+  ],
+  "preserveDataNotice": "Toàn bộ dữ liệu cá nhân trong trình duyệt (Sổ lưu, Ngân sách, Trọng số, Preset, Cài đặt giao diện, Trang nhúng, Mã thiết bị, Nhật ký) và dữ liệu trên hệ thống đều được giữ nguyên 100%."
+}
