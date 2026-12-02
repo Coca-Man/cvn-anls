@@ -1,0 +1,14 @@
+{
+  "mode": "on",
+  "version": "261130.13",
+  "releasedAt": "2026-12-02T12:00:00Z",
+  "requireReauth": false,
+  "title": "V261130.13: gọn thanh tóm tắt bộ số — bỏ ô xác suất “1 dãy ≈ 1/…”",
+  "highlights": [
+    "Bỏ ô “1 dãy ≈ 1/…” khỏi thanh tóm tắt ngay dưới bộ số ở cả Lotto 5/35, Mega 6/45 và Power 6/55 để tiết kiệm chỗ hiển thị.",
+    "Thanh tóm tắt vẫn giữ Dãy, Phủ toàn dải, Lẻ/Chẵn, TB Tổng và Cân bằng; bố cục tự co giãn, không tràn ngang trên mobile.",
+    "Bảng xác suất đầy đủ vẫn xem được ở phần thống kê/xác suất lý thuyết; không thay đổi dữ liệu, khoá, preset hay bộ sinh.",
+    "Thống kê chỉ mô tả lịch sử, không dự đoán kết quả; đồng bộ hai tài liệu, phiên bản và cache PWA v25."
+  ],
+  "preserveDataNotice": "Toàn bộ dữ liệu cá nhân trong trình duyệt (Sổ lưu, Ngân sách, Trọng số, Preset, Cài đặt giao diện, Trang nhúng, Mã thiết bị, Nhật ký) và dữ liệu trên hệ thống đều được giữ nguyên 100%."
+}
