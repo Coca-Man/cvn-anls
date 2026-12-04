@@ -90,7 +90,6 @@
     <div id="loginUpdateBanner" class="login-update-banner hidden" role="status" aria-live="polite">
       <div class="login-update-head">
         <span id="loginUpdateTitle">🆕 Đã cập nhật phiên bản mới</span>
-        <button type="button" class="login-update-btn" data-action="open-changelog">📋 Xem thay đổi</button>
       </div>
       <div id="loginUpdateDesc" class="login-update-desc">Vui lòng xác thực đăng nhập lại để sử dụng phiên bản mới nhất. Dữ liệu cá nhân (Sổ lưu, Trọng số, Preset, Mã máy) vẫn được giữ nguyên 100%.</div>
     </div>
@@ -113,13 +112,10 @@
     <button type="submit" class="btn-login" id="loginBtn">ĐĂNG NHẬP</button>
     <div class="login-aux-row" id="loginAuxRow">
       <button type="button" id="loginPwaInstallBtn" class="btn-login-pwa hidden" data-action="pwa-install" title="Cài đặt CVN System thành ứng dụng">📲 APP</button>
-      <button type="button" id="loginDonateBtn" class="btn-donate-quick btn-donate-login hidden" data-action="open-donate">💖 Donate</button>
-      <button type="button" id="loginChangelogBtn" class="login-update-btn" data-action="open-changelog" title="Xem phiên bản hiện tại &amp; nhật ký thay đổi"><span id="loginChangelogLabel">V0001</span><span id="loginVersionDot" class="version-red-dot hidden"></span></button>
       <button type="button" id="loginResetSessionBtn" class="btn-login-reset" data-action="reset-browser-session" title="Dọn bộ nhớ phiên cũ của Firebase trên trình duyệt nếu bị nghẽn (giữ nguyên Sổ lưu &amp; Cấu hình)">🧹 Dọn phiên cũ / Kết nối lại</button>
     </div>
-    <div class="login-footer-meta">
+    <div class="login-footer-meta is-single-meta">
       <span>🔒 Tự động khóa sau 60 phút không hoạt động</span>
-      <span id="loginVersionFooter">CVN V0001 © 2026</span>
     </div>
   </form>
 </div>
@@ -201,15 +197,9 @@
       <div class="header-time-sep"></div>
       <div id="headerClockDateDisplay" style="font-size:0.72rem;font-weight:700;color:var(--muted);text-transform:uppercase">--/--/----</div>
     </div>
-    <button type="button" class="header-balls-mini" data-action="header-fireworks" title="🎆 Bấm vào bóng số để bắn pháo hoa" aria-label="Bắn pháo hoa chúc mừng">
-      <span style="background:#005229">05</span>
-      <span style="background:#cc5c00">12</span>
-      <span style="background:#7928ca">35</span>
-    </button>
     <h1 id="headerTitle" style="margin:0;flex-shrink:0">System by CVN</h1>
   </div>
   <div class="header-buttons-group" id="headerButtonsGroup">
-    <button id="versionInfoBtn" class="btn-top-action btn-top-version" data-action="open-changelog" title="Xem phiên bản hiện tại, kiểm tra cập nhật &amp; nhật ký thay đổi"><span id="headerVersionLabel">V0001</span><span id="headerVersionDot" class="version-red-dot hidden"></span></button>
     <button id="pwaInstallBtn" class="btn-top-action btn-top-install hidden" data-action="pwa-install" title="Cài đặt CVN System thành ứng dụng độc lập">📲 APP</button>
     <button id="btnExportCode" class="btn-top-action btn-top-export hidden" data-action="export-code" title="Xuất mã nguồn + cấu hình hiện tại: index.html, config.js, donate.js và version.js (chỉ Superadmin)">💾 XUẤT CODE</button>
     <button class="btn-top-action btn-top-perf" id="perfBtn" data-action="toggle-perf" title="Mặc định hiệu ứng đầy đủ. Bấm để chuyển sang Tiết kiệm hiệu ứng nếu máy yếu / thấy giật.">✨ HIỆU ỨNG</button>
@@ -281,7 +271,6 @@
             </div>
           </div>
           <div class="lock-compose-col">
-            <button type="button" id="btnDonateAboveCompose" class="matrix-toggle-btn btn-donate-quick donate-mobile-only btn-donate-above-compose hidden" data-action="open-donate">💖 Donate</button>
             <button class="btn-vertical-compose" data-action="open-compose" title="Xuất cấu trúc mẫu dãy từ các bộ số vừa phân tích">📋 Xuất mẫu</button>
           </div>
         </div>
@@ -337,7 +326,6 @@
           <button class="matrix-toggle-btn" data-action="clear-all-locks" title="Xóa nhanh toàn bộ ô Khóa số, Hàng chục và Biên 5K">🧹 Xóa khóa</button>
           <button class="matrix-toggle-btn active" id="btnToggleGapRow" data-action="toggle-gap-row" title="Bật/tắt hàng hiển thị số kỳ vắng (Gap) hiện tại của từng số">⏳ Hàng Gap</button>
           <button class="matrix-toggle-btn active" id="btnToggleHeatHead" data-action="toggle-heat-head" title="Bật/tắt màu nhiệt độ tần suất trên tiêu đề cột">🌡️ Nhiệt cột</button>
-          <button class="matrix-toggle-btn btn-donate-quick hidden" id="btnDonateQuick" type="button" data-action="open-donate">💖 Donate</button>
         </div>
       </div>
       <div style="flex:1;overflow:auto;min-height:0;position:relative" id="matrixScrollInner"><table id="matrixTable"></table></div>

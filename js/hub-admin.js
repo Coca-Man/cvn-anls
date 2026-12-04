@@ -1720,10 +1720,6 @@ function reconstructCleanHTML(){
   const verOn=typeof isVersionCheckEnabled==='function'?isVersionCheckEnabled():true;
   clone.setAttribute('data-donate',donateOn?'on':'off');
   clone.setAttribute('data-version',verOn?'on':'off');
-  ['btnDonateQuick','loginDonateBtn','btnDonateAboveCompose'].forEach(id=>{
-    const btn=clone.querySelector('#'+id);
-    if(btn){ btn.classList.remove('is-donated','is-pending'); btn.classList.toggle('hidden',!donateOn); btn.textContent='💖 Donate'; }
-  });
   const dQuickBar=clone.querySelector('#adminDonateQuickBar'); if(dQuickBar) dQuickBar.classList.add('hidden');
   ['loginError','lockError'].forEach(id=>setDisplay(id,'none'));
   ['matrixTable','toastContainer','cvn-tooltip-portal','predictContainer','accountsListArea','logsListArea','adminAuditListArea','memberSelfLogsArea','memberChangeRequestsArea','changeRequestsArea','adminDonateArea','adminDonateSummary','modalTextContent','modalPaginationContainer','extractorOutputResult','toolsModalBody','changelogModalBody','mainLockGroup','specLockGroup','rangeLockGroup','boundLockGroup','notificationList'].forEach(clearInner);
@@ -1735,16 +1731,7 @@ function reconstructCleanHTML(){
   const bb=clone.querySelector('#boundBottomInput'); if(bb) bb.setAttribute('value','05');
   const lb=clone.querySelector('#loginBtn'); if(lb){ lb.disabled=false; lb.textContent='ĐĂNG NHẬP'; }
   const ht=clone.querySelector('#headerTitle'); if(ht) ht.textContent='System by CVN';
-  const verText=(verOn&&typeof APP_VERSION!=='undefined'&&APP_VERSION&&APP_VERSION!=='off')?('V'+APP_VERSION):'';
-  const hvl=clone.querySelector('#headerVersionLabel'); if(hvl) hvl.textContent=verText;
-  const lcl=clone.querySelector('#loginChangelogLabel'); if(lcl) lcl.textContent=verText;
-  setHidden('versionInfoBtn',!verOn);
-  setHidden('loginChangelogBtn',!verOn);
-  setHidden('loginVersionFooter',!verOn);
-  const lf=clone.querySelector('#loginVersionFooter'); if(lf) lf.textContent=verText?('CVN '+verText+' © 2026'):'CVN System © 2026';
-  const lfm=clone.querySelector('#loginOverlay .login-footer-meta'); if(lfm) lfm.classList.toggle('is-single-meta',!verOn);
-  setHidden('headerVersionDot',true); setHidden('loginVersionDot',true);
-  clone.querySelectorAll('.matrix-controls-row').forEach(r=>r.classList.toggle('donate-disabled',!donateOn));
+  const lfm=clone.querySelector('#loginOverlay .login-footer-meta'); if(lfm) lfm.classList.add('is-single-meta');
   clone.querySelectorAll('#gameTabs .tab-btn').forEach((b,i)=>b.classList.toggle('active',i===0));
   const algoGrp=clone.querySelector('#algoCustomPresetsGroup'); if(algoGrp){ algoGrp.innerHTML=''; algoGrp.style.display='none'; }
   const fltGrp=clone.querySelector('#feasibleCustomPresetsGroup'); if(fltGrp){ fltGrp.innerHTML=''; fltGrp.style.display='none'; }
@@ -2875,8 +2862,8 @@ function renderVerify(){
   const evalLimits=btLimitsFor(W());
   const cfgChipHtml=`<div class="admin-stat-strip" style="margin:4px 0">
     <span class="admin-stat-chip">Ba nhóm bộ sinh:<b>${g.genConstraint!==false?'Ràng buộc':'Tắt'} · ${g.genStructure!==false?'Cấu trúc':'Tắt'} · ${g.genAccept!==false?'Tiếp nhận':'Tắt'}</b></span>
-    <span class="admin-stat-chip">Mục tiêu phủ:<b>${g.genStructure===false?'Tắt':Math.round((g.coverageTarget??0.92)*100)+'%'}</b></span>
-    <span class="admin-stat-chip">Chặn dồn top:<b>${g.genStructure===false?'Tắt':(g.topCap?g.topCap:'Tự động')}</b></span>
+    <span class="admin-stat-chip">Mục tiêu phủ:<b>${g.genStructure===false?'Tắt':((g.coverageTarget??0)>0?Math.round(g.coverageTarget*100)+'%':'Tự nhiên')}</b></span>
+    <span class="admin-stat-chip">Chặn dồn top:<b>${g.genStructure===false?'Tắt':(g.topCap?g.topCap:'Tự nhiên')}</b></span>
     <span class="admin-stat-chip">QĐ 30K:<b>${convT?`${convT.min}-${convT.max}`:'Không giới hạn'}</b></span>
     <span class="admin-stat-chip">Tổng 5K:<b>${sb.min}-${sb.max}</b></span>
     <span class="admin-stat-chip">Tổng dãy:<b>${ts.min}-${ts.max}</b></span>
@@ -3577,7 +3564,11 @@ function genTickets(type,count,opts){
         pick=cand[secureRandInt(Math.min(opts.pop?3:6,cand.length))];
       }else{ maxOv++; relaxed=true; }
     }
-    if(!pick) break;
+    if(!pick){
+      relaxed=true;
+      const s=randomSet(N,K);
+      pick={main:s,pop:popScore(s,N)};
+    }
     if(cfg.specSeparate){
       const use=new Int32Array(cfg.specMax+1);
       chosen.forEach(c=>{ if(c.spec>=1&&c.spec<=cfg.specMax) use[c.spec]++; });

@@ -535,15 +535,29 @@ function trySolvePositional(ctx,algo,activeLocks,basePool,maxAttempts,opts,crc,h
     return hits;
   }):null;
   const capOn=Number(opts.topCap)>0, capCounts=opts.capCounts||{}, capLockSet=opts.capLockSet||new Set();
-  /* Chọn compatPat theo trọng số tổ hợp ∏ C(avail[g], need[g]) thay vì đều theo mẫu
-     để giữ công bằng phân phối giống trySolve khi kết hợp QĐ30K + Biên 5K. */
+  const decCapLim=hasRange?crc.map(v=>v!==null?v:(isStrict?0:null)):null;
+  const reqSet=new Set(reqLocks);
+  for(let i=0;i<reqLockIdx.length;i++){
+    const idx=reqLockIdx[i], num=poolSorted[idx];
+    if(capOn&&!capLockSet.has(num)&&(capCounts[num]||0)>=opts.topCap) return null;
+    if(decCapLim){
+      const lim=decCapLim[poolDecs[idx]];
+      if(lim!==null&&lim<=0) return null;
+    }
+  }
+  /* Đa dạng dạng quy đổi (convPat) trước khi dựng dãy theo Biên 5K: ưu tiên mẫu chưa dùng
+     và tránh cấu trúc gần giống nhau; chỉ thả tự do targetDec ở 30% vòng cuối nếu Biên 5K quá chặt. */
+  const patPlan=opts._diversePatPlan||null;
   let patWeights=null, patTotalW=0;
-  if(compatPats&&compatPats.length>0){
+  let planPrimaryW=null, planPrimaryTotal=0, planAllW=null, planAllTotal=0;
+  if(compatPats&&compatPats.length>0&&!patPlan){
     const availByDec=[0,0,0,0,0,0], lockDec=[0,0,0,0,0,0];
-    const reqSet=new Set(reqLocks);
     for(let i=0;i<poolSorted.length;i++){
-      if(reqSet.has(poolSorted[i])) lockDec[poolDecs[i]]++;
-      else availByDec[poolDecs[i]]++;
+      const num=poolSorted[i], g=poolDecs[i];
+      if(reqSet.has(num)){ lockDec[g]++; continue; }
+      if(capOn&&!capLockSet.has(num)&&(capCounts[num]||0)>=opts.topCap) continue;
+      if(decCapLim&&decCapLim[g]===0) continue;
+      availByDec[g]++;
     }
     const comb=(av,nd)=>{ if(nd<0||nd>av) return 0; let c=1; for(let k=0;k<nd;k++) c=c*(av-k)/(k+1); return c; };
     patWeights=new Float64Array(compatPats.length);
@@ -552,21 +566,29 @@ function trySolvePositional(ctx,algo,activeLocks,basePool,maxAttempts,opts,crc,h
       for(let g=0;g<6;g++){ w*=comb(availByDec[g],Math.max(0,p[g]-lockDec[g])); if(w===0) break; }
       patWeights[i]=w; patTotalW+=w;
     }
+    if(patTotalW<=0) return null;
+  } else if(patPlan&&patPlan.pats.length>0){
+    planPrimaryW=patPlan.primaryWeights; planPrimaryTotal=patPlan.primaryTotal;
+    planAllW=patPlan.allWeights; planAllTotal=patPlan.allTotal;
   }
   const totalTries=Math.min(maxAttempts,600);
+  const diverseCut=compatPats?totalTries:Math.ceil(totalTries*0.7);
   const decCounts=new Int32Array(6);
   const overlapCounts=poolSetHits?new Int32Array(setHitIdx.length):null;
   const depthBufs=Array.from({length:mainSize},()=>new Int32Array(poolSorted.length));
+  const posPlanFails=patPlan?new Int32Array(patPlan.pats.length):null;
   for(let attempt=0;attempt<totalTries;attempt++){
     let targetDec=null;
-    if(compatPats&&compatPats.length>0){
-      if(patTotalW>0){
-        let r=seededRandom()*patTotalW, pi=0;
-        for(;pi<patWeights.length-1;pi++){ r-=patWeights[pi]; if(r<0) break; }
-        targetDec=compatPats[pi];
-      } else {
-        targetDec=compatPats[Math.floor(seededRandom()*compatPats.length)];
-      }
+    if(patPlan&&patPlan.pats.length>0&&attempt<diverseCut){
+      const usePrimary=attempt<Math.ceil(diverseCut*0.75)&&planPrimaryTotal>0;
+      const wArr=usePrimary?planPrimaryW:planAllW;
+      const pi=pickPatternIdxWithFails(wArr,posPlanFails);
+      if(pi>=0) targetDec=patPlan.pats[pi].vec;
+      if(pi>=0) opts._lastPosPatIdx=pi;
+    } else if(compatPats&&compatPats.length>0){
+      let r=seededRandom()*patTotalW, pi=0;
+      for(;pi<patWeights.length-1;pi++){ r-=patWeights[pi]; if(r<0) break; }
+      targetDec=compatPats[pi];
     }
     const decLimit=targetDec?targetDec:crc;
     /* Hàng chục không nhập (null) chỉ bị ép = 0 khi chế độ STRICT; nếu không phải null → tự do,
@@ -647,6 +669,7 @@ function trySolvePositional(ctx,algo,activeLocks,basePool,maxAttempts,opts,crc,h
       return false;
     };
     if(dfs(0,0,0,0)) return chosen;
+    if(posPlanFails&&targetDec&&opts._lastPosPatIdx>=0) posPlanFails[opts._lastPosPatIdx]++;
   }
   return null;
 }
@@ -682,30 +705,6 @@ function trySolve(ctx,algo,activeLocks,basePool,maxAttempts,opts){
     else return null;
   }
 
-  const lockSig=activeLocks.join(',');
-  const existingLen=existing?existing.length:-1;
-  let prep=opts._prep;
-  if(!prep||prep.pool!==basePool||prep.lockSig!==lockSig||prep.existingLen!==existingLen){
-    const lockSet=new Set(activeLocks);
-    const nonLockedPool=basePool.filter(x=>!lockSet.has(x));
-    const lockedCounts=[0,0,0,0,0,0];
-    for(let i=0;i<activeLocks.length;i++){
-      const v=parseInt(activeLocks[i],10);
-      lockedCounts[Math.min((v/10)|0,5)]++;
-    }
-    const nonLockedByDec=[[],[],[],[],[],[]];
-    for(let i=0;i<nonLockedPool.length;i++){
-      const ns=nonLockedPool[i], g=Math.min((parseInt(ns,10)/10)|0,5);
-      nonLockedByDec[g].push(ns);
-    }
-    /* Số cách chọn `need` phần tử từ 1 hàng chục có sẵn `avail` số. Dùng làm trọng số
-       để chọn mẫu hàng chục theo đúng số dãy nó đại diện, không đều theo mẫu. */
-    const comb=(avail,need)=>{ if(need<0||need>avail) return 0; let c=1; for(let k=0;k<need;k++) c=c*(avail-k)/(k+1); return c; };
-    prep={pool:basePool,lockSig,existingLen,lockSet,nonLockedPool,lockedCounts,nonLockedByDec,comb};
-    opts._prep=prep;
-  }
-  const {nonLockedPool,lockedCounts,nonLockedByDec,comb}=prep;
-
   /* Chỉ Biên 5K theo vị trí mới cần DFS. Hàng chục / mẫu quy đổi được dựng
      trực tiếp theo đúng khung bên dưới nên không phải duyệt tổ hợp. */
   const hasBound=(boundNeed&&boundNeed.length>0);
@@ -715,39 +714,64 @@ function trySolve(ctx,algo,activeLocks,basePool,maxAttempts,opts){
     return null;
   }
 
+  const capOn=Number(opts.topCap)>0, capCounts=opts.capCounts||{}, capLockSet=opts.capLockSet||new Set();
+  const lockSet=new Set(activeLocks);
+  const lockedCounts=[0,0,0,0,0,0];
+  for(let i=0;i<activeLocks.length;i++){
+    const num=activeLocks[i];
+    if(capOn&&!capLockSet.has(num)&&(capCounts[num]||0)>=opts.topCap) return null;
+    const g=Math.min((_toInt(num)/10)|0,5);
+    lockedCounts[g]++;
+  }
+
   const goalForDecade=(targetDecCounts,hasRange,crc,isStrict,g)=>{
     if(targetDecCounts) return targetDecCounts[g];
     if(!hasRange) return null;
     return crc[g]!==null?crc[g]:(isStrict?0:null);
   };
-
-  /* Hoist compatPats combinatorics weights outside attempt loop */
-  let patWeights=null, patTotalW=0;
-  if(compatPats&&compatPats.length>0){
-    patWeights=new Float64Array(compatPats.length);
-    for(let i=0;i<compatPats.length;i++){
-      const pat=compatPats[i]; let w=1;
-      for(let g=0;g<6;g++){ w*=comb(nonLockedByDec[g].length,Math.max(0,pat[g]-lockedCounts[g])); if(w===0) break; }
-      patWeights[i]=w; patTotalW+=w;
+  if(hasRange){
+    for(let g=0;g<6;g++){
+      const lim=goalForDecade(null,true,crc,isStrict,g);
+      if(lim!==null&&lockedCounts[g]>lim) return null;
     }
   }
+
+  const nonLockedPool=[];
+  const nonLockedByDec=[[],[],[],[],[],[]];
+  for(let i=0;i<basePool.length;i++){
+    const ns=basePool[i];
+    if(lockSet.has(ns)) continue;
+    if(capOn&&!capLockSet.has(ns)&&(capCounts[ns]||0)>=opts.topCap) continue;
+    const g=Math.min((_toInt(ns)/10)|0,5);
+    if(hasRange&&goalForDecade(null,true,crc,isStrict,g)===0) continue;
+    nonLockedPool.push(ns);
+    nonLockedByDec[g].push(ns);
+  }
+  if(activeLocks.length+nonLockedPool.length<mainSize) return null;
+
+  /* Đa dạng dạng quy đổi trước khi bốc số: dựng kế hoạch mẫu phân bổ hàng chục ưu tiên
+     mẫu chưa xuất hiện & khác hình dạng cấu trúc so với các dãy gần trước. */
+  const patPlan=opts._diversePatPlan||buildDiversePatPlan(ctx,activeLocks,basePool,{ ...opts, compatPats });
+  const planPats=patPlan?patPlan.pats:null;
+  if(compatPats&&compatPats.length>0&&(!planPats||planPats.length===0)) return null;
+
   const useWeighted=Boolean(opts.randomUseScores&&ctx.effScores);
   const weightedCut=useWeighted?Math.ceil(maxAttempts*0.6):0;
+  const planFails=planPats?new Int32Array(planPats.length):null;
+  const primaryPhaseEnd=Math.ceil(maxAttempts*0.7);
 
   for(let attempt=0;attempt<maxAttempts;attempt++){
     const candidate=activeLocks.slice();
     const usedSet=new Set(activeLocks);
     const decCounts=lockedCounts.slice();
     const weightedPass=attempt<weightedCut;
-    let targetDecCounts=null;
-    if(compatPats&&compatPats.length>0){
-      if(patTotalW>0){
-        let r=seededRandom()*patTotalW, pi=0;
-        for(;pi<patWeights.length-1;pi++){ r-=patWeights[pi]; if(r<0) break; }
-        targetDecCounts=compatPats[pi];
-      } else {
-        targetDecCounts=compatPats[Math.floor(seededRandom()*compatPats.length)];
-      }
+    let targetDecCounts=null, pickedPatIdx=-1;
+    if(planPats&&planPats.length>0){
+      const tryPrimary=attempt<primaryPhaseEnd&&patPlan.primaryTotal>0;
+      const wArr=tryPrimary?patPlan.primaryWeights:patPlan.allWeights;
+      pickedPatIdx=pickPatternIdxWithFails(wArr,planFails);
+      if(pickedPatIdx<0&&tryPrimary) pickedPatIdx=pickPatternIdxWithFails(patPlan.allWeights,planFails);
+      if(pickedPatIdx>=0) targetDecCounts=planPats[pickedPatIdx].vec;
     }
 
     const goal=targetDecCounts||hasRange;
@@ -775,7 +799,7 @@ function trySolve(ctx,algo,activeLocks,basePool,maxAttempts,opts){
     }
 
     if(candidate.length<mainSize){
-      if(targetDecCounts) continue;
+      if(targetDecCounts){ if(planFails&&pickedPatIdx>=0) planFails[pickedPatIdx]++; continue; }
       const avail=[];
       for(let i=0;i<nonLockedPool.length;i++){
         const x=nonLockedPool[i];
@@ -786,11 +810,31 @@ function trySolve(ctx,algo,activeLocks,basePool,maxAttempts,opts){
       }
       const remNeed=mainSize-candidate.length;
       if(avail.length<remNeed) continue;
-      if(weightedPass&&!hasRange){
-        const picks=weightedPickSubset(avail,ctx.effScores,remNeed);
-        for(let i=0;i<picks.length;i++){
-          candidate.push(picks[i]);
-          decCounts[Math.min((_toInt(picks[i])/10)|0,5)]++;
+      if(weightedPass){
+        if(!hasRange){
+          const picks=weightedPickSubset(avail,ctx.effScores,remNeed);
+          for(let i=0;i<picks.length;i++){
+            candidate.push(picks[i]);
+            decCounts[Math.min((_toInt(picks[i])/10)|0,5)]++;
+          }
+        } else {
+          const weightsMap=ctx.effScores;
+          const scored=new Array(avail.length);
+          for(let i=0;i<avail.length;i++){
+            const num=avail[i];
+            const w=Math.max(0.01,Number(weightsMap?.[num])||1);
+            const u=Math.max(1e-12,seededRandom());
+            scored[i]={ num, key:-Math.log(u)/w };
+          }
+          scored.sort((a,b)=>a.key-b.key);
+          for(let i=0;i<scored.length&&candidate.length<mainSize;i++){
+            const pick=scored[i].num;
+            const pg=Math.min((_toInt(pick)/10)|0,5);
+            const req=goalForDecade(null,true,crc,isStrict,pg);
+            if(req!==null&&decCounts[pg]>=req) continue;
+            candidate.push(pick);
+            decCounts[pg]++;
+          }
         }
       } else {
         for(let i=0;i<avail.length&&candidate.length<mainSize;i++){
@@ -804,14 +848,292 @@ function trySolve(ctx,algo,activeLocks,basePool,maxAttempts,opts){
         }
       }
     }
-    if(candidate.length<mainSize) continue;
+    if(candidate.length<mainSize){ if(planFails&&pickedPatIdx>=0) planFails[pickedPatIdx]++; continue; }
     candidate.sort((a,b)=>_toInt(a)-_toInt(b));
     let hasDup=false; for(let i=1;i<candidate.length;i++){ if(candidate[i]===candidate[i-1]){ hasDup=true; break; } }
-    if(hasDup) continue;
-    if(!checkCandidateConstraints(candidate,ctx,opts)) continue;
+    if(hasDup){ if(planFails&&pickedPatIdx>=0) planFails[pickedPatIdx]++; continue; }
+    if(!checkCandidateConstraints(candidate,ctx,opts)){ if(planFails&&pickedPatIdx>=0) planFails[pickedPatIdx]++; continue; }
     return candidate;
   }
   return null;
+}
+
+function computeStructStatsFromExisting(existing,mainSize,regenPatStr=''){
+  const patCounts=Object.create(null);
+  const shapeCounts=Object.create(null);
+  const recentShapeCounts=Object.create(null);
+  const recentShapeParityCounts=Object.create(null);
+  const recentRows=[];
+  const validRows=[];
+  if(Array.isArray(existing)){
+    for(let i=0;i<existing.length;i++){
+      const m=existing[i]?.main;
+      if(m&&m.length===mainSize) validRows.push(m);
+    }
+  }
+  const recentStart=Math.max(0,validRows.length-6);
+  for(let i=0;i<validRows.length;i++){
+    const m=validRows[i];
+    const vec=[0,0,0,0,0,0];
+    let evens=0, sum=0;
+    for(let j=0;j<m.length;j++){
+      const v=_toInt(m[j]);
+      vec[Math.min((v/10)|0,5)]++;
+      sum+=v;
+      if((v&1)===0) evens++;
+    }
+    let patStr='';
+    const nz=[];
+    for(let g=0;g<6;g++){
+      if(vec[g]>0) nz.push(vec[g]);
+      for(let c=0;c<vec[g];c++) patStr+=(patStr?' ':'')+g;
+    }
+    nz.sort((a,b)=>b-a);
+    const shapeKey=nz.join('-');
+    patCounts[patStr]=(patCounts[patStr]||0)+1;
+    shapeCounts[shapeKey]=(shapeCounts[shapeKey]||0)+1;
+    if(i>=recentStart){
+      recentShapeCounts[shapeKey]=(recentShapeCounts[shapeKey]||0)+1;
+      const spKey=`${shapeKey}|${evens}`;
+      recentShapeParityCounts[spKey]=(recentShapeParityCounts[spKey]||0)+1;
+      recentRows.push({ patStr, shapeKey, evens, sum, vec });
+    }
+  }
+  if(regenPatStr) patCounts[regenPatStr]=(patCounts[regenPatStr]||0)+0.75;
+  const prevInfo=recentRows.length>=1?recentRows[recentRows.length-1]:null;
+  const prev2Info=recentRows.length>=2?recentRows[recentRows.length-2]:null;
+  return { patCounts, shapeCounts, recentShapeCounts, recentShapeParityCounts, recentRows, prevInfo, prev2Info };
+}
+
+function pickPatternIdxWithFails(weights,fails){
+  if(!weights||!weights.length) return -1;
+  let total=0;
+  for(let i=0;i<weights.length;i++){
+    const base=weights[i];
+    if(base<=0) continue;
+    const f=fails?fails[i]:0;
+    total+=f>0?(base/(1+f*2.5)):base;
+  }
+  if(total<=0) return -1;
+  let r=seededRandom()*total;
+  for(let i=0;i<weights.length;i++){
+    const base=weights[i];
+    if(base<=0) continue;
+    const f=fails?fails[i]:0;
+    const w=f>0?(base/(1+f*2.5)):base;
+    r-=w;
+    if(r<=0) return i;
+  }
+  for(let i=weights.length-1;i>=0;i--) if(weights[i]>0) return i;
+  return -1;
+}
+
+function buildDiversePatPlan(ctx,activeLocks,basePool,opts){
+  const { mainSize, freq5Map, conv30Map }=ctx;
+  const { crc:optCrc, hasRange:optHasRange, isStrict:optIsStrict, rangeCons, convFreqBounds, sum5kBounds, ticketSumBounds, maxSameDecade }=opts;
+  let crc=optCrc, hasRange=optHasRange, isStrict=optIsStrict;
+  if(!crc){
+    const nr=normalizeRangeCons(rangeCons,mainSize);
+    crc=nr.crc; hasRange=nr.hasRange; isStrict=nr.isStrict;
+  }
+  const capOn=Number(opts.topCap)>0, capCounts=opts.capCounts||{}, capLockSet=opts.capLockSet||new Set();
+  const lockSet=new Set(activeLocks);
+  const lockedCounts=[0,0,0,0,0,0];
+  let lockSum=0, lock5=0;
+  for(let i=0;i<activeLocks.length;i++){
+    const num=activeLocks[i];
+    if(capOn&&!capLockSet.has(num)&&(capCounts[num]||0)>=opts.topCap) return null;
+    const v=_toInt(num), g=Math.min((v/10)|0,5);
+    lockedCounts[g]++;
+    lockSum+=v;
+    lock5+=(freq5Map[num]||0);
+  }
+  const nonLockedByDec=[[],[],[],[],[],[]];
+  for(let i=0;i<basePool.length;i++){
+    const ns=basePool[i];
+    if(lockSet.has(ns)) continue;
+    if(capOn&&!capLockSet.has(ns)&&(capCounts[ns]||0)>=opts.topCap) continue;
+    const g=Math.min((_toInt(ns)/10)|0,5);
+    if(hasRange&&(crc[g]!==null?crc[g]:(isStrict?0:null))===0) continue;
+    nonLockedByDec[g].push(ns);
+  }
+  const valMinPref=[], valMaxPref=[], f5MinPref=[], f5MaxPref=[];
+  for(let g=0;g<6;g++){
+    const arr=nonLockedByDec[g];
+    const len=arr.length;
+    const vs=new Int32Array(len), fs=new Int32Array(len);
+    for(let i=0;i<len;i++){ vs[i]=_toInt(arr[i]); fs[i]=freq5Map[arr[i]]||0; }
+    vs.sort(); fs.sort();
+    const vMin=new Int32Array(len+1), vMax=new Int32Array(len+1);
+    const fMin=new Int32Array(len+1), fMax=new Int32Array(len+1);
+    for(let i=0;i<len;i++){
+      vMin[i+1]=vMin[i]+vs[i]; vMax[i+1]=vMax[i]+vs[len-1-i];
+      fMin[i+1]=fMin[i]+fs[i]; fMax[i+1]=fMax[i]+fs[len-1-i];
+    }
+    valMinPref.push(vMin); valMaxPref.push(vMax);
+    f5MinPref.push(fMin); f5MaxPref.push(fMax);
+  }
+  const comb=(avail,need)=>{ if(need<0||need>avail) return 0; let c=1; for(let k=0;k<need;k++) c=c*(avail-k)/(k+1); return c; };
+  const makeEntry=(vec)=>{
+    let cw=1, minS=lockSum, maxS=lockSum, min5=lock5, max5=lock5;
+    let patStr='';
+    const nz=[];
+    for(let g=0;g<6;g++){
+      const cnt=vec[g], need=cnt-lockedCounts[g];
+      if(need<0||need>nonLockedByDec[g].length) return null;
+      if(cnt>0) nz.push(cnt);
+      cw*=comb(nonLockedByDec[g].length,need);
+      if(cw<=0) return null;
+      minS+=valMinPref[g][need]; maxS+=valMaxPref[g][need];
+      min5+=f5MinPref[g][need]; max5+=f5MaxPref[g][need];
+      for(let k=0;k<cnt;k++) patStr+=(patStr?' ':'')+g;
+    }
+    if(ticketSumBounds&&(maxS<ticketSumBounds.min||minS>ticketSumBounds.max)) return null;
+    if(sum5kBounds&&(max5<sum5kBounds.min||min5>sum5kBounds.max)) return null;
+    if(convFreqBounds){
+      const f30=conv30Map[patStr]||0;
+      if(f30<convFreqBounds.min||f30>convFreqBounds.max) return null;
+    }
+    nz.sort((a,b)=>b-a);
+    return { vec:vec.slice(), patStr, shapeKey:nz.join('-'), combW:cw };
+  };
+
+  let rawEntries=[];
+  let compatList=opts.compatPats||null;
+  if(!compatList&&convFreqBounds&&convFreqBounds.min>=1){
+    compatList=getCompatiblePatterns30(conv30Map,convFreqBounds,activeLocks,rangeCons,mainSize);
+  }
+  if(compatList&&compatList.length>0){
+    for(let i=0;i<compatList.length;i++){
+      const e=makeEntry(compatList[i]);
+      if(e) rawEntries.push(e);
+    }
+    if(rawEntries.length===0){
+      /* Giữ fallback không lọc tổng nếu bộ lọc biên quá sát ở rìa nhưng tổ hợp hàng chục hợp lệ */
+      for(let i=0;i<compatList.length;i++){
+        const vec=compatList[i]; let cw=1, patStr=''; const nz=[];
+        for(let g=0;g<6;g++){
+          const need=vec[g]-lockedCounts[g];
+          if(need<0||need>nonLockedByDec[g].length){ cw=0; break; }
+          if(vec[g]>0) nz.push(vec[g]);
+          cw*=comb(nonLockedByDec[g].length,need);
+          for(let k=0;k<vec[g];k++) patStr+=(patStr?' ':'')+g;
+        }
+        if(cw>0){ nz.sort((a,b)=>b-a); rawEntries.push({ vec:vec.slice(), patStr, shapeKey:nz.join('-'), combW:cw }); }
+      }
+    }
+  } else {
+    if(convFreqBounds&&convFreqBounds.min>=1) return null;
+    const minArr=new Int32Array(6), maxArr=new Int32Array(6);
+    for(let g=0;g<6;g++){
+      const req=hasRange?(crc[g]!==null?crc[g]:(isStrict?0:null)):null;
+      if(req!==null){
+        minArr[g]=req; maxArr[g]=req;
+      } else {
+        const capByPool=lockedCounts[g]+nonLockedByDec[g].length;
+        const capByDec=(maxSameDecade>0&&!isStrict)?maxSameDecade:mainSize;
+        minArr[g]=lockedCounts[g];
+        maxArr[g]=Math.min(capByPool,Math.max(lockedCounts[g],capByDec));
+      }
+      if(minArr[g]>maxArr[g]) return null;
+    }
+    const suffixMax=new Int32Array(7), suffixMin=new Int32Array(7);
+    for(let g=5;g>=0;g--){ suffixMax[g]=suffixMax[g+1]+maxArr[g]; suffixMin[g]=suffixMin[g+1]+minArr[g]; }
+    const cur=[0,0,0,0,0,0];
+    const enumRec=(g,rem)=>{
+      if(g===6){
+        if(rem===0){ const e=makeEntry(cur); if(e) rawEntries.push(e); }
+        return;
+      }
+      if(rem<suffixMin[g]||rem>suffixMax[g]) return;
+      const lo=Math.max(minArr[g],rem-suffixMax[g+1]);
+      const hi=Math.min(maxArr[g],rem-suffixMin[g+1]);
+      for(let c=lo;c<=hi;c++){ cur[g]=c; enumRec(g+1,rem-c); }
+    };
+    enumRec(0,mainSize);
+  }
+  if(!rawEntries.length) return null;
+
+  const stats=opts._structStats||computeStructStatsFromExisting(opts.existing,mainSize,opts.regenPatStr||'');
+  const { patCounts, shapeCounts, recentShapeCounts, prevInfo, prev2Info }=stats;
+  let minUsed=Infinity;
+  for(let i=0;i<rawEntries.length;i++){
+    const u=patCounts[rawEntries[i].patStr]||0;
+    if(u<minUsed) minUsed=u;
+  }
+  const primaryWeights=new Float64Array(rawEntries.length);
+  const allWeights=new Float64Array(rawEntries.length);
+  let primaryTotal=0, allTotal=0;
+  for(let i=0;i<rawEntries.length;i++){
+    const e=rawEntries[i];
+    const used=patCounts[e.patStr]||0;
+    const natW=Math.pow(Math.max(1,e.combW),0.88);
+    const shapeF=1/(1+(recentShapeCounts[e.shapeKey]||0)*0.55+(shapeCounts[e.shapeKey]||0)*0.15);
+    let distF=1;
+    if(prevInfo){
+      let d1=0; for(let g=0;g<6;g++) d1+=Math.abs(e.vec[g]-prevInfo.vec[g]);
+      if(d1===0) distF*=0.15;
+      else if(d1<=2) distF*=0.4;
+      else if(d1>=4) distF*=1.15;
+    }
+    if(prev2Info){
+      let d2=0; for(let g=0;g<6;g++) d2+=Math.abs(e.vec[g]-prev2Info.vec[g]);
+      if(d2===0) distF*=0.45;
+      else if(d2<=2) distF*=0.72;
+    }
+    const baseScore=natW*shapeF*distF;
+    const pw=(used<=minUsed+1e-6)?baseScore:0;
+    const aw=baseScore/Math.pow(1+used,3);
+    primaryWeights[i]=pw; primaryTotal+=pw;
+    allWeights[i]=aw; allTotal+=aw;
+  }
+  return { pats:rawEntries, primaryWeights, primaryTotal, allWeights, allTotal, minUsed };
+}
+
+function selectBestDiverseCandidate(validCands,structStats){
+  if(!validCands||!validCands.length) return null;
+  if(validCands.length===1) return validCands[0];
+  const { patCounts, recentShapeCounts, recentShapeParityCounts, recentRows, prevInfo }=structStats;
+  const meta=validCands.map(cand=>{
+    const vec=[0,0,0,0,0,0];
+    let evens=0, sum=0;
+    for(let i=0;i<cand.length;i++){
+      const v=_toInt(cand[i]);
+      vec[Math.min((v/10)|0,5)]++;
+      sum+=v;
+      if((v&1)===0) evens++;
+    }
+    let patStr=''; const nz=[];
+    for(let g=0;g<6;g++){
+      if(vec[g]>0) nz.push(vec[g]);
+      for(let c=0;c<vec[g];c++) patStr+=(patStr?' ':'')+g;
+    }
+    nz.sort((a,b)=>b-a);
+    const shapeKey=nz.join('-');
+    return { cand, patStr, shapeKey, evens, sum, patUsed:patCounts[patStr]||0 };
+  });
+  let minUsed=Infinity;
+  for(let i=0;i<meta.length;i++) if(meta[i].patUsed<minUsed) minUsed=meta[i].patUsed;
+  const pool=meta.filter(m=>m.patUsed<=minUsed+1e-6);
+  if(pool.length===1) return pool[0].cand;
+  let totalW=0;
+  const weights=new Float64Array(pool.length);
+  for(let i=0;i<pool.length;i++){
+    const m=pool[i];
+    const sr=recentShapeCounts[m.shapeKey]||0;
+    const spr=recentShapeParityCounts[`${m.shapeKey}|${m.evens}`]||0;
+    const samePrevPar=(prevInfo&&prevInfo.evens===m.evens)?1:0;
+    let closeSum=0;
+    for(let r=0;r<recentRows.length;r++){
+      if(recentRows[r].shapeKey===m.shapeKey&&Math.abs(recentRows[r].sum-m.sum)<=8){ closeSum=1; break; }
+    }
+    const w=1/(1+sr*0.45+spr*0.65+samePrevPar*0.3+closeSum*0.35);
+    weights[i]=w; totalW+=w;
+  }
+  if(totalW<=0) return pool[Math.floor(seededRandom()*pool.length)].cand;
+  let r=seededRandom()*totalW;
+  for(let i=0;i<pool.length;i++){ r-=weights[i]; if(r<=0) return pool[i].cand; }
+  return pool[pool.length-1].cand;
 }
 
 /* Rút "thô" trước: lấy đều ngẫu nhiên mainSize số từ nguồn (khoá giữ cố định) — mỗi số
@@ -820,12 +1142,17 @@ function trySolve(ctx,algo,activeLocks,basePool,maxAttempts,opts){
    đúng luồng "qua bộ sinh vé mới theo yêu cầu cài đặt"; không dựng khung hàng chục trước. */
 function trySolveUniform(ctx,activeLocks,basePool,maxAttempts,opts){
   const { mainSize }=ctx;
-  let rest=basePool;
+  const capOn=Number(opts.topCap)>0, capCounts=opts.capCounts||{}, capLockSet=opts.capLockSet||new Set();
   if(activeLocks.length>0){
-    const baseSet=new Set(basePool), lockSet=new Set(activeLocks);
-    for(let i=0;i<activeLocks.length;i++) if(!baseSet.has(activeLocks[i])) return null;
-    rest=basePool.filter(x=>!lockSet.has(x));
+    const baseSet=new Set(basePool);
+    for(let i=0;i<activeLocks.length;i++){
+      const num=activeLocks[i];
+      if(!baseSet.has(num)) return null;
+      if(capOn&&!capLockSet.has(num)&&(capCounts[num]||0)>=opts.topCap) return null;
+    }
   }
+  const lockSet=new Set(activeLocks);
+  const rest=basePool.filter(x=>!lockSet.has(x)&&(!capOn||capLockSet.has(x)||(capCounts[x]||0)<opts.topCap));
   const need=mainSize-activeLocks.length;
   if(need<0||rest.length<need) return null;
   const src=rest.slice(), m=src.length, lockLen=activeLocks.length;
@@ -1038,21 +1365,43 @@ function isPoolFeasibleForConstraints(poolArr,mainSize,crc,hasRange,isStrict,bou
       if(maxSum<constraintOpts.ticketSumBounds.min||minSum>constraintOpts.ticketSumBounds.max) return false;
     }
     const poolSorted=allowedPool.slice().sort((a,b)=>parseInt(a,10)-parseInt(b,10));
+    const poolDecs=poolSorted.map(n=>Math.min((parseInt(n,10)/10)|0,5));
     const reqLocks=uniqueLocks.slice().sort((a,b)=>parseInt(a,10)-parseInt(b,10));
     const pIdx=new Map(); poolSorted.forEach((n,idx)=>pIdx.set(n,idx));
     const reqIdx=reqLocks.map(n=>pIdx.has(n)?pIdx.get(n):-1);
     if(reqIdx.some(x=>x<0)) return false;
+    const decLimArr=hasRange?crc.map(v=>v!==null?v:(isStrict?0:null)):null;
+    const decCounts=new Int32Array(6);
+    const deadMemo=hasRange?null:new Set();
+    let nodes=0, hitBudget=false;
     const matchExists=(pos,startIdx,lPtr)=>{
+      if(++nodes>12000){ hitBudget=true; return true; }
       if(pos===mainSize) return lPtr===reqIdx.length;
       const slots=mainSize-pos;
       if(slots<reqIdx.length-lPtr) return false;
+      if(decLimArr){
+        let minDecNeed=0;
+        for(let g=0;g<6;g++){
+          if(decLimArr[g]!==null&&decCounts[g]<decLimArr[g]) minDecNeed+=(decLimArr[g]-decCounts[g]);
+        }
+        if(minDecNeed>slots) return false;
+      }
+      const memoKey=deadMemo?((pos<<14)|(startIdx<<5)|lPtr):-1;
+      if(deadMemo&&deadMemo.has(memoKey)) return false;
       const maxHi=Math.min(poolSorted.length-slots,lPtr<reqIdx.length?reqIdx[lPtr]:poolSorted.length-slots);
       const b=boundCons[pos], reqB=(b!==null&&b!==undefined&&b!==''&&!isNaN(b))?parseInt(b,10):null;
       for(let idx=startIdx;idx<=maxHi;idx++){
         if(reqB!==null&&(freq5Map[poolSorted[idx]]||0)!==reqB) continue;
+        const g=poolDecs[idx];
+        if(decLimArr&&decLimArr[g]!==null&&decCounts[g]>=decLimArr[g]) continue;
+        decCounts[g]++;
         const nlp=(lPtr<reqIdx.length&&idx===reqIdx[lPtr])?lPtr+1:lPtr;
-        if(matchExists(pos+1,idx+1,nlp)) return true;
+        const ok=matchExists(pos+1,idx+1,nlp);
+        decCounts[g]--;
+        if(ok) return true;
+        if(hitBudget) return true;
       }
+      if(deadMemo) deadMemo.add(memoKey);
       return false;
     };
     if(!matchExists(0,0,0)) return false;
@@ -1182,7 +1531,7 @@ function solvePredictions(ctx,algo,locks,rangeCons,boundCons,existing,basePool,e
   const currentCovRatio=poolCoverSet.size>0?(coveredSoFar.size/poolCoverSet.size):1;
   const needCoverageBoost=generatorRules&&poolCoverSet.size>0&&covTarget>0&&currentCovRatio<covTarget;
 
-  const divPen=pureRandom?0:(secStruct?(gCfg.diversityPenalty??0.55):0);
+  const divPen=pureRandom?0:(secStruct?(gCfg.diversityPenalty??0):0);
   const allowSkew=generatorRules&&secAccept&&gCfg.allowSkew===true;
   const useWeightedSampling=Boolean(generatorRules&&secStruct&&(allowSkew||divPen>0||needCoverageBoost));
   const effScores={};
@@ -1204,6 +1553,8 @@ function solvePredictions(ctx,algo,locks,rangeCons,boundCons,existing,basePool,e
   }
   ctx.effScores=effScores;
 
+  const regenPatStr=extraOpts.regenSignature?getConvertedPattern(extraOpts.regenSignature.split(',')):'';
+  const structStats=computeStructStatsFromExisting(existing,mainSize,regenPatStr);
   const baseOpts={
     effWeights:effW,
     rangeCons,
@@ -1213,12 +1564,12 @@ function solvePredictions(ctx,algo,locks,rangeCons,boundCons,existing,basePool,e
     convFreqBounds:(hardConvSum||(generatorRules&&secCons))?(extraOpts.convFreqBounds??null):null,
     sum5kBounds:(hardConvSum||(generatorRules&&secCons))?(extraOpts.sum5kBounds??null):null,
     ticketSumBounds:generatorRules&&secCons?(extraOpts.ticketSumBounds??null):null,
-    maxSameParity:generatorRules&&secStruct?(allowSkew?0:(gCfg.maxSameParity??4)):0,
+    maxSameParity:generatorRules&&secStruct?(allowSkew?0:(gCfg.maxSameParity??5)):0,
     maxSameTail:generatorRules&&secStruct?(gCfg.maxSameTail??3):0,
     allowConsecutive:secAccept?(generatorRules?gCfg.allowConsecutive!==false:true):true,
     allowSameTail:secAccept?(generatorRules?gCfg.allowSameTail!==false:true):true,
-    maxSameDecade:generatorRules&&secStruct?(allowSkew?0:(gCfg.maxSameDecade??3)):0,
-    maxOverlap:(()=>{ if(!(generatorRules&&secStruct)) return null; const mo=Number(gCfg.maxOverlap??4); return Number.isFinite(mo)&&mo>0?Math.round(mo):null; })(),
+    maxSameDecade:generatorRules&&secStruct?(allowSkew?0:(gCfg.maxSameDecade??4)):0,
+    maxOverlap:(()=>{ if(!(generatorRules&&secStruct)) return null; const mo=Number(gCfg.maxOverlap??0); return Number.isFinite(mo)&&mo>0?Math.round(mo):null; })(),
     randomUseScores:useWeightedSampling,
     topCap, capCounts, capLockSet,
     forbiddenSigs,
@@ -1229,19 +1580,27 @@ function solvePredictions(ctx,algo,locks,rangeCons,boundCons,existing,basePool,e
     existingMaskCount,
     _existingCoveredByForbidden:true,
     needCoverageBoost,
-    coveredSoFar
+    coveredSoFar,
+    regenPatStr,
+    _structStats:structStats
   };
 
   const poolFeasible=isPoolFeasibleForConstraints(pool,mainSize,crc,hasRange,isStrict,boundCons,ctx.freq5Map,baseOpts.convFreqBounds,ctx.conv30Map,uniqueLocks,baseOpts.sum5kBounds,baseOpts);
   if(poolFeasible){
-    const decadeConfigured=hasRange||!!baseOpts.convFreqBounds;
-    const rawAttempts=decadeConfigured?0:effBestAtt;
+    let compatForPlan=null;
+    if(baseOpts.convFreqBounds&&baseOpts.convFreqBounds.min>=1){
+      compatForPlan=getCompatiblePatterns30(ctx.conv30Map,baseOpts.convFreqBounds,uniqueLocks,rangeCons,mainSize);
+    }
+    baseOpts._diversePatPlan=buildDiversePatPlan(ctx,uniqueLocks,pool,{ ...baseOpts, compatPats:compatForPlan });
+    const hasPatPlan=Boolean(baseOpts._diversePatPlan&&baseOpts._diversePatPlan.pats.length>0);
     const drawCandidate=()=>{
-      if(rawAttempts>0){
-        const raw=trySolveUniform(ctx,uniqueLocks,pool,rawAttempts,baseOpts);
-        if(raw) return raw;
+      /* Đa dạng dạng quy đổi trước khi bốc số áp bộ sinh; chỉ rơi về bốc đồng nhất nếu không dựng được kế hoạch mẫu */
+      const solved=trySolve(ctx,algo,uniqueLocks,pool,effBestAtt,baseOpts);
+      if(solved) return solved;
+      if(!hasPatPlan&&!hasRange&&!baseOpts.convFreqBounds&&!hasBound){
+        return trySolveUniform(ctx,uniqueLocks,pool,effBestAtt,baseOpts);
       }
-      return trySolve(ctx,algo,uniqueLocks,pool,effBestAtt,baseOpts);
+      return null;
     };
     const validCands=[], seenCands=new Set();
     for(let n=0;n<effBestOfN;n++){
@@ -1252,7 +1611,7 @@ function solvePredictions(ctx,algo,locks,rangeCons,boundCons,existing,basePool,e
       }
     }
     if(validCands.length){
-      const pick=validCands[Math.floor(seededRandom()*validCands.length)];
+      const pick=selectBestDiverseCandidate(validCands,structStats);
       return { set:pick, tier:'best-of-N' };
     }
 
@@ -1320,7 +1679,7 @@ function getPredictConfigSignature(ctx){
     ts:extraOpts.ticketSumBounds,tc:(g.topCap||0),
     rg:{
       constraint:{on:secCons,ticketSum:secCons?(g.ticketSum?.[CVN.currentType]||null):null,sum5k:secCons?(g.sumBound5K?.[CVN.currentType]||null):null,conv30:secCons?(g.convFreq30Target?.[CVN.currentType]||null):null},
-      structure:secStruct?{seed:g.seed||0,bestOfN:g.bestOfN??32,bestOfNAttempts:g.bestOfNAttempts??80,maxAttempts:g.maxAttempts??1500,diversityPenalty:g.diversityPenalty??0.55,coverageTarget:g.coverageTarget??0.92,maxSameParity:g.maxSameParity??5,maxSameTail:g.maxSameTail??3,maxSameDecade:g.maxSameDecade??4,maxOverlap:g.maxOverlap??4,maxSpecRepeat:g.maxSpecRepeat??2,specPreferUnused:g.specPreferUnused!==false}:null,
+      structure:secStruct?{seed:g.seed||0,bestOfN:g.bestOfN??32,bestOfNAttempts:g.bestOfNAttempts??80,maxAttempts:g.maxAttempts??1500,diversityPenalty:g.diversityPenalty??0,coverageTarget:g.coverageTarget??0,maxSameParity:g.maxSameParity??5,maxSameTail:g.maxSameTail??3,maxSameDecade:g.maxSameDecade??4,maxOverlap:g.maxOverlap??0,maxSpecRepeat:g.maxSpecRepeat??2,specPreferUnused:g.specPreferUnused!==false}:null,
       accept:secAccept?{acceptLastDraw:g.acceptLastDraw!==false,specAcceptLastDraw:g.specAcceptLastDraw!==false,allowConsecutive:g.allowConsecutive!==false,allowSameTail:g.allowSameTail!==false,allowSkew:g.allowSkew===true}:null
     },
     dv:CVN._dataVer||1,top:(top?.date||'')+'|'+(top?.main||[]).join(','),dl:(CVN.deletedHistory[CVN.currentType]||[]).length
@@ -1435,7 +1794,10 @@ function buildPredictionContext(options={}){
     const v=i.value.trim(); if(v==='') return null;
     const n=parseInt(v,10); return (Number.isFinite(n)&&n>=0)?n:null;
   }));
-  const boundCons=pureRandom?[]:(Array.isArray(options.boundCons)?options.boundCons:[...document.querySelectorAll('.lock-bound-val')].map(i=>i.value.trim()===''?null:parseInt(i.value.trim(),10)));
+  const boundCons=pureRandom?[]:(Array.isArray(options.boundCons)?options.boundCons:[...document.querySelectorAll('.lock-bound-val')].map(i=>{
+    const v=i.value.trim(); if(v==='') return null;
+    const n=parseInt(v,10); return (Number.isInteger(n)&&n>=0&&n<=5)?n:null;
+  }));
   let specLock=options.specLock||'';
   if(!pureRandom&&cfg.hasSpec&&cfg.specSeparate&&options.specLock===undefined){
     const inp=document.querySelector('.lock-spec-val');
@@ -1490,11 +1852,8 @@ function buildPredictionContext(options={}){
   const runtimeSet=new Set(pureRandom?[]:[...basePool,...effectiveLocks]);
   const runtimePool=pureRandom?[]:[...runtimeSet].sort((a,b)=>parseInt(a,10)-parseInt(b,10));
   const poolLen=pureRandom?0:(basePool.length||cfg.max);
-  let topCap=pureRandom?0:userCap;
-  if(!pureRandom&&secStruct&&!userCap){
-    const capPool=basePool.length?runtimePool:Array.from({length:cfg.max},(_,i)=>pad2(i+1));
-    topCap=estimateAutoTopCap({ slotNeed, poolLen, pool:capPool, locks:effectiveLocks, rangeCons, boundCons, freq5Map, convFreqBounds, conv30Map, mainSize:cfg.size });
-  }
+  /* Khi topCap = 0: giữ nguyên 0 (tự nhiên, không ép chặn trần số lần lặp của từng số). */
+  const topCap=pureRandom?0:userCap;
   const lockedInPool=basePool.length?effectiveLocks.filter(n=>basePool.includes(n)).length:effectiveLocks.length;
   const capRequired=slotNeed*Math.max(0,cfg.size-effectiveLocks.length)/cfg.size;
   const capInfeasible=!pureRandom&&secStruct&&userCap>0&&userCap*Math.max(0,poolLen-lockedInPool)<capRequired;

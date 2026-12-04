@@ -100,10 +100,10 @@ function renderAlgoSettings() {
       ${_algoField("g_maxSameParity", "Tỷ lệ Chẵn/Lẻ tối đa", g.maxSameParity, { step: "1", min: 3, max: 6 })}
       ${_algoField("g_maxSameTail", "Cùng đuôi tối đa", g.maxSameTail, { step: "1", min: 2, max: 6 })}
       ${_algoField("g_maxSameDecade", "Cùng hàng chục tối đa", g.maxSameDecade, { step: "1", min: 2, max: 6 })}
-      ${_algoField("g_maxOverlap", "Trùng tối đa giữa dãy (0 = không giới hạn)", g.maxOverlap, { step: "1", min: 0, max: 6 })}
+      ${_algoField("g_maxOverlap", "Trùng tối đa giữa dãy (0 = tự nhiên)", g.maxOverlap, { step: "1", min: 0, max: 6 })}
       ${_algoField("g_diversityPenalty", "Phạt lặp giữa dãy", g.diversityPenalty, { step: "0.05", min: 0, max: 1 })}
       ${_algoField("g_coverageTarget", "Mục tiêu phủ dàn", g.coverageTarget, { step: "0.05", min: 0, max: 1 })}
-      ${_algoField("g_topCap", "Chặn dồn top (0 = tự động)", g.topCap ?? 0, { step: "1", min: 0, max: 6 })}
+      ${_algoField("g_topCap", "Chặn dồn top (0 = tự nhiên)", g.topCap ?? 0, { step: "1", min: 0, max: 6 })}
       ${_algoField("g_bestOfN", "Best-of-N ứng viên", g.bestOfN, { step: "1", min: 1, max: 100 })}
       ${_algoField("g_bestOfNAttempts", "Attempts / ứng viên", g.bestOfNAttempts, { step: "5", min: 10, max: 300 })}
       ${_algoField("g_maxAttempts", "Số lần thử tối đa", g.maxAttempts, { step: "50", min: 100, max: 5000 })}

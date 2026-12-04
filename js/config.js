@@ -41,9 +41,9 @@ const DEFAULT_WEIGHTS = {
     maxSameParity: 5,
     maxSameTail: 3,
     maxSameDecade: 4,
-    maxOverlap: 4,
+    maxOverlap: 0,
     topCap: 0,
-    diversityPenalty: 0.55,
+    diversityPenalty: 0,
     bestOfN: 32,
     bestOfNAttempts: 80,
     maxAttempts: 1500,
@@ -56,8 +56,8 @@ const DEFAULT_WEIGHTS = {
     genConstraint: true,
     genStructure: true,
     genAccept: true,
-    defaultsRev: 14,
-    coverageTarget: 0.92,
+    defaultsRev: 15,
+    coverageTarget: 0,
     seed: 0,
     acceptLastDraw: true,
     pureRandom: false,
@@ -320,6 +320,11 @@ function migrateWeightsDefaults(w) {
     if (g.specAcceptLastDraw === undefined) g.specAcceptLastDraw = true;
   }
   if (rev < 14 && Number(g.maxOverlap) === 3) g.maxOverlap = DEFAULT_WEIGHTS.global.maxOverlap;
+  if (rev < 15) {
+    if (Number(g.diversityPenalty) === 0.55) g.diversityPenalty = DEFAULT_WEIGHTS.global.diversityPenalty;
+    if (Number(g.coverageTarget) === 0.92) g.coverageTarget = DEFAULT_WEIGHTS.global.coverageTarget;
+    if (Number(g.maxOverlap) === 4) g.maxOverlap = DEFAULT_WEIGHTS.global.maxOverlap;
+  }
   g.defaultsRev = DEFAULT_WEIGHTS.global.defaultsRev;
   return true;
 }
@@ -360,10 +365,10 @@ window.CVN_TOOLTIP_DATA = {
   g_maxSameParity: { title: 'Tỷ lệ Chẵn / Lẻ tối đa', explain: 'Số lượng tối đa các số cùng tính chẵn hoặc lẻ trong cùng một dãy.', recommend: "Lotto/Mega/Power: <span class='hl-green'>5</span> — mức 4 từng loại oan 15–21% kỳ thật của Mega/Power" },
   g_maxSameTail: { title: 'Cùng đuôi tối đa', explain: 'Số lượng tối đa các số có cùng chữ số tận cùng trong 1 dãy.', recommend: "<span class='hl-green'>2–3</span>" },
   g_maxSameDecade: { title: 'Cùng hàng chục tối đa', explain: 'Số lượng tối đa các số nằm trong cùng một hàng chục khi chưa khoá hàng.', recommend: "<span class='hl-green'>4</span> — khớp mức cao nhất quan sát được trong 300 kỳ gần nhất" },
-  g_maxOverlap: { title: 'Trùng tối đa giữa các dãy', explain: 'Số lượng số giống nhau tối đa giữa 2 dãy bất kỳ trong phiên phân tích. Đặt 0 để bỏ hoàn toàn giới hạn: các dãy gần giống nhau (trùng 3, 4 số) được phép xuất hiện.', recommend: "<span class='hl-green'>4</span> cho phép dãy gần giống (khác 1–2 số); <span class='hl-green'>0</span> khi không muốn gò bó; 2–3 nếu cần bộ vé phủ rộng" },
-  g_topCap: { title: 'Chặn dồn top (0 = tự động theo cấu trúc)', explain: 'Giới hạn số dãy tối đa mà một số có thể xuất hiện trong toàn bộ bộ vé. 0 = tự động: lấy mức phủ tổng, rồi nâng theo hàng chục, mẫu quy đổi 30 kỳ và nhóm tần suất của Biên 5K để các dãy cuối không bị cạn số. Đặt 1–6 để tự ép chặt hơn (có thể khiến dãy cuối phải fallback).', recommend: "<span class='hl-green'>0 (tự động)</span>; chỉ đặt 2–3 khi dàn nguồn đủ rộng" },
-  g_diversityPenalty: { title: 'Diversity Penalty (Phạt lặp)', explain: 'Giảm trọng số của số đã được chọn vào các dãy trước, giúp bộ vé phủ đều hơn.', formula: "score' = score × (1 - penalty)^used", recommend: "<span class='hl-green'>0.4 – 0.65</span>" },
-  g_coverageTarget: { title: 'Mục tiêu phủ dàn nguồn', explain: 'Tỷ lệ số trong dàn nguồn cần được ít nhất một vé chạm tới khi sinh đủ bộ vé. 0.92 = 92% dàn nguồn được phủ. Hệ thống tăng ưu tiên cho số chưa được phủ cho tới khi đạt mục tiêu.', formula: 'phủ = |∪ vé| ÷ |dàn nguồn|', recommend: "<span class='hl-green'>0.90 – 0.95</span>" },
+  g_maxOverlap: { title: 'Trùng tối đa giữa các dãy', explain: 'Số lượng số giống nhau tối đa giữa 2 dãy bất kỳ trong phiên phân tích. Đặt 0 để bỏ giới hạn: các số trùng lặp giữa nhiều dãy xuất hiện tự nhiên theo xác suất, vẫn chặn trùng hệt 100%.', recommend: "<span class='hl-green'>0 (tự nhiên)</span> cho phép các dãy trùng số tự nhiên; đặt 2–4 nếu muốn chủ động tách thưa bộ vé" },
+  g_topCap: { title: 'Chặn dồn top (0 = tự nhiên)', explain: 'Giới hạn số dãy tối đa mà một số có thể xuất hiện trong toàn bộ bộ vé. 0 = tự nhiên (không chặn trần, để số có thể lặp nhiều dãy như phân phối ngẫu nhiên thật). Đặt 1–6 nếu muốn tự giới hạn độ lặp.', recommend: "<span class='hl-green'>0 (tự nhiên)</span> để không ép phân bố đều; đặt 2–4 nếu muốn chống dồn một số" },
+  g_diversityPenalty: { title: 'Diversity Penalty (Phạt lặp số)', explain: 'Giảm trọng số của số đã được chọn vào các dãy trước. Mặc định 0 để mỗi số xuất hiện tự nhiên (có thể lặp nhiều dãy), trong khi dạng quy đổi vẫn được đa dạng trước khi áp bộ sinh.', formula: "score' = score × (1 - penalty)^used", recommend: "<span class='hl-green'>0 (tự nhiên)</span>; tăng lên 0.35–0.60 nếu muốn ép rải đều toàn dàn" },
+  g_coverageTarget: { title: 'Mục tiêu phủ dàn nguồn', explain: 'Tỷ lệ số trong dàn nguồn cần được ít nhất một vé chạm tới khi sinh đủ bộ vé. Mặc định 0 = tự nhiên, không ép phủ đều cả dàn nguồn; đặt 0.85–0.95 nếu muốn bộ vé ưu tiên phủ rộng nhiều số khác nhau.', formula: 'phủ = |∪ vé| ÷ |dàn nguồn|', recommend: "<span class='hl-green'>0 (tự nhiên)</span>; đặt 0.85–0.95 nếu muốn phủ rộng" },
   g_bestOfN: { title: 'Best-of-N', explain: 'Sinh N dãy ứng viên đã qua ràng buộc rồi chọn đều ngẫu nhiên — không chấm điểm “đẹp”. Khi có Biên 5K theo vị trí, số ứng viên được giới hạn để giữ tốc độ ổn định.', recommend: "<span class='hl-green'>20 – 40</span>" },
   g_bestOfNAttempts: { title: 'Số lần thử / ứng viên', explain: 'Số vòng thử tối đa để tìm 1 ứng viên thoả mãn mọi ràng buộc.', recommend: "<span class='hl-green'>60 – 100</span>" },
   g_maxAttempts: { title: 'Số lần thử tối đa', explain: 'Số vòng thử tối đa để tìm dãy thỏa ràng buộc của “Ngẫu nhiên theo Bộ sinh”. “Ngẫu nhiên hoàn toàn” không dùng giới hạn này.', recommend: "<span class='hl-green'>1000 – 2000</span>" },

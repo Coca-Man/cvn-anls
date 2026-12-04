@@ -2,7 +2,7 @@ if(!self.define){let e,c={};const i=(i,n)=>(i=new URL(i+".js",n).href,c[i]||new 
 
 define(["./workbox"],function(e){
   "use strict";
-  const SHELL_CACHE="cvn-app-shell-v0003";
+  const SHELL_CACHE="cvn-app-shell-v0005";
   const SHELL_PATHS=/\/(?:|index\.html|Readme(?:_Full)?\.html|manifest\.webmanifest|registerSW\.js|css\/styles\.css|js\/(?:config|core|engine|ui-filter-settings|hub-admin|donate|version)\.js)$/i;
   const NO_CACHE_PATHS=/\/version\.json$/i;
 
@@ -62,19 +62,19 @@ define(["./workbox"],function(e){
   self.skipWaiting();
   e.clientsClaim();
   e.precacheAndRoute([
-    {url:"index.html",revision:"45e1f21cd9321a2e52db7d45da665044"},
+    {url:"index.html",revision:"fce47c44b977fe58423de625e518f8d2"},
     {url:"Readme.html",revision:"7d5eeeaa12f892520e9f75810446c151"},
     {url:"Readme_Full.html",revision:"5d3777672c9ae039fe0c4d03b85ea42b"},
     {url:"js/donate.js",revision:"e0cbfc49910aaf2bf7c50e7ac11e5a03"},
     {url:"js/version.js",revision:"f3369488ef9f272aac3d98572dffedb9"},
     {url:"manifest.webmanifest",revision:"a5e0d61620cbafb89183aab8cb7646f4"},
     {url:"registerSW.js",revision:"b32882bd2b8eb79f74e0bc27a5e9378d"},
-    {url:"css/styles.css",revision:"d2e8f5a4244029d3f243ccf17a14ae73"},
-    {url:"js/config.js",revision:"271de0b7f234d2df879e795008846300"},
-    {url:"js/core.js",revision:"67d1f548b2583d4fea2b2a563f98c31d"},
-    {url:"js/engine.js",revision:"507ddce2f1a91b538ef3f16dc0650fb5"},
-    {url:"js/ui-filter-settings.js",revision:"a44f22ffcd8a29235743403d41958e95"},
-    {url:"js/hub-admin.js",revision:"bf1f0ab33cbc35c928e3c7310460b2e8"},
+    {url:"css/styles.css",revision:"2f65bae8f4258b466a761189db1b9cd0"},
+    {url:"js/config.js",revision:"8debbe6b1fc31464fdbbc86645451003"},
+    {url:"js/core.js",revision:"8fbcdf24b694e62766568ff6aaffddd4"},
+    {url:"js/engine.js",revision:"572b31f299be2daf45f42d53c8d98e4a"},
+    {url:"js/ui-filter-settings.js",revision:"41a6cee4c494cfdbb03760c0928821ce"},
+    {url:"js/hub-admin.js",revision:"c091752e53c41148e0375af5800082a7"},
     {url:"images/logo.png",revision:"9c8b0fcd8c48386cf72b6e40a81c5e19"},
     {url:"images/donate.png",revision:"795df2590337f42f3477134a79350f49"},
     {url:"images/apple-touch-icon.png",revision:"336287ef51cb6e6a223ca098b35d2fc1"},
