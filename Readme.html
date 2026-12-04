@@ -1,0 +1,1193 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0A0D14">
+<meta name="description" content="Hướng dẫn sử dụng CVN System V0001: chọn số, bộ sinh tổ hợp rút đều trước rồi áp ràng buộc, đọc thống kê mô tả, kiểm chứng walk-forward, Sổ lưu và PWA.">
+<link rel="icon" type="image/png" href="images/logo.png">
+<link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+<title>CVN System V0001 · Hướng dẫn sử dụng</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #0A0D14;
+  --surface: #111722;
+  --surface-alt: #151E2E;
+  --line: #1E293B;
+  --line-strong: #334155;
+  --text: #F1F5F9;
+  --text-soft: #CBD5E1;
+  --muted: #94A3B8;
+  --accent: #22D3EE;
+  --accent-bg: rgba(34, 211, 238, 0.10);
+  --accent-line: rgba(34, 211, 238, 0.34);
+  --ok: #34D399;
+  --ok-bg: rgba(16, 185, 129, 0.10);
+  --ok-line: rgba(16, 185, 129, 0.34);
+  --warn: #FBBF24;
+  --warn-bg: rgba(245, 158, 11, 0.10);
+  --warn-line: rgba(245, 158, 11, 0.34);
+  --danger: #FB7185;
+  --danger-bg: rgba(244, 63, 94, 0.10);
+  --danger-line: rgba(244, 63, 94, 0.34);
+  --font-display: "Plus Jakarta Sans", "Be Vietnam Pro", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-body: "Manrope", "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+html[data-theme="light"] {
+  color-scheme: light;
+  --bg: #F8FAFC;
+  --surface: #FFFFFF;
+  --surface-alt: #F1F5F9;
+  --line: #E2E8F0;
+  --line-strong: #CBD5E1;
+  --text: #0F172A;
+  --text-soft: #334155;
+  --muted: #475569;
+  --accent: #0E7490;
+  --accent-bg: rgba(14, 116, 144, 0.08);
+  --accent-line: rgba(14, 116, 144, 0.30);
+  --ok: #047857;
+  --ok-bg: rgba(4, 120, 87, 0.08);
+  --ok-line: rgba(4, 120, 87, 0.30);
+  --warn: #B45309;
+  --warn-bg: rgba(180, 83, 9, 0.08);
+  --warn-line: rgba(180, 83, 9, 0.30);
+  --danger: #BE123C;
+  --danger-bg: rgba(190, 18, 60, 0.08);
+  --danger-line: rgba(190, 18, 60, 0.30);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+
+a { color: var(--accent); text-underline-offset: 3px; }
+a:hover { text-decoration: underline; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+code, kbd {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 2px 6px;
+  color: var(--text);
+}
+
+.num, .tabular, table { font-variant-numeric: tabular-nums; }
+
+/* Top Bar Contract: Brand — Single-line Nav — Primary Toggle */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+}
+
+.topbar-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 10px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.brand-link {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.brand-link:hover { text-decoration: none; color: var(--accent); }
+
+.topnav {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.topnav::-webkit-scrollbar { display: none; }
+
+.topnav a {
+  color: var(--muted);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+  padding: 6px 0;
+  border-bottom: 2px solid transparent;
+  transition: color 0.16s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.topnav a:hover,
+.topnav a[aria-current="page"] {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.btn-control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.16s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.btn-control:hover {
+  border-color: var(--accent);
+  background: var(--surface-alt);
+}
+
+.btn-icon { width: 16px; height: 16px; flex-shrink: 0; }
+
+/* Page Container & Hero */
+.page-wrap {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 36px 20px 64px;
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 28px;
+  align-items: center;
+  padding-bottom: 32px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 36px;
+}
+
+.hero-kicker {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+  margin-bottom: 10px;
+}
+
+.hero h1 {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 3.6vw, 3.1rem);
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  font-weight: 700;
+  margin: 0 0 14px;
+  text-wrap: balance;
+  max-width: 22ch;
+}
+
+.hero-lead {
+  font-size: 16px;
+  color: var(--text-soft);
+  max-width: 66ch;
+  margin: 0 0 18px;
+}
+
+.meta-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.meta-line strong { color: var(--text); font-weight: 600; }
+
+.hero-mark {
+  width: 96px;
+  height: 96px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  display: grid;
+  place-items: center;
+  padding: 12px;
+}
+.hero-mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+/* Two-Column Documentation Workspace */
+.doc-layout {
+  display: grid;
+  grid-template-columns: 256px minmax(0, 1fr);
+  gap: 40px;
+  align-items: start;
+}
+
+.toc-rail {
+  position: sticky;
+  top: 76px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.search-box {
+  position: relative;
+}
+.search-box svg {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 15px;
+  height: 15px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.search-input {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px 8px 34px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 13.5px;
+}
+.search-input::placeholder { color: var(--muted); }
+.search-input:focus { outline: none; border-color: var(--accent); }
+
+.toc-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+
+.toc-link {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 13.5px;
+  font-weight: 500;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.toc-link:hover {
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+}
+.toc-link.is-active {
+  background: var(--accent-bg);
+  color: var(--accent);
+  font-weight: 600;
+}
+.toc-num {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.toc-link.is-active .toc-num { color: var(--accent); }
+
+.rail-utility {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rail-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text-soft);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+}
+.rail-link:hover {
+  border-color: var(--accent);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.toc-empty {
+  display: none;
+  font-size: 13px;
+  color: var(--muted);
+  padding: 8px 10px;
+}
+
+/* Main Content Stream */
+.doc-stream {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 44px;
+}
+
+.doc-section {
+  scroll-margin-top: 84px;
+  padding-bottom: 36px;
+  border-bottom: 1px solid var(--line);
+}
+.doc-section:last-of-type { border-bottom: 0; padding-bottom: 0; }
+
+.sec-head {
+  margin-bottom: 20px;
+}
+.sec-index {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+.doc-section h2 {
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 2.2vw, 1.7rem);
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  font-weight: 700;
+  margin: 0 0 6px;
+  text-wrap: balance;
+}
+.sec-desc {
+  color: var(--muted);
+  margin: 0;
+  max-width: 68ch;
+}
+
+.doc-section h3 {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  margin: 26px 0 10px;
+  color: var(--text);
+}
+
+p { margin: 0 0 12px; max-width: 72ch; color: var(--text-soft); }
+p:last-child { margin-bottom: 0; }
+
+/* Grids & Flat Single-Level Surfaces */
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+
+.surface-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 20px;
+  min-width: 0;
+}
+.card-kicker {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+  margin-bottom: 6px;
+}
+.surface-card h3 {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+.surface-card p { font-size: 14px; color: var(--text-soft); }
+.surface-card .note { font-size: 13px; color: var(--muted); margin-top: 8px; }
+
+.kpi-num {
+  font-family: var(--font-mono);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+
+/* 5-Step Flow */
+.flow-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  margin: 18px 0;
+}
+.flow-step {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px 14px;
+  min-width: 0;
+}
+.flow-step-num {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+.flow-step strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+.flow-step span {
+  display: block;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* Hairline Callouts (no thick left border) */
+.notice {
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin: 16px 0;
+  font-size: 14px;
+  color: var(--text-soft);
+}
+.notice strong { color: var(--text); }
+.notice.ok { border-color: var(--ok-line); background: var(--ok-bg); }
+.notice.warn { border-color: var(--warn-line); background: var(--warn-bg); }
+.notice.accent { border-color: var(--accent-line); background: var(--accent-bg); }
+
+/* Clean Lists */
+.clean-list {
+  list-style: none;
+  padding: 0;
+  margin: 10px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.clean-list li {
+  position: relative;
+  padding-left: 18px;
+  font-size: 14px;
+  color: var(--text-soft);
+}
+.clean-list li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.62em;
+  width: 6px;
+  height: 1.5px;
+  background: var(--accent);
+}
+.clean-list strong { color: var(--text); }
+
+/* Tables */
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  margin: 14px 0;
+}
+table {
+  width: 100%;
+  min-width: 540px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+th {
+  background: var(--surface-alt);
+  color: var(--text);
+  text-align: left;
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--line);
+}
+td {
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text-soft);
+  vertical-align: top;
+}
+tr:last-child td { border-bottom: 0; }
+td strong { color: var(--text); }
+
+/* Pipeline & Tier Diagram (static, flat, hairline) */
+.pipeline-box {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  padding: 20px;
+  margin: 18px 0;
+}
+.pipeline-stages {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+.p-stage {
+  border: 1px solid var(--line);
+  background: var(--bg);
+  border-radius: 10px;
+  padding: 12px;
+}
+.p-stage-idx {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+.p-stage b { display: block; font-size: 13.5px; color: var(--text); margin-bottom: 4px; }
+.p-stage small { display: block; font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+
+.tier-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--line-strong);
+}
+.tier-item {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px;
+  background: var(--bg);
+}
+.tier-item.ok { border-color: var(--ok-line); background: var(--ok-bg); }
+.tier-item.warn { border-color: var(--warn-line); background: var(--warn-bg); }
+.tier-item.danger { border-color: var(--danger-line); background: var(--danger-bg); }
+.tier-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 4px;
+  color: var(--text);
+}
+.tier-item small { display: block; font-size: 12.5px; color: var(--text-soft); line-height: 1.45; }
+.diagram-caption {
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* Interactive FAQ Accordions */
+.faq-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.faq-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+details.faq-item {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  padding: 0 16px;
+}
+details.faq-item summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  font-weight: 600;
+  color: var(--text);
+  list-style: none;
+}
+details.faq-item summary::-webkit-details-marker { display: none; }
+details.faq-item summary::after {
+  content: "+";
+  font-family: var(--font-mono);
+  font-size: 16px;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+details.faq-item[open] summary::after { content: "−"; color: var(--accent); }
+details.faq-item .faq-body {
+  padding: 0 0 14px;
+  font-size: 14px;
+  color: var(--text-soft);
+}
+
+/* Footer */
+.doc-footer {
+  margin-top: 40px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.doc-footer strong { color: var(--text); }
+
+/* Responsive */
+@media (max-width: 1023px) {
+  .doc-layout { grid-template-columns: 1fr; gap: 28px; }
+  .toc-rail { position: static; border: 1px solid var(--line); border-radius: 12px; padding: 16px; background: var(--surface); }
+  .toc-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+  .pipeline-stages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tier-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .flow-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 640px) {
+  .topbar-inner { padding: 8px 14px; gap: 12px; }
+  .topnav { gap: 14px; }
+  .topnav .nav-hide-sm { display: none; }
+  .btn-control { min-height: 40px; padding: 8px 12px; font-size: 12.5px; }
+  .page-wrap { padding: 24px 14px 48px; }
+  .hero { grid-template-columns: 1fr; gap: 16px; padding-bottom: 24px; margin-bottom: 24px; }
+  .hero-mark { display: none; }
+  .grid-2, .grid-3, .flow-grid, .pipeline-stages, .tier-grid, .toc-nav { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition: none !important; }
+}
+
+@media print {
+  .topbar, .toc-rail, .btn-control { display: none !important; }
+  body { background: #fff; color: #111; }
+  .page-wrap { max-width: none; padding: 0; }
+  .doc-layout { display: block; }
+  .doc-section, .surface-card, .flow-step, .notice, details.faq-item { break-inside: avoid; background: #fff; border-color: #cbd5e1; }
+  p, td, .clean-list li { color: #1e293b; }
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand-link" href="./index.html">CVN System</a>
+    <nav class="topnav" aria-label="Điều hướng tài liệu">
+      <a href="./Readme.html" aria-current="page">Hướng dẫn</a>
+      <a href="./Readme_Full.html">Kỹ thuật</a>
+      <a href="#bat-dau" class="nav-hide-sm">Bắt đầu</a>
+      <a href="#bo-sinh" class="nav-hide-sm">Bộ sinh</a>
+      <a href="#hoi-dap" class="nav-hide-sm">Hỏi đáp</a>
+    </nav>
+    <div class="topbar-actions">
+      <button type="button" class="btn-control" id="docThemeBtn" aria-pressed="false" aria-label="Chuyển chế độ nền sáng hoặc tối">
+        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+        </svg>
+        <span id="docThemeLabel">Nền sáng</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="page-wrap">
+  <section class="hero" aria-label="Giới thiệu tài liệu">
+    <div>
+      <div class="hero-kicker">Hướng dẫn thành viên</div>
+      <h1>Chọn số có hệ thống, đọc số liệu có bối cảnh.</h1>
+      <p class="hero-lead">Công cụ hỗ trợ quan sát lịch sử, thiết lập ràng buộc, sinh tổ hợp và đối chiếu kết quả cho Lotto 5/35, Mega 6/45 và Power 6/55. Mọi thống kê chỉ mô tả dữ liệu quá khứ, không phải mô hình dự đoán xác suất.</p>
+      <div class="meta-line">
+        <span>Phiên bản <strong>V0001</strong></span>
+        <span aria-hidden="true">·</span>
+        <span>Cập nhật <strong>03/12/2026</strong></span>
+        <span aria-hidden="true">·</span>
+        <span>Dữ liệu mặc định <strong>350 kỳ</strong></span>
+        <span aria-hidden="true">·</span>
+        <span>Bảo toàn <strong>Sổ lưu &amp; Preset</strong></span>
+      </div>
+    </div>
+    <div class="hero-mark" aria-hidden="true">
+      <img src="images/logo.png" alt="CVN System Logo" onerror="this.style.display='none'">
+    </div>
+  </section>
+
+  <div class="doc-layout">
+    <aside class="toc-rail" aria-label="Mục lục và công cụ">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.3-4.3"></path>
+        </svg>
+        <input type="search" id="tocSearchInput" class="search-input" placeholder="Tìm nhanh mục hướng dẫn..." aria-label="Tìm nhanh mục hướng dẫn">
+      </div>
+      <nav class="toc-nav" id="tocNav" aria-label="Danh sách chương">
+        <a class="toc-link" href="#bat-dau"><span class="toc-num">01</span><span>Bắt đầu nhanh</span></a>
+        <a class="toc-link" href="#du-lieu"><span class="toc-num">02</span><span>Ba bộ dữ liệu</span></a>
+        <a class="toc-link" href="#chon-so"><span class="toc-num">03</span><span>Tab Chọn số</span></a>
+        <a class="toc-link" href="#bo-sinh"><span class="toc-num">04</span><span>Bộ sinh &amp; Preset</span></a>
+        <a class="toc-link" href="#thong-ke"><span class="toc-num">05</span><span>Tab Thống kê</span></a>
+        <a class="toc-link" href="#kiem-chung"><span class="toc-num">06</span><span>Kiểm chứng &amp; Sổ lưu</span></a>
+        <a class="toc-link" href="#luu-tru"><span class="toc-num">07</span><span>Sao lưu &amp; PWA</span></a>
+        <a class="toc-link" href="#hoi-dap"><span class="toc-num">08</span><span>Hỏi đáp nhanh</span></a>
+        <a class="toc-link" href="#phien-ban"><span class="toc-num">09</span><span>Phiên bản V0001</span></a>
+        <div class="toc-empty" id="tocEmptyMsg">Không tìm thấy mục phù hợp.</div>
+      </nav>
+      <div class="rail-utility">
+        <a class="rail-link" href="./index.html">
+          <span>Mở ứng dụng CVN</span>
+          <span aria-hidden="true">↗</span>
+        </a>
+        <a class="rail-link" href="./Readme_Full.html">
+          <span>Tài liệu Kỹ thuật &amp; Vận hành</span>
+          <span aria-hidden="true">→</span>
+        </a>
+        <button type="button" class="btn-control" id="printDocBtn" style="width:100%">
+          <span>In / Lưu PDF tài liệu</span>
+        </button>
+      </div>
+    </aside>
+
+    <main class="doc-stream">
+      <section class="doc-section" id="bat-dau">
+        <div class="sec-head">
+          <span class="sec-index">01</span>
+          <h2>Bắt đầu trong 5 bước</h2>
+          <p class="sec-desc">Quy trình làm việc chuẩn từ lúc nạp dữ liệu đến khi lưu bộ số và đối chiếu chi phí.</p>
+        </div>
+        <div class="flow-grid">
+          <div class="flow-step"><span class="flow-step-num">Bước 1</span><strong>Chọn đài</strong><span>Chọn Lotto 5/35, Mega 6/45 hoặc Power 6/55 và kiểm tra kỳ mới nhất trên ma trận.</span></div>
+          <div class="flow-step"><span class="flow-step-num">Bước 2</span><strong>Chọn số</strong><span>Mở Tiện ích, vào tab Chọn số, chọn cửa sổ kỳ rồi bấm Tải dàn.</span></div>
+          <div class="flow-step"><span class="flow-step-num">Bước 3</span><strong>Nạp lựa chọn</strong><span>Chuyển lựa chọn thành Khóa cứng hoặc Dàn nguồn cứng tùy số lượng bóng.</span></div>
+          <div class="flow-step"><span class="flow-step-num">Bước 4</span><strong>Tạo &amp; kiểm tra</strong><span>Chọn chế độ bộ sinh, số bộ hoặc số dãy rồi tạo; đọc rõ tầng kết quả.</span></div>
+          <div class="flow-step"><span class="flow-step-num">Bước 5</span><strong>Lưu &amp; đối chiếu</strong><span>Xuất mẫu hoặc lưu vào Sổ lưu để theo dõi ngân sách và kết quả thực tế.</span></div>
+        </div>
+        <div class="notice accent"><strong>Phím tắt nhanh:</strong> Nhấn <code>Ctrl/Cmd + M</code> để mở hoặc thu gọn Tiện ích; nhấn <code>Esc</code> để đóng nhanh cửa sổ hoặc hộp thoại đang mở.</div>
+      </section>
+
+      <section class="doc-section" id="du-lieu">
+        <div class="sec-head">
+          <span class="sec-index">02</span>
+          <h2>Ba bộ dữ liệu</h2>
+          <p class="sec-desc">Dữ liệu số chính và số đặc biệt được tách biệt rõ ràng theo cấu trúc từng đài.</p>
+        </div>
+        <div class="grid-3">
+          <article class="surface-card">
+            <div class="card-kicker">Quay hằng ngày</div>
+            <h3>Lotto 5/35</h3>
+            <p>Gồm <strong>5 số chính</strong> trong lồng <code>01–35</code> và <strong>1 số đặc biệt</strong> trong lồng <code>01–12</code>.</p>
+            <p class="note">Số đặc biệt có bảng chi tiết, biểu đồ trượt và thiết lập riêng trong bộ sinh.</p>
+          </article>
+          <article class="surface-card">
+            <div class="card-kicker">3 kỳ mỗi tuần</div>
+            <h3>Mega 6/45</h3>
+            <p>Gồm <strong>6 số chính</strong> trong lồng <code>01–45</code>.</p>
+            <p class="note">Không có số đặc biệt riêng; mọi chỉ số cấu trúc tính trực tiếp trên 6 số chính.</p>
+          </article>
+          <article class="surface-card">
+            <div class="card-kicker">3 kỳ mỗi tuần</div>
+            <h3>Power 6/55</h3>
+            <p>Gồm <strong>6 số chính</strong> và <strong>1 số Power</strong> trong lồng <code>01–55</code>.</p>
+            <p class="note">Tần suất gộp số Power tối đa một lần mỗi kỳ; cấu trúc vé vẫn tính theo 6 số chính.</p>
+          </article>
+        </div>
+        <div class="notice warn"><strong>Nguyên tắc đọc số liệu:</strong> Tần suất, khoảng vắng, Top số ra sau và cặp đi cùng chỉ phản ánh dữ liệu đã quay trong quá khứ. Chúng không phải tín hiệu dự đoán và không bảo đảm tăng xác suất trúng.</div>
+      </section>
+
+      <section class="doc-section" id="chon-so">
+        <div class="sec-head">
+          <span class="sec-index">03</span>
+          <h2>Tab Chọn số</h2>
+          <p class="sec-desc">Quan sát đủ bóng, lọc theo hàng chục, tìm số nhanh và nạp đúng loại ràng buộc.</p>
+        </div>
+        <div class="grid-2">
+          <div class="surface-card">
+            <h3>Cửa sổ kỳ và hiển thị</h3>
+            <ul class="clean-list">
+              <li>Hỗ trợ cửa sổ <code>10 / 30 / 50 / 100 / 200 / 350</code> kỳ, mặc định <strong>30 kỳ</strong>.</li>
+              <li>Hiển thị đủ số chính theo thứ tự tự nhiên; Lotto 5/35 hiển thị thêm số đặc biệt <code>01–12</code>.</li>
+              <li>Chuyển đổi linh hoạt giữa Thẻ bóng và Bảng chi tiết, hỗ trợ tìm số và lọc theo hàng chục.</li>
+              <li>Kỳ vắng hiện tại luôn đồng bộ với hàng <strong>Kỳ vắng</strong> trên ma trận chính.</li>
+            </ul>
+          </div>
+          <div class="surface-card">
+            <h3>Thao tác chọn nhanh</h3>
+            <ul class="clean-list">
+              <li><strong>Tải dàn:</strong> nạp toàn bộ bóng hợp lệ của đài đang chọn.</li>
+              <li><strong>Rải chục:</strong> lấy ngẫu nhiên tối đa 4 số không trùng trong mỗi hàng chục.</li>
+              <li><strong>Chọn hết / Bỏ hết / Reset:</strong> điều chỉnh nhanh tập số đang thao tác.</li>
+              <li><strong>Thử:</strong> đưa tập số vào hàng Thử nghiệm trên ma trận.</li>
+              <li><strong>Nạp lựa chọn:</strong> chuyển thành Khóa cứng hoặc Dàn nguồn cứng.</li>
+            </ul>
+          </div>
+        </div>
+
+        <h3>Phân biệt Khóa cứng và Dàn nguồn cứng</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Tình huống lựa chọn</th><th>Kết quả nạp</th><th>Ảnh hưởng lên bộ sinh</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Bằng đúng số lượng bóng của một dãy</td><td><strong>Khóa cứng</strong></td><td>Bắt buộc các số đã chọn phải xuất hiện trong dãy do chế độ Theo Bộ sinh tạo ra.</td></tr>
+              <tr><td>Nhiều hơn số lượng bóng, hoặc đang bật Dàn nguồn</td><td><strong>Dàn nguồn cứng</strong></td><td>Chỉ được phép lấy số từ dàn này, kể cả khi rơi xuống nhánh dự phòng.</td></tr>
+              <tr><td>Khóa cứng nằm ngoài Dàn nguồn tương ứng</td><td><strong>Báo lỗi xung đột</strong></td><td>Hệ thống dừng lại và yêu cầu chỉnh sửa, không tự ý mở rộng dàn nguồn.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="notice ok"><strong>Top 12 và khối gộp Top 10–30:</strong> Tab Chọn số liệt kê tối đa 12 số hay ra sau / cặp hay đi cùng theo từng số, cùng khối gộp <code>10 / 15 / 20 / 25 / 30</code> số (mặc định 15) sau các kỳ chứa số của kỳ mới nhất. Bấm vào chip để soi chi tiết; danh sách chỉ mang tính mô tả và không tự nạp vào bộ sinh.</div>
+      </section>
+
+      <section class="doc-section" id="bo-sinh">
+        <div class="sec-head">
+          <span class="sec-index">04</span>
+          <h2>Bộ sinh tổ hợp &amp; Preset</h2>
+          <p class="sec-desc">Tách biệt rõ giữa chế độ tuân thủ cấu hình bộ sinh và chế độ lấy mẫu hoàn toàn ngẫu nhiên.</p>
+        </div>
+        <div class="grid-2">
+          <article class="surface-card">
+            <div class="card-kicker">Chế độ có ràng buộc</div>
+            <h3>Ngẫu nhiên · theo Bộ sinh</h3>
+            <p>Áp dụng ba nhóm công tắc đang bật, Khóa cứng và Dàn nguồn cứng. Rút đều ngẫu nhiên trước rồi kiểm tra cấu hình cài đặt.</p>
+            <p class="note">Có cơ chế nới mềm độ trùng hoặc nhánh dự phòng; mọi tầng kết quả đều hiển thị minh bạch.</p>
+          </article>
+          <article class="surface-card">
+            <div class="card-kicker">Chế độ lấy mẫu thuần</div>
+            <h3>Ngẫu nhiên · hoàn toàn</h3>
+            <p>Lấy mẫu đồng đều trên toàn bộ lồng hợp lệ, mỗi dãy sử dụng entropy riêng từ trình duyệt.</p>
+            <p class="note">Bỏ qua toàn bộ thông số bộ sinh, khóa, dàn chọn, dàn nguồn, lịch sử đã xóa và mọi ràng buộc.</p>
+          </article>
+        </div>
+
+        <div class="pipeline-box" role="region" aria-label="Luồng xử lý bộ sinh và phân tầng kết quả">
+          <div class="pipeline-stages">
+            <div class="p-stage"><div class="p-stage-idx">01</div><b>Nguồn &amp; lựa chọn</b><small>Dữ liệu, khóa tay và Dàn nguồn cứng</small></div>
+            <div class="p-stage"><div class="p-stage-idx">02</div><b>Ba công tắc</b><small>Ràng buộc · Cấu trúc · Nhận / Loại</small></div>
+            <div class="p-stage"><div class="p-stage-idx">03</div><b>Kiểm tra khả thi</b><small>Hàng chục, Biên 5K, Tổng vé, Tổng 5K</small></div>
+            <div class="p-stage"><div class="p-stage-idx">04</div><b>Rút đều &amp; lọc</b><small>Sinh trực tiếp, DFS khi có Biên 5K</small></div>
+            <div class="p-stage"><div class="p-stage-idx">05</div><b>Phân tầng kết quả</b><small>Gắn nhãn tầng rõ ràng cho từng dãy</small></div>
+          </div>
+          <div class="tier-grid">
+            <div class="tier-item ok"><span class="tier-label">Đạt · Đúng ràng buộc</span><small><code>best-of-N</code>, thử lại cùng ràng buộc, hoặc <code>random-pure</code>.</small></div>
+            <div class="tier-item warn"><span class="tier-label">Lưu ý · Nới mềm</span><small><code>relaxed-overlap</code> — chỉ nới ngưỡng trùng tối đa.</small></div>
+            <div class="tier-item danger"><span class="tier-label">Cảnh báo · Fallback cứng</span><small><code>no-bound</code>, <code>locks-only</code>, <code>random-fallback</code>.</small></div>
+            <div class="tier-item danger"><span class="tier-label">Lỗi · Không tạo được</span><small><code>none</code> — thống kê tách biệt với fallback cứng.</small></div>
+          </div>
+          <p class="diagram-caption">Khóa tay và Dàn nguồn cứng luôn được giữ nguyên ở mọi tầng hợp lệ; không tự động mở rộng lồng số khi thiếu bóng.</p>
+        </div>
+
+        <h3>Ba nhóm công tắc mặc định BẬT</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Công tắc</th><th>Phạm vi kiểm soát</th><th>Tác động khi tắt</th></tr></thead>
+            <tbody>
+              <tr><td><code>genConstraint</code></td><td>Ràng buộc theo từng đài xổ số</td><td>Bỏ qua toàn bộ thông số ràng buộc trong nhóm.</td></tr>
+              <tr><td><code>genStructure</code></td><td>Cấu trúc và thông số bộ sinh vé</td><td>Dùng bộ sinh ngẫu nhiên đơn giản, giữ nguyên khóa và dàn nguồn.</td></tr>
+              <tr><td><code>genAccept</code></td><td>Quy tắc Nhận / Loại và mở rộng dữ liệu</td><td>Bỏ qua toàn bộ quy tắc Nhận / Loại của nhóm.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="grid-3" style="margin-top:16px">
+          <div class="surface-card"><div class="kpi-num">2</div><h3>Giới hạn lặp ĐB</h3><p><code>maxSpecRepeat</code> giới hạn số lần lặp lại số đặc biệt Lotto trong các kỳ gần.</p></div>
+          <div class="surface-card"><div class="kpi-num">Bật</div><h3>Ưu tiên số chưa dùng</h3><p><code>specPreferUnused</code> ưu tiên mềm các số đặc biệt chưa xuất hiện trong cửa sổ.</p></div>
+          <div class="surface-card"><div class="kpi-num">Bật</div><h3>Nhận số kỳ trước</h3><p><code>specAcceptLastDraw</code> cho phép số đặc biệt kỳ ngay trước xuất hiện lại.</p></div>
+        </div>
+
+        <div class="notice"><strong>Quy tắc Preset:</strong> Nút <em>Nạp · Lưu · Xoá</em> chỉ áp dụng trên thông số bộ sinh; không ghi đè khóa tay, dàn nguồn, thuật toán hay cửa sổ thống kê. Khi kiểm chứng, mỗi preset được chạy như một chiến lược độc lập theo đúng ngân sách cấu hình của nó.</div>
+      </section>
+
+      <section class="doc-section" id="thong-ke">
+        <div class="sec-head">
+          <span class="sec-index">05</span>
+          <h2>Tab Thống kê</h2>
+          <p class="sec-desc">Tổng hợp tần suất, bảng Top 8 chuyển tiếp/đồng xuất hiện và biểu đồ trượt 30 kỳ.</p>
+        </div>
+        <div class="grid-2">
+          <div class="surface-card">
+            <div class="card-kicker">Quan hệ theo kỳ</div>
+            <h3>Bảng Top 8 ra sau &amp; đi cùng</h3>
+            <p>Mỗi dòng ứng với một số nguồn sắp theo thứ tự tự nhiên, liệt kê tối đa <strong>8 số</strong> có tần suất cao nhất kèm số lần xuất hiện.</p>
+            <p class="note">Ra sau tính từ kỳ N sang kỳ N+1; Đi cùng tính trong cùng một kỳ quay.</p>
+          </div>
+          <div class="surface-card">
+            <div class="card-kicker">Số đặc biệt &amp; số Power</div>
+            <h3>Cột chuyển tiếp vị trí riêng</h3>
+            <p>Riêng bảng Ra sau của số đặc biệt Lotto và số Power có thêm cột theo dõi chuyển tiếp giữa chính vị trí đặc biệt qua hai kỳ liên tiếp.</p>
+            <p class="note">Cột này không xuất hiện ở bảng Đi cùng.</p>
+          </div>
+        </div>
+        <h3>Biểu đồ tần suất trượt 30 kỳ</h3>
+        <ul class="clean-list">
+          <li><strong>Chiều thời gian:</strong> Quá khứ nằm bên trái, kỳ mới nhất nằm bên phải; điểm cuối cùng luôn khớp ngày mới nhất trong dữ liệu.</li>
+          <li><strong>Cửa sổ đầy đủ:</strong> Mỗi điểm đại diện cho một cửa sổ tròn 30 kỳ liên tiếp, không dùng cửa sổ khuyết.</li>
+          <li><strong>Biểu đồ tương tác:</strong> Hỗ trợ chọn tối đa 8 số chính để so sánh đường tần suất, cộng thêm biểu đồ riêng cho 01–12 ở Lotto 5/35.</li>
+        </ul>
+      </section>
+
+      <section class="doc-section" id="kiem-chung">
+        <div class="sec-head">
+          <span class="sec-index">06</span>
+          <h2>Kiểm chứng &amp; Sổ lưu</h2>
+          <p class="sec-desc">Đối chiếu bộ sinh trên dữ liệu quá khứ nhất quán và quản lý danh sách vé đã lưu.</p>
+        </div>
+        <div class="grid-2">
+          <div class="surface-card">
+            <h3>Kiểm chứng walk-forward</h3>
+            <ul class="clean-list">
+              <li>Chạy song song bộ sinh hiện tại, ngẫu nhiên hoàn toàn và từng preset đã lưu.</li>
+              <li>Chỉ sử dụng các kỳ quay xảy ra trước kỳ đang được chấm điểm, tuyệt đối không rò rỉ tương lai.</li>
+              <li>Dùng chung seed trên cùng một kỳ và tách biệt rõ dãy fallback với dãy lỗi <code>none</code>.</li>
+            </ul>
+          </div>
+          <div class="surface-card">
+            <h3>Sổ lưu &amp; ngân sách</h3>
+            <ul class="clean-list">
+              <li>Lưu bộ số kèm ngày tham chiếu và chi phí để tự động đối chiếu khi có kỳ quay mới.</li>
+              <li>Tính tổng chi phí và theo dõi hạn mức ngân sách theo tháng.</li>
+              <li>Hỗ trợ định dạng tin nhắn nhanh 535 / 645 / 655 và xuất sao lưu JSON.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="notice warn"><strong>Lưu ý diễn giải kiểm chứng:</strong> Kết quả đối chiếu quá khứ không phải bằng chứng cho hiệu quả tương lai và không chứng minh một bộ cấu hình có tỷ lệ trúng cao hơn về mặt xác suất.</div>
+      </section>
+
+      <section class="doc-section" id="luu-tru">
+        <div class="sec-head">
+          <span class="sec-index">07</span>
+          <h2>Sao lưu, khôi phục &amp; PWA</h2>
+          <p class="sec-desc">Giữ nguyên toàn bộ dữ liệu cá nhân khi chuyển máy, cập nhật hoặc cài đặt như ứng dụng độc lập.</p>
+        </div>
+        <div class="grid-2">
+          <div class="surface-card">
+            <h3>Sao lưu &amp; Khôi phục JSON</h3>
+            <p>Xuất tệp JSON từ tab Khôi phục hoặc Sổ lưu để mang theo Trọng số, Preset, giao diện, trang nhúng, Sổ lưu và Ngân sách tháng.</p>
+            <p class="note">Tệp nhập vào được lọc sạch khóa lạ để tránh lỗi cấu hình hoặc treo bộ sinh.</p>
+          </div>
+          <div class="surface-card">
+            <h3>Cài đặt PWA trên thiết bị</h3>
+            <p>Trên máy tính hoặc Android, nhấn nút <strong>APP</strong> ở thanh trên cùng hoặc màn hình đăng nhập. Trên iPhone/iPad, chọn <strong>Chia sẻ → Thêm vào Màn hình chính</strong>.</p>
+            <p class="note">Cần truy cập qua <code>http://</code> hoặc <code>https://</code>, không mở trực tiếp bằng đường dẫn <code>file://</code>.</p>
+          </div>
+        </div>
+        <div class="notice ok"><strong>Bảo toàn 100% dữ liệu:</strong> Sổ lưu, Ngân sách, Trọng số, Preset, cài đặt hiển thị, trang nhúng, mã máy và nhật ký luôn được giữ nguyên khi nâng cấp.</div>
+      </section>
+
+      <section class="doc-section" id="hoi-dap">
+        <div class="faq-header">
+          <div class="sec-head" style="margin-bottom:0">
+            <span class="sec-index">08</span>
+            <h2>Hỏi đáp nhanh</h2>
+            <p class="sec-desc">Giải đáp ngắn gọn các tình huống thường gặp trong quá trình sử dụng.</p>
+          </div>
+          <button type="button" class="btn-control" id="toggleAllFaqBtn" aria-expanded="false">Mở tất cả</button>
+        </div>
+        <div class="faq-list" id="faqList">
+          <details class="faq-item">
+            <summary>Vì sao chế độ “Ngẫu nhiên · hoàn toàn” không giữ khóa tay?</summary>
+            <div class="faq-body">Đây là chế độ lấy mẫu đồng đều trên toàn bộ lồng hợp lệ, bỏ qua mọi khóa, dàn chọn, dàn nguồn và thông số cấu hình. Nếu muốn giữ khóa hoặc dàn nguồn, hãy chọn chế độ “Ngẫu nhiên · theo Bộ sinh”.</div>
+          </details>
+          <details class="faq-item">
+            <summary>Tạo 6 bộ có làm từng dãy yếu đi so với tạo 1 bộ không?</summary>
+            <div class="faq-body">Không. Mỗi dãy đều phải vượt qua cùng bộ ràng buộc đang bật trước khi được chọn ngẫu nhiên đều. Khi số bộ tăng, hệ thống tự điều chỉnh độ phủ để không bị cạn số ở các dòng cuối.</div>
+          </details>
+          <details class="faq-item">
+            <summary>Tăng số bộ hoặc số dãy có làm mất các dãy đã tạo trước đó?</summary>
+            <div class="faq-body">Không. Khi giữ nguyên cấu hình, tăng số lượng chỉ nối thêm dãy mới vào cuối và giữ nguyên các dãy cũ; giảm số lượng sẽ cắt bớt hàng cuối. Chỉ khi đổi khóa, dàn nguồn, thông số hoặc preset, toàn bộ danh sách mới được tạo lại đồng nhất.</div>
+          </details>
+          <details class="faq-item">
+            <summary>Điểm “Cân bằng” trên thanh tóm tắt có phải dự đoán xác suất không?</summary>
+            <div class="faq-body">Không. Điểm cân bằng (thang 0–10) chỉ phản ánh hình thái của dãy như mức tổng quanh tâm, tỷ lệ chẵn/lẻ, độ trải hàng chục, độ trải đuôi và số cặp liền kề. Nó không làm thay đổi xác suất trúng của bất kỳ tổ hợp nào.</div>
+          </details>
+          <details class="faq-item">
+            <summary>Preset có lưu kèm khóa tay hoặc danh sách số đang chọn không?</summary>
+            <div class="faq-body">Không. Preset chỉ lưu bộ thông số cấu hình của bộ sinh. Khóa tay, dàn nguồn, thuật toán và cửa sổ thống kê là các trạng thái tách biệt.</div>
+          </details>
+          <details class="faq-item">
+            <summary>Fallback cứng có được tính là dãy lỗi không?</summary>
+            <div class="faq-body">Không. Fallback cứng (<code>no-bound</code>, <code>locks-only</code>, <code>random-fallback</code>) vẫn tạo ra dãy hợp lệ với khóa và dàn nguồn nhưng đã bỏ một phần ràng buộc. Chỉ <code>none</code> mới là dãy lỗi và được thống kê riêng.</div>
+          </details>
+          <details class="faq-item">
+            <summary>Một số có kỳ vắng kéo dài có nghĩa là sắp ra ở kỳ tới?</summary>
+            <div class="faq-body">Không. Mọi kỳ quay là độc lập về mặt xác suất; kỳ vắng, tần suất hay cặp số chỉ mô tả dữ liệu đã xảy ra và không tạo ra khái niệm “số đến hạn”.</div>
+          </details>
+        </div>
+      </section>
+
+      <section class="doc-section" id="phien-ban">
+        <div class="sec-head">
+          <span class="sec-index">09</span>
+          <h2>Phiên bản V0001</h2>
+          <p class="sec-desc">Ngày phát hành 03/12/2026 — Khởi tạo lại hệ thống sạch sẽ từ mốc V0001.</p>
+        </div>
+        <div class="surface-card">
+          <ul class="clean-list">
+            <li><strong>Khởi tạo mốc V0001:</strong> Đặt lại hệ thống đánh số phiên bản mới bắt đầu từ V0001 ngày 03/12/2026, xóa toàn bộ lịch sử phiên bản cũ và giữ nguyên 100% dữ liệu người dùng.</li>
+            <li><strong>Tối ưu khung đăng nhập &amp; khóa phiên:</strong> Cải thiện phân cấp thị giác, vùng cuộn thích ứng bàn phím di động (<code>100dvh</code>), kích thước nút chạm chuẩn và tự động căn chỉnh khi ẩn bớt nút phụ.</li>
+            <li><strong>Công tắc mô-đun bật/tắt hoàn chỉnh:</strong> Cho phép bật hoặc tắt sạch tính năng Ủng hộ (Donate) và kiểm tra Phiên bản (Version) trực tiếp qua tệp cấu hình riêng mà không để lại nút hay chữ thừa.</li>
+            <li><strong>Gia cố bảo mật &amp; tăng tốc xử lý:</strong> Siết chặt quy tắc dữ liệu, lọc an toàn cấu hình/sao lưu/URL nhúng, sửa sai lệch chọn mẫu quy đổi và tối ưu tốc độ bộ sinh lẫn thống kê.</li>
+          </ul>
+        </div>
+      </section>
+
+      <footer class="doc-footer">
+        <div><strong>CVN System V0001</strong> · Hướng dẫn thành viên · Số liệu chỉ mang tính mô tả lịch sử.</div>
+        <div><a href="./Readme_Full.html">Xem tài liệu Kỹ thuật &amp; Vận hành</a></div>
+      </footer>
+    </main>
+  </div>
+</div>
+
+<script>
+(function () {
+  var THEME_KEY = 'cvn_readme_theme';
+  var root = document.documentElement;
+  var themeBtn = document.getElementById('docThemeBtn');
+  var themeLabel = document.getElementById('docThemeLabel');
+  var themeMeta = document.querySelector('meta[name="theme-color"]');
+  var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
+
+  function applyTheme(mode, persist) {
+    var next = mode === 'light' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    if (themeMeta) themeMeta.setAttribute('content', next === 'light' ? '#F8FAFC' : '#0A0D14');
+    if (themeBtn) {
+      var isLight = next === 'light';
+      themeBtn.setAttribute('aria-pressed', isLight ? 'true' : 'false');
+      if (themeLabel) themeLabel.textContent = isLight ? 'Nền tối' : 'Nền sáng';
+    }
+    if (persist) {
+      try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+    }
+  }
+
+  var saved = null;
+  try { saved = localStorage.getItem(THEME_KEY); } catch (e) {}
+  applyTheme(saved === 'light' || saved === 'dark' ? saved : (mq && mq.matches ? 'light' : 'dark'), false);
+
+  if (themeBtn) {
+    themeBtn.addEventListener('click', function () {
+      applyTheme(root.getAttribute('data-theme') === 'light' ? 'dark' : 'light', true);
+    });
+  }
+  if (mq) {
+    var onMqChange = function (e) {
+      var s = null;
+      try { s = localStorage.getItem(THEME_KEY); } catch (err) {}
+      if (!s) applyTheme(e.matches ? 'light' : 'dark', false);
+    };
+    if (mq.addEventListener) mq.addEventListener('change', onMqChange);
+    else if (mq.addListener) mq.addListener(onMqChange);
+  }
+
+  // Live TOC search filter
+  var searchInput = document.getElementById('tocSearchInput');
+  var tocLinks = Array.prototype.slice.call(document.querySelectorAll('#tocNav .toc-link'));
+  var tocEmpty = document.getElementById('tocEmptyMsg');
+
+  if (searchInput) {
+    searchInput.addEventListener('input', function () {
+      var q = searchInput.value.trim().toLowerCase();
+      var visible = 0;
+      tocLinks.forEach(function (link) {
+        var id = (link.getAttribute('href') || '').replace(/^#/, '');
+        var sec = id ? document.getElementById(id) : null;
+        var text = (link.textContent + ' ' + (sec ? sec.textContent : '')).toLowerCase();
+        var match = !q || text.indexOf(q) !== -1;
+        link.style.display = match ? '' : 'none';
+        if (match) visible++;
+      });
+      if (tocEmpty) tocEmpty.style.display = visible === 0 ? 'block' : 'none';
+    });
+  }
+
+  // Scroll-Spy active section highlight
+  var sections = Array.prototype.slice.call(document.querySelectorAll('.doc-section[id]'));
+  function setActiveLink(id) {
+    tocLinks.forEach(function (link) {
+      var active = link.getAttribute('href') === '#' + id;
+      link.classList.toggle('is-active', active);
+    });
+  }
+  if ('IntersectionObserver' in window && sections.length) {
+    var observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) setActiveLink(entry.target.id);
+      });
+    }, { rootMargin: '-18% 0px -68% 0px', threshold: 0 });
+    sections.forEach(function (sec) { observer.observe(sec); });
+    setActiveLink(sections[0].id);
+  }
+
+  // FAQ expand/collapse all
+  var toggleFaqBtn = document.getElementById('toggleAllFaqBtn');
+  var faqItems = Array.prototype.slice.call(document.querySelectorAll('#faqList details'));
+  if (toggleFaqBtn && faqItems.length) {
+    toggleFaqBtn.addEventListener('click', function () {
+      var allOpen = faqItems.every(function (d) { return d.open; });
+      faqItems.forEach(function (d) { d.open = !allOpen; });
+      toggleFaqBtn.textContent = allOpen ? 'Mở tất cả' : 'Thu gọn tất cả';
+      toggleFaqBtn.setAttribute('aria-expanded', allOpen ? 'false' : 'true');
+    });
+  }
+
+  // Print action
+  var printBtn = document.getElementById('printDocBtn');
+  if (printBtn) {
+    printBtn.addEventListener('click', function () { window.print(); });
+  }
+})();
+</script>
+</body>
+</html>
