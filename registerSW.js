@@ -24,53 +24,23 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:' && !document.g
       }
     }
 
-    function isVersionAutoUpdateEnabled() {
-      var localCfg = window.CVN_VERSION_CONFIG;
-      if (!localCfg || typeof localCfg !== 'object' || String(localCfg.mode || 'on').trim().toLowerCase() === 'off') {
-        return Promise.resolve(false);
-      }
-      var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
-      var timerId = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 4000) : 0;
-      try {
-        var verUrl = new URL('./version.json', location.href);
-        verUrl.searchParams.set('t', String(Date.now()));
-        var opts = { cache: 'no-store', credentials: 'same-origin' };
-        if (ctrl) opts.signal = ctrl.signal;
-        return fetch(verUrl.href, opts)
-          .then(function (r) { return r && r.ok ? r.json() : null; })
-          .then(function (cfg) {
-            if (cfg && String(cfg.mode || 'on').trim().toLowerCase() === 'off') return false;
-            return true;
-          })
-          .catch(function () { return true; })
-          .finally(function () { if (timerId) clearTimeout(timerId); });
-      } catch (e) {
-        if (timerId) clearTimeout(timerId);
-        return Promise.resolve(true);
-      }
-    }
-
     function forceReloadClean() {
       if (reloadTriggered) return;
-      isVersionAutoUpdateEnabled().then(function (enabled) {
-        if (!enabled || reloadTriggered) return;
-        try {
-          var lastAt = parseInt(sessionStorage.getItem('cvn_sw_reloading_at') || '0', 10) || 0;
-          if (Date.now() - lastAt < 12000) return;
-          sessionStorage.setItem('cvn_sw_reloading_at', String(Date.now()));
-          localStorage.removeItem('cvn_force_reauth_next');
-        } catch (e) {}
-        reloadTriggered = true;
-        try {
-          var u = new URL(location.href);
-          if (u.searchParams.has('v')) {
-            u.searchParams.delete('v');
-            location.replace(u.href);
-            return;
-          }
-        } catch (e) {}
-        location.reload();
-      });
+      try {
+        var lastAt = parseInt(sessionStorage.getItem('cvn_sw_reloading_at') || '0', 10) || 0;
+        if (Date.now() - lastAt < 12000) return;
+        sessionStorage.setItem('cvn_sw_reloading_at', String(Date.now()));
+      } catch (e) {}
+      reloadTriggered = true;
+      try {
+        var u = new URL(location.href);
+        if (u.searchParams.has('v')) {
+          u.searchParams.delete('v');
+          location.replace(u.href);
+          return;
+        }
+      } catch (e) {}
+      location.reload();
     }
 
     var register = function () {
@@ -83,12 +53,8 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:' && !document.g
           if (!nw) return;
           nw.addEventListener('statechange', function () {
             if (nw.state === 'installed' && navigator.serviceWorker.controller) {
-              isVersionAutoUpdateEnabled().then(function (enabled) {
-                if (enabled) {
-                  try { window.dispatchEvent(new CustomEvent('cvn:sw-update-ready')); } catch (e) {}
-                }
-                try { nw.postMessage({ type: 'SKIP_WAITING' }); } catch (e) {}
-              });
+              try { window.dispatchEvent(new CustomEvent('cvn:sw-update-ready')); } catch (e) {}
+              try { nw.postMessage({ type: 'SKIP_WAITING' }); } catch (e) {}
             }
           });
         });

@@ -52,20 +52,6 @@
   }catch(e){}
 })();
 </script>
-<script src="js/donate.js"></script>
-<script src="js/version.js"></script>
-<script data-cvn-flags-boot>
-(function(){
-  try{
-    var dCfg=window.CVN_DONATE_CONFIG||{};
-    var dOn=String(dCfg.mode||'off').toLowerCase()!=='off';
-    document.documentElement.dataset.donate=dOn?'on':'off';
-    var vCfg=window.CVN_VERSION_CONFIG||{};
-    var vOn=String(vCfg.mode||'on').toLowerCase()!=='off';
-    document.documentElement.dataset.version=vOn?'on':'off';
-  }catch(e){}
-})();
-</script>
 <link rel="stylesheet" href="css/styles.css">
 <link rel="manifest" href="manifest.webmanifest">
 <script src="registerSW.js" defer></script>
@@ -86,13 +72,8 @@
         <p class="login-subtitle">Xác suất thống kê &amp; tối ưu hóa tổ hợp</p>
       </div>
     </div>
+    <div id="loginMascotSlot" class="mascot-login-slot" aria-hidden="true"></div>
     <div id="loginRestoreHint" class="login-restore-hint hidden" role="status" aria-live="polite">⏳ Đang khôi phục phiên đăng nhập…</div>
-    <div id="loginUpdateBanner" class="login-update-banner hidden" role="status" aria-live="polite">
-      <div class="login-update-head">
-        <span id="loginUpdateTitle">🆕 Đã cập nhật phiên bản mới</span>
-      </div>
-      <div id="loginUpdateDesc" class="login-update-desc">Vui lòng xác thực đăng nhập lại để sử dụng phiên bản mới nhất. Dữ liệu cá nhân (Sổ lưu, Trọng số, Preset, Mã máy) vẫn được giữ nguyên 100%.</div>
-    </div>
     <div class="login-error" id="loginError" role="alert" aria-live="assertive">Sai tên đăng nhập hoặc mật khẩu!</div>
     <div class="login-field-group">
       <label class="login-field-label" for="loginUser">Tài khoản truy cập</label>
@@ -131,6 +112,7 @@
         <div class="login-title" id="lockTitleText" style="font-size:.92rem">Phiên làm việc đang khóa</div>
       </div>
     </div>
+    <div id="lockMascotSlot" class="mascot-login-slot" aria-hidden="true"></div>
     <div class="lock-clock-display"><div class="lock-clock-time" id="realtimeClockDisplay">00:00:00</div><div class="lock-clock-date" id="realtimeDateDisplay">--/--/----</div></div>
     <div class="login-error" id="lockError" role="alert" aria-live="assertive">Mật khẩu chưa chính xác!</div>
     <div class="login-field-group">
@@ -201,7 +183,7 @@
   </div>
   <div class="header-buttons-group" id="headerButtonsGroup">
     <button id="pwaInstallBtn" class="btn-top-action btn-top-install hidden" data-action="pwa-install" title="Cài đặt CVN System thành ứng dụng độc lập">📲 APP</button>
-    <button id="btnExportCode" class="btn-top-action btn-top-export hidden" data-action="export-code" title="Xuất mã nguồn + cấu hình hiện tại: index.html, config.js, donate.js và version.js (chỉ Superadmin)">💾 XUẤT CODE</button>
+    <button id="btnExportCode" class="btn-top-action btn-top-export hidden" data-action="export-code" title="Xuất mã nguồn + cấu hình hiện tại: index.html và config.js (chỉ Superadmin)">💾 XUẤT CODE</button>
     <button class="btn-top-action btn-top-perf" id="perfBtn" data-action="toggle-perf" title="Mặc định hiệu ứng đầy đủ. Bấm để chuyển sang Tiết kiệm hiệu ứng nếu máy yếu / thấy giật.">✨ HIỆU ỨNG</button>
     <button class="btn-top-action btn-top-lock" data-action="lock-session" title="Khóa phiên làm việc — cần nhập lại mật khẩu để mở">🔒 LOCK</button>
     <button class="btn-top-action" data-action="logout">ĐĂNG XUẤT</button>
@@ -397,36 +379,6 @@
         <div class="admin-section-box admin-box-compact" style="grid-column:1 / -1;margin-top:4px">
           <div class="section-title" style="color:var(--orange);display:flex;justify-content:space-between"><span>🔔 YÊU CẦU ĐỔI TÊN (ADMIN &amp; SUPERADMIN PHÊ DUYỆT)</span></div>
           <div id="changeRequestsArea" style="flex:1;overflow-y:auto;margin-top:2px"><div style="color:var(--muted);font-size:.7rem;text-align:center;padding:8px">Đang tải...</div></div>
-        </div>
-
-        <div class="admin-section-box admin-box-donate hidden" id="adminDonateBox" style="grid-column:1 / -1;margin-top:4px">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px">
-            <div class="section-title" style="color:var(--yellow);margin-bottom:0">💖 QUẢN LÝ &amp; XÉT DUYỆT DONATE (CHỈ SUPERADMIN PHÊ DUYỆT)</div>
-            <div style="display:flex;gap:4px;align-items:center">
-              <button type="button" class="btn-export-premium" data-action="refresh-donate-admin" style="height:20px;padding:0 7px;font-size:.58rem;border-color:var(--glow);color:var(--glow)" title="Tải lại danh sách Donate từ Firebase">🔄 Tải lại</button>
-              <button type="button" class="btn-export-premium" data-action="export-donate-csv" style="height:20px;padding:0 7px;font-size:.58rem;border-color:var(--yellow);color:var(--yellow)" title="Xuất danh sách Donate ra file CSV">📥 CSV</button>
-            </div>
-          </div>
-          <div id="adminDonateSummary" class="admin-donate-summary"></div>
-          <div class="admin-donate-toolbar">
-            <div class="admin-donate-filters" id="adminDonateFilterBtns">
-              <button type="button" class="hist-pill-btn active" data-action="filter-donate-admin" data-status="all">Tất cả</button>
-              <button type="button" class="hist-pill-btn" data-action="filter-donate-admin" data-status="pending">⏳ Chờ duyệt</button>
-              <button type="button" class="hist-pill-btn" data-action="filter-donate-admin" data-status="approved">✅ Đã donate</button>
-              <button type="button" class="hist-pill-btn" data-action="filter-donate-admin" data-status="support">🔄 Hỗ trợ đổi máy</button>
-              <button type="button" class="hist-pill-btn" data-action="filter-donate-admin" data-status="rejected">❌ Từ chối / Thu hồi</button>
-            </div>
-            <input type="text" id="adminDonateSearchInput" class="admin-input" placeholder="Tìm mã thiết bị, tên, tài khoản..." style="width:min(240px,100%);text-align:left;height:24px;padding:2px 8px;font-size:.64rem">
-          </div>
-          <div id="adminDonateQuickBar" class="admin-donate-quickbar hidden">
-            <span style="font-size:.6rem;font-weight:800;color:var(--glow);white-space:nowrap">⚡ Duyệt nhanh mã máy:</span>
-            <input type="text" id="adminQuickDeviceCode" class="admin-input" placeholder="Mã TB (VD: CVN-XXXXXX-XX)" style="width:150px;height:22px;font-size:.62rem;text-align:left">
-            <input type="text" id="adminQuickDonorName" class="admin-input" placeholder="Tên người gửi" style="width:130px;height:22px;font-size:.62rem;text-align:left">
-            <input type="number" id="adminQuickAmount" class="admin-input" placeholder="Số tiền (VNĐ)" min="1000" step="1000" style="width:110px;height:22px;font-size:.62rem;text-align:left">
-            <button type="button" class="btn-grant-action" data-action="quick-approve-donate" style="height:22px;padding:0 9px;font-size:.6rem">✓ Xác nhận trực tiếp</button>
-          </div>
-          <div id="adminDonateArea" style="flex:1;overflow-y:auto;min-height:110px;padding-right:2px"><div style="color:var(--muted);font-size:.7rem;text-align:center;padding:12px">Đang tải dữ liệu Donate từ Firebase...</div></div>
-        </div>
       </div>
 
       <div id="memberLayoutWrapper" class="admin-dashboard-layout hidden" style="grid-template-rows: auto 1fr;">
@@ -529,121 +481,11 @@
   </div>
 </div>
 
-<!-- ═══════════ DONATE QR MODAL ═══════════ -->
-<div id="donateModalOverlay" class="donate-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="donateModalTitleText" style="display:none">
-  <div id="donateModalBox" class="donate-modal-box" style="width:min(460px,96vw)">
-    <div class="modal-title" id="donateModalTitle" style="cursor:default;margin-bottom:8px">
-      <span id="donateModalTitleText" style="color:var(--yellow);font-size:.86rem;font-weight:900;display:flex;align-items:center;gap:6px">💖 ỦNG HỘ NHÀ PHÁT TRIỂN</span>
-      <button type="button" class="modal-close" data-action="close-donate" aria-label="Đóng">✕</button>
-    </div>
-    <div class="donate-device-bar">
-      <div>
-        <div style="font-size:.58rem;color:var(--muted);font-weight:700">MÃ THIẾT BỊ CỦA MÁY NÀY (DÙNG ĐỂ XÁC NHẬN &amp; ĐỐI SOÁT)</div>
-        <div id="donateDeviceCodeText" class="donate-device-code">CVN-LOADING</div>
-      </div>
-      <button type="button" class="donate-copy-btn" data-action="copy-device-code" title="Sao chép mã thiết bị của máy này">📋 Copy mã</button>
-    </div>
-    <div id="donateStatusBanner" class="donate-status-banner">Chưa có xác nhận donate cho máy này.</div>
-    <div class="donate-meaning-card">
-      <strong id="donateCardTitleText">✨ Ủng hộ phát triển CVN System</strong>
-      <span id="donateDescText">Mỗi sự ủng hộ qua mã QR là nguồn động lực thực tế giúp nhà phát triển duy trì máy chủ và nâng cấp hệ thống. Trạng thái <b>Đã donate</b> chỉ bật sau khi <b>Superadmin</b> xác nhận đúng mã thiết bị của máy này.</span>
-    </div>
-    <div id="donateQrStage" class="donate-qr-stage">
-      <div class="donate-qr-frame" style="width:min(210px,64vw)">
-        <img id="donateQrImage" class="donate-qr-img" src="images/donate.png" loading="lazy" decoding="async" alt="Mã QR ủng hộ nhà phát triển CVN System" referrerpolicy="no-referrer" onerror="this.style.display='none';document.getElementById('donateQrFallback').style.display='flex';">
-        <div id="donateQrFallback" class="donate-qr-fallback">
-          <span style="font-size:1.4rem">📱</span>
-          <span>Không tải được ảnh QR. Vui lòng thử tải lại trang.</span>
-        </div>
-      </div>
-      <div id="donateQrCaptionText" class="donate-qr-caption">Quét mã QR bên trên, sau đó điền tên &amp; số tiền để gửi xác nhận về Superadmin.</div>
-    </div>
-    <div id="donateThankYouCard" class="donate-thankyou-card" role="status" aria-live="polite">
-      <div class="donate-thankyou-badge">✓</div>
-      <div class="donate-thankyou-title">🎉 Superadmin đã xác nhận Donate cho thiết bị này!</div>
-      <div id="donateThankYouDesc" class="donate-thankyou-desc">Cảm ơn bạn rất nhiều! Sự đồng hành này giúp hệ thống ngày càng ổn định và mượt mà hơn.</div>
-      <div id="donateThankYouTime" class="donate-thankyou-time"></div>
-    </div>
-    <div class="donate-mode-tabs">
-      <button type="button" id="donateTabConfirmBtn" class="donate-mode-tab active" data-action="switch-donate-tab" data-tab="confirm">📨 Gửi xác nhận Donate</button>
-      <button type="button" id="donateTabSupportBtn" class="donate-mode-tab" data-action="switch-donate-tab" data-tab="support">🔄 Đổi máy / Hỗ trợ đối soát</button>
-    </div>
-    <div id="donateLoginWarnBox" class="donate-login-warn hidden" style="margin-bottom:8px">
-      ℹ️ Vui lòng <b>đăng nhập tài khoản</b> (kể cả tài khoản dùng chung <code>xemchung</code>) trước khi gửi xác nhận hoặc yêu cầu hỗ trợ lên Firebase.
-    </div>
-    <div id="donateConfirmPanel" class="donate-form-box">
-      <div>
-        <label class="donate-field-label" for="donateDonorName">Tên người ủng hộ / Biệt danh *</label>
-        <input type="text" id="donateDonorName" class="donate-field-input" maxlength="60" placeholder="VD: Anh Tuấn / Nickname...">
-      </div>
-      <div>
-        <label class="donate-field-label" for="donateAmountInput">Số tiền đã ủng hộ (VNĐ) *</label>
-        <input type="number" id="donateAmountInput" class="donate-field-input" min="1000" step="1000" placeholder="VD: 50000">
-        <div class="donate-amount-presets">
-          <button type="button" class="donate-preset-chip" data-action="set-donate-amount" data-amount="20000">20.000đ</button>
-          <button type="button" class="donate-preset-chip" data-action="set-donate-amount" data-amount="50000">50.000đ</button>
-          <button type="button" class="donate-preset-chip" data-action="set-donate-amount" data-amount="100000">100.000đ</button>
-          <button type="button" class="donate-preset-chip" data-action="set-donate-amount" data-amount="200000">200.000đ</button>
-          <button type="button" class="donate-preset-chip" data-action="set-donate-amount" data-amount="500000">500.000đ</button>
-        </div>
-      </div>
-      <div>
-        <label class="donate-field-label" for="donateNoteInput">Nội dung chuyển khoản / Ghi chú (tuỳ chọn)</label>
-        <input type="text" id="donateNoteInput" class="donate-field-input" maxlength="160" placeholder="VD: Ung ho CVN + ma may">
-      </div>
-      <div class="donate-action-row" style="margin-top:4px">
-        <button type="button" id="btnConfirmDonate" class="btn-donate-confirm" data-action="confirm-donate">📨 Gửi xác nhận về Superadmin</button>
-        <button type="button" class="btn-donate-close" data-action="close-donate">Đóng</button>
-      </div>
-    </div>
-    <div id="donateSupportPanel" class="donate-form-box hidden">
-      <div style="font-size:.63rem;color:var(--muted);line-height:1.45">
-        Nếu bạn đổi máy / đổi trình duyệt mà trạng thái <b>Đã donate</b> không hiện, hãy nhập <b>Mã thiết bị cũ</b> để Superadmin đối soát và cấp lại cho máy mới này.
-      </div>
-      <div>
-        <label class="donate-field-label" for="donateNewDeviceReadonly">Mã thiết bị máy mới (tự động gắn)</label>
-        <input type="text" id="donateNewDeviceReadonly" class="donate-field-input" readonly>
-      </div>
-      <div>
-        <label class="donate-field-label" for="donateOldDeviceInput">Mã thiết bị cũ đã từng donate *</label>
-        <input type="text" id="donateOldDeviceInput" class="donate-field-input" maxlength="40" placeholder="VD: CVN-XXXXXX-XX" style="font-family:var(--font-mono);text-transform:uppercase">
-      </div>
-      <div>
-        <label class="donate-field-label" for="donateSupportNameInput">Tên người đã donate trước đó *</label>
-        <input type="text" id="donateSupportNameInput" class="donate-field-input" maxlength="60" placeholder="Nhập tên đã gửi trước đây để đối soát">
-      </div>
-      <div>
-        <label class="donate-field-label" for="donateSupportNoteInput">Số tiền cũ / Ghi chú đối soát (tuỳ chọn)</label>
-        <input type="text" id="donateSupportNoteInput" class="donate-field-input" maxlength="180" placeholder="VD: Đã ck 100k ngày ..., đổi sang laptop mới">
-      </div>
-      <div class="donate-action-row" style="margin-top:4px">
-        <button type="button" id="btnSubmitDonateSupport" class="btn-donate-confirm" style="background:linear-gradient(135deg,#0284c7 0%,#06b6d4 100%);box-shadow:0 6px 18px rgba(6,182,212,.28)" data-action="submit-donate-support">🆘 Gửi yêu cầu đối soát</button>
-        <button type="button" class="btn-donate-close" data-action="close-donate">Đóng</button>
-      </div>
-    </div>
-  </div>
-</div>
-
 <!-- ═══════════ HUB TIỆN ÍCH (KIỂM CHỨNG · CÀI ĐẶT · THỐNG KÊ · TỐI ƯU TỔ HỢP · SỔ LƯU · TRANG NHÚNG) ═══════════ -->
 <div id="toolsModalOverlay" style="position:fixed;inset:0;background:transparent;display:none;align-items:center;justify-content:center;z-index:8920;pointer-events:none">
   <div id="toolsModalBox" class="cvn-chart-matched-modal cvn-tools-box" role="dialog" aria-modal="false" aria-labelledby="toolsModalTitleText">
     <div class="modal-title" id="toolsModalTitle" style="cursor:move;flex-shrink:0"><span id="toolsModalTitleText" style="color:var(--green);font-size:.85rem;font-weight:900"></span><button class="modal-close" data-action="close-tools" aria-label="Đóng">✕</button></div>
     <div id="toolsModalBody" style="overflow-y:auto;flex:1;padding-right:6px"></div>
-  </div>
-</div>
-
-<!-- ═══════════ CHANGELOG & VERSION MODAL ═══════════ -->
-<div id="changelogModalOverlay" class="changelog-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="changelogModalTitle" style="display:none">
-  <div id="changelogModalBox" class="changelog-modal-box">
-    <div class="modal-title" style="cursor:default;margin-bottom:8px">
-      <span id="changelogModalTitle" style="color:var(--glow);font-size:.86rem;font-weight:900;display:flex;align-items:center;gap:6px">🆕 THÔNG TIN CẬP NHẬT PHIÊN BẢN</span>
-      <button type="button" class="modal-close" data-action="close-changelog" aria-label="Đóng">✕</button>
-    </div>
-    <div id="changelogModalBody" class="changelog-modal-body"></div>
-    <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:10px;padding-top:8px;border-top:1px solid #1f273c">
-      <button type="button" class="btn-export-premium" data-action="check-app-update" style="height:28px;padding:0 12px;font-size:.68rem;border-color:var(--yellow);color:var(--yellow)">🔄 Kiểm tra cập nhật</button>
-      <button type="button" class="btn-donate-confirm" data-action="close-changelog" style="height:28px;padding:0 16px;font-size:.7rem;flex:0 0 auto">✓ Đã hiểu &amp; Tiếp tục</button>
-    </div>
   </div>
 </div>
 
@@ -658,8 +500,8 @@
     <div class="cvn-ball-edit-input-row">
       <label for="ballEditNumberInput" class="cvn-ball-edit-lbl">Nhập số:</label>
       <input type="number" id="ballEditNumberInput" class="cvn-ball-edit-input" min="1" max="55" inputmode="numeric" autocomplete="off">
-      <button type="button" class="btn-donate-confirm cvn-ball-edit-save" data-action="confirm-ball-edit">✓ Áp dụng</button>
-      <button type="button" class="btn-donate-close cvn-ball-edit-cancel" data-action="close-ball-edit">Huỷ</button>
+      <button type="button" class="cvn-btn-primary cvn-ball-edit-save" data-action="confirm-ball-edit">✓ Áp dụng</button>
+      <button type="button" class="cvn-btn-secondary cvn-ball-edit-cancel" data-action="close-ball-edit">Huỷ</button>
     </div>
     <div id="ballEditErrorMsg" class="cvn-ball-edit-err hidden" role="alert"></div>
     <div id="ballEditQuickGrid" class="cvn-ball-edit-grid" aria-label="Chọn nhanh số"></div>
@@ -683,8 +525,11 @@
 <!-- ═══════════ MODULAR SCRIPTS ═══════════ -->
 <script src="js/config.js"></script>
 <script src="js/core.js"></script>
+<script src="js/effects.js"></script>
+<script src="js/mascot.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/ui-filter-settings.js"></script>
+<script src="js/stats-charts.js"></script>
 <script src="js/hub-admin.js"></script>
 </body>
 </html>

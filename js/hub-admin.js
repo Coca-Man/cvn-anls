@@ -525,10 +525,6 @@ function loadAdminPanels(){
     renderAdminAudit(CVN.adminAuditPage||1);
   },err=>Utils.toast('Lỗi tải nhật ký quản trị: '+err.message,'error'));
   Actions['load-change-requests']();
-  const donateOn=typeof isDonateEnabled==='function'?isDonateEnabled():true;
-  const donateBox=document.getElementById('adminDonateBox');
-  if(donateBox) donateBox.classList.toggle('hidden',!(donateOn&&isSuperUser()));
-  if(donateOn&&isSuperUser()&&typeof loadAdminDonatePanel==='function') loadAdminDonatePanel();
 }
 const LEGACY_AUDIT_FALLBACK={
   password_changed:'profile_renamed',
@@ -546,11 +542,7 @@ const LEGACY_AUDIT_FALLBACK={
   code_exported:'data_updated',
   embeds_updated:'data_updated',
   accounts_exported:'account_status',
-  logs_exported:'log_deleted',
-  donate_approved:'rename_approved',
-  donate_rejected:'rename_rejected',
-  donate_revoked:'rename_rejected',
-  donate_deleted:'log_deleted'
+  logs_exported:'log_deleted'
 };
 async function logAdminAction(action, target, details=''){
   if(!CVN.db||!CVN.user||!['admin','superadmin'].includes(CVN.user.role)) return;
@@ -612,22 +604,12 @@ const ADMIN_AUDIT_LABELS={
   algo_updated:'Lưu thuật toán', algo_reset:'Mặc định thuật toán', preset_applied:'Áp dụng Preset',
   preset_saved:'Lưu Preset', preset_deleted:'Xóa Preset', weights_imported:'Nhập JSON cấu hình', weights_exported:'Xuất JSON cấu hình',
   backup_exported:'Sao lưu JSON', backup_restored:'Khôi phục JSON', code_exported:'Xuất Code HTML',
-  embeds_updated:'Cập nhật nhúng', accounts_exported:'Xuất DS tài khoản', logs_exported:'Xuất nhật ký',
-  donate_approved:'Duyệt Donate', donate_rejected:'Từ chối Donate', donate_revoked:'Thu hồi Donate', donate_deleted:'Xóa yêu cầu Donate'
+  embeds_updated:'Cập nhật nhúng', accounts_exported:'Xuất DS tài khoản', logs_exported:'Xuất nhật ký'
 };
-function isDonateAuditEntry(log){
-  const action=String(log?.action||'');
-  const details=String(log?.details||'');
-  return action.startsWith('donate_')||/\[donate_[^\]]+\]/.test(details);
-}
-function getVisibleAdminAuditLogs(){
-  const logs=CVN.cachedAuditLogs||[];
-  return typeof isDonateEnabled==='function'&&!isDonateEnabled()?logs.filter(log=>!isDonateAuditEntry(log)):logs;
-}
 function renderAdminAudit(page=CVN.adminAuditPage||1){
   const target=document.getElementById('adminAuditListArea');
   if(!target) return;
-  const logs=getVisibleAdminAuditLogs(), perPage=CVN.AUDIT_PER_PAGE||15;
+  const logs=CVN.cachedAuditLogs||[], perPage=CVN.AUDIT_PER_PAGE||15;
   const totalPages=Math.max(1,Math.ceil(logs.length/perPage));
   const p=Utils.clamp(page,1,totalPages);
   CVN.adminAuditPage=p;
@@ -669,11 +651,11 @@ Actions['refresh-admin-audit']=async function(){
     logs.sort((a,b)=>{ const dt=(Number(b.createdAt)||0)-(Number(a.createdAt)||0); return dt!==0?dt:(b.id<a.id?-1:(b.id>a.id?1:0)); });
     CVN.cachedAuditLogs=logs;
     renderAdminAudit(1);
-    Utils.toast(`Đã tải lại ${getVisibleAdminAuditLogs().length} nhật ký quản trị`,'info',2000);
+    Utils.toast(`Đã tải lại ${(CVN.cachedAuditLogs||[]).length} nhật ký quản trị`,'info',2000);
   }catch(err){ Utils.toast('Lỗi tải lại: '+err.message,'error'); }
 };
 Actions['export-admin-audit']=function(){
-  const logs=getVisibleAdminAuditLogs();
+  const logs=CVN.cachedAuditLogs||[];
   if(!logs.length){ Utils.toast('Chưa có dữ liệu trong bộ nhớ — hãy mở mục Nhật ký quản trị để tải xong rồi xuất lại','warning',3500); return; }
   const quote=value=>Utils.csvCell(value);
   const lines=['Thời gian,Người thực hiện,Vai trò,Thao tác,Đối tượng,Chi tiết'];
@@ -1245,488 +1227,24 @@ Actions['reject-change'] = async function(el) {
     Utils.toast('Đã từ chối yêu cầu', 'info');
   } catch(err) { Utils.toast('Lỗi: ' + err.message, 'error'); }
 };
-
-/* ═══ 5.5B — DONATE ADMIN MANAGEMENT (SUPERADMIN ONLY APPROVAL) ═══ */
-function getMergedDonateAdminEntries(){
-  if(typeof isDonateEnabled==='function'&&!isDonateEnabled()) return [];
-  const reqs=Array.isArray(CVN.donateAdminReqs)?CVN.donateAdminReqs:[];
-  const devMap=CVN.donateAdminDevices&&typeof CVN.donateAdminDevices==='object'?CVN.donateAdminDevices:{};
-  const seenReqIds=new Set(reqs.map(r=>r.id));
-  const synthetic=[];
-  Object.keys(devMap).forEach(code=>{
-    const d=devMap[code];
-    if(!d||typeof d!=='object') return;
-    const linkedId=d.requestId||d.latestRequestId;
-    if(linkedId&&seenReqIds.has(linkedId)) return;
-    if(reqs.some(r=>r.deviceCode===code&&r.status===d.status)) return;
-    synthetic.push({
-      id:'dev_'+code,
-      _syntheticDeviceOnly:true,
-      requestType:d.requestType||'donate',
-      deviceCode:code,
-      oldDeviceCode:d.oldDeviceCode||d.transferredFromDeviceCode||'',
-      donorName:d.donorName||'',
-      amount:Number(d.amount)||0,
-      note:d.note||'',
-      accountUsername:d.accountUsername||'',
-      uid:d.uid||'',
-      status:d.status||'pending',
-      createdAt:d.requestedAt||d.approvedAt||d.updatedAt||0,
-      reviewedAt:d.approvedAt||d.rejectedAt||0,
-      reviewedBy:d.approvedBy||d.rejectedBy||'',
-      rejectReason:d.rejectReason||''
-    });
-  });
-  return [...reqs,...synthetic].sort((a,b)=>{
-    const ap=a.status==='pending'?0:1, bp=b.status==='pending'?0:1;
-    if(ap!==bp) return ap-bp;
-    return (Number(b.createdAt||b.reviewedAt)||0)-(Number(a.createdAt||a.reviewedAt)||0);
-  });
-}
-let _donateRenderTimer=null;
-function scheduleRenderAdminDonate(){
-  if(typeof isDonateEnabled==='function'&&!isDonateEnabled()) return;
-  if(_donateRenderTimer) return;
-  _donateRenderTimer=setTimeout(()=>{ _donateRenderTimer=null; renderAdminDonatePanel(); },150);
-}
-function stopDonateAdminPanel(){
-  if(_donateRenderTimer){ clearTimeout(_donateRenderTimer); _donateRenderTimer=null; }
-  if(CVN._adminDonateReqRef){ try{ CVN._adminDonateReqRef.off('value'); }catch{} CVN._adminDonateReqRef=null; }
-  if(CVN._adminDonateDevRef){ try{ CVN._adminDonateDevRef.off('value'); }catch{} CVN._adminDonateDevRef=null; }
-}
-function loadAdminDonatePanel(){
-  const area=document.getElementById('adminDonateArea');
-  if(typeof isDonateEnabled==='function'&&!isDonateEnabled()){ stopDonateAdminPanel(); return; }
-  if(!CVN.db||!isSuperUser()) return;
-  const quickBar=document.getElementById('adminDonateQuickBar');
-  if(quickBar) quickBar.classList.toggle('hidden',!isSuperUser());
-
-  const searchInp=document.getElementById('adminDonateSearchInput');
-  if(searchInp&&!searchInp._boundDonateSearch){
-    searchInp._boundDonateSearch=true;
-    searchInp.addEventListener('input',()=>scheduleRenderAdminDonate());
-  }
-
-  if(CVN._adminDonateReqRef) try{ CVN._adminDonateReqRef.off('value'); }catch{}
-  const reqRef=CVN.db.ref('donate_requests').orderByChild('createdAt').limitToLast(300);
-  CVN._adminDonateReqRef=reqRef;
-  reqRef.on('value',snap=>{
-    const list=[];
-    snap.forEach(c=>{ const v=c.val(); if(v&&typeof v==='object') list.push({ id:c.key, ...v }); });
-    CVN.donateAdminReqs=list;
-    scheduleRenderAdminDonate();
-  },err=>{
-    if(area) area.innerHTML=`<div style="color:var(--pink);font-size:.7rem;padding:10px">Lỗi tải danh sách Donate: ${escapeHtml(err.message)}</div>`;
-  });
-
-  if(CVN._adminDonateDevRef) try{ CVN._adminDonateDevRef.off('value'); }catch{}
-  const devRef=CVN.db.ref('donate_devices');
-  CVN._adminDonateDevRef=devRef;
-  devRef.on('value',snap=>{
-    CVN.donateAdminDevices=snap.val()||{};
-    scheduleRenderAdminDonate();
-  },()=>{});
-}
-function renderAdminDonatePanel(){
-  const area=document.getElementById('adminDonateArea');
-  const sumEl=document.getElementById('adminDonateSummary');
-  if(!area) return;
-  if(typeof isDonateEnabled==='function'&&!isDonateEnabled()){
-    area.innerHTML='';
-    if(sumEl) sumEl.innerHTML='';
-    return;
-  }
-  const isSuper=isSuperUser();
-  const filter=CVN.donateAdminFilter||'all';
-  const search=(document.getElementById('adminDonateSearchInput')?.value||'').trim().toLowerCase();
-  const entries=getMergedDonateAdminEntries();
-  const devMap=CVN.donateAdminDevices||{};
-
-  document.querySelectorAll('#adminDonateFilterBtns [data-action="filter-donate-admin"]').forEach(b=>{
-    b.classList.toggle('active',b.dataset.status===filter);
-  });
-
-  const pendingCnt=entries.filter(e=>e.status==='pending').length;
-  const approvedDevices=Object.values(devMap).filter(d=>d&&d.status==='approved');
-  const approvedCnt=entries.filter(e=>e.status==='approved').length;
-  const supportCnt=entries.filter(e=>e.requestType==='support_transfer').length;
-  const totalApprovedAmount=entries.filter(e=>e.status==='approved').reduce((acc,e)=>acc+(Number(e.amount)||0),0);
-
-  if(sumEl){
-    sumEl.innerHTML=`
-      <span class="admin-stat-chip">Tổng yêu cầu:<b>${entries.length}</b></span>
-      <span class="admin-stat-chip">Chờ duyệt:<b style="color:var(--yellow)">${pendingCnt}</b></span>
-      <span class="admin-stat-chip">Đã donate:<b style="color:var(--green)">${approvedCnt}</b> (<b>${approvedDevices.length}</b> máy)</span>
-      <span class="admin-stat-chip">Hỗ trợ đổi máy:<b style="color:var(--glow)">${supportCnt}</b></span>
-      <span class="admin-stat-chip">Tổng tiền duyệt:<b style="color:var(--yellow);font-family:var(--font-mono)">${escapeHtml(formatVndAmount(totalApprovedAmount))}</b></span>
-    `;
-  }
-
-  const filtered=entries.filter(item=>{
-    if(filter==='pending'&&item.status!=='pending') return false;
-    if(filter==='approved'&&item.status!=='approved') return false;
-    if(filter==='support'&&item.requestType!=='support_transfer') return false;
-    if(filter==='rejected'&&!['rejected','revoked'].includes(item.status)) return false;
-    if(search){
-      const hay=[item.deviceCode,item.oldDeviceCode,item.donorName,item.accountUsername,item.note,item.reviewedBy].filter(Boolean).join(' ').toLowerCase();
-      if(!hay.includes(search)) return false;
-    }
-    return true;
-  });
-
-  if(!filtered.length){
-    area.innerHTML=`<div style="color:var(--muted);font-size:.7rem;text-align:center;padding:14px">${entries.length?'Không có mục nào khớp bộ lọc / từ khóa hiện tại.':'Chưa có yêu cầu xác nhận Donate nào trên Firebase.'}</div>`;
-    return;
-  }
-
-  const statusMeta={
-    pending:{ text:'⏳ Chờ Superadmin duyệt', color:'var(--yellow)' },
-    approved:{ text:'✅ Đã donate (Đã xác nhận)', color:'var(--green)' },
-    rejected:{ text:'❌ Đã từ chối', color:'var(--pink)' },
-    revoked:{ text:'↩️ Đã thu hồi', color:'var(--orange)' }
-  };
-
-  area.innerHTML=filtered.map(item=>{
-    const st=statusMeta[item.status]||{ text:item.status||'—', color:'var(--muted)' };
-    const isSupport=item.requestType==='support_transfer';
-    const typeLabel=isSupport?'🔄 Hỗ trợ đổi máy':'💖 Xác nhận Donate';
-    const timeStr=item.createdAt?new Date(item.createdAt).toLocaleString('vi-VN',{ timeZone:'Asia/Ho_Chi_Minh' }):'—';
-    const revStr=item.reviewedAt?new Date(item.reviewedAt).toLocaleString('vi-VN',{ timeZone:'Asia/Ho_Chi_Minh' }):'';
-
-    let oldMatchHtml='';
-    if(isSupport&&item.oldDeviceCode){
-      const oldDev=devMap[item.oldDeviceCode];
-      if(oldDev&&oldDev.status==='approved'){
-        oldMatchHtml=`<div style="font-size:.61rem;color:var(--green);background:rgba(0,255,102,.08);border:1px solid rgba(0,255,102,.35);border-radius:4px;padding:3px 6px">✓ Đối soát nhanh: Mã cũ <code class="admin-donate-mono">${escapeHtml(item.oldDeviceCode)}</code> đã từng được duyệt (${escapeHtml(oldDev.donorName||'—')} · ${escapeHtml(formatVndAmount(oldDev.amount))})</div>`;
-      } else {
-        oldMatchHtml=`<div style="font-size:.61rem;color:var(--yellow);background:rgba(255,171,0,.08);border:1px solid rgba(255,171,0,.35);border-radius:4px;padding:3px 6px">⚠️ Đối soát: Mã cũ <code class="admin-donate-mono">${escapeHtml(item.oldDeviceCode)}</code> chưa thấy trạng thái Đã duyệt trong donate_devices — cần kiểm tra kỹ tên/lịch sử CK.</div>`;
-      }
-    }
-
-    let actionBtns='';
-    if(isSuper){
-      if(item.status==='pending'){
-        actionBtns=`<div class="admin-donate-actions">
-          <button type="button" class="btn-grant-action" style="height:22px;font-size:.61rem;padding:0 9px" data-action="approve-donate" data-id="${escapeAttr(item.id)}" data-device="${escapeAttr(item.deviceCode||'')}">✓ Duyệt &amp; Kích hoạt Donate</button>
-          <button type="button" class="btn-clear-premium" style="height:22px;font-size:.61rem;padding:0 8px" data-action="toggle-reject-donate" data-id="${escapeAttr(item.id)}">✕ Từ chối</button>
-          <button type="button" class="btn-table-action" style="background:#2b2b3d;height:22px;font-size:.6rem" data-action="delete-donate" data-id="${escapeAttr(item.id)}" data-device="${escapeAttr(item.deviceCode||'')}">🗑️ Xóa</button>
-        </div>
-        <div class="admin-donate-reject-wrap" id="rejectDonateWrap_${escapeAttr(item.id)}">
-          <input type="text" id="rejectDonateReason_${escapeAttr(item.id)}" class="admin-input" placeholder="Nhập lý do từ chối (tuỳ chọn)..." style="flex:1;min-width:160px;height:22px;text-align:left;font-size:.62rem">
-          <button type="button" class="btn-table-action" style="background:var(--pink);height:22px;font-size:.6rem" data-action="reject-donate" data-id="${escapeAttr(item.id)}" data-device="${escapeAttr(item.deviceCode||'')}">Xác nhận từ chối</button>
-        </div>`;
-      } else if(item.status==='approved'){
-        actionBtns=`<div class="admin-donate-actions">
-          <button type="button" class="btn-table-action" style="background:var(--orange);color:#000;height:21px;font-size:.59rem" data-action="revoke-donate" data-id="${escapeAttr(item.id)}" data-device="${escapeAttr(item.deviceCode||'')}">↩️ Thu hồi</button>
-          <button type="button" class="btn-table-action" style="background:#2b2b3d;height:21px;font-size:.59rem" data-action="delete-donate" data-id="${escapeAttr(item.id)}" data-device="${escapeAttr(item.deviceCode||'')}">🗑️ Xóa</button>
-        </div>`;
-      } else {
-        actionBtns=`<div class="admin-donate-actions">
-          <button type="button" class="btn-grant-action" style="height:21px;font-size:.59rem;padding:0 8px" data-action="approve-donate" data-id="${escapeAttr(item.id)}" data-device="${escapeAttr(item.deviceCode||'')}">✓ Duyệt lại</button>
-          <button type="button" class="btn-table-action" style="background:#2b2b3d;height:21px;font-size:.59rem" data-action="delete-donate" data-id="${escapeAttr(item.id)}" data-device="${escapeAttr(item.deviceCode||'')}">🗑️ Xóa</button>
-        </div>`;
-      }
-    } else {
-      actionBtns=`<div style="font-size:.58rem;color:var(--muted)">🔒 Chỉ Superadmin mới có quyền duyệt hoặc thu hồi Donate.</div>`;
-    }
-
-    return `<div class="admin-donate-card is-${escapeAttr(item.status||'pending')}">
-      <div class="admin-donate-card-top">
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <span style="font-weight:900;color:${isSupport?'var(--glow)':'var(--yellow)'}">${typeLabel}</span>
-          <span>Mã máy: <code class="admin-donate-mono">${escapeHtml(item.deviceCode||'—')}</code></span>
-          ${item.oldDeviceCode?`<span>← Mã cũ: <code class="admin-donate-mono" style="color:var(--yellow)">${escapeHtml(item.oldDeviceCode)}</code></span>`:''}
-        </div>
-        <span style="font-weight:900;color:${st.color};font-size:.64rem">${st.text}</span>
-      </div>
-      <div class="admin-donate-meta">
-        <span>👤 Tên: <b style="color:var(--text)">${escapeHtml(item.donorName||'—')}</b></span>
-        <span>💰 Số tiền: <b style="color:var(--green);font-family:var(--font-mono)">${escapeHtml(item.amount?formatVndAmount(item.amount):(isSupport?'Đối soát đổi máy':'—'))}</b></span>
-        <span>🔑 TK gửi: <b style="color:var(--glow)">${escapeHtml(item.accountUsername||'—')}</b></span>
-        <span>🕒 ${escapeHtml(timeStr)}</span>
-        ${item.userAgentSummary?`<span>💻 ${escapeHtml(item.userAgentSummary)}</span>`:''}
-      </div>
-      ${item.note?`<div style="font-size:.62rem;color:var(--muted)">📝 Ghi chú: ${escapeHtml(item.note)}</div>`:''}
-      ${oldMatchHtml}
-      ${item.reviewedBy?`<div style="font-size:.59rem;color:var(--muted)">Xử lý bởi: <b style="color:var(--text)">${escapeHtml(item.reviewedBy)}</b>${revStr?` lúc ${escapeHtml(revStr)}`:''}${item.rejectReason?` · Lý do: ${escapeHtml(item.rejectReason)}`:''}</div>`:''}
-      ${actionBtns}
-    </div>`;
-  }).join('');
-}
-Actions['filter-donate-admin']=function(el){
-  if(!isDonateEnabled()) return;
-  CVN.donateAdminFilter=el?.dataset?.status||'all';
-  renderAdminDonatePanel();
-};
-Actions['refresh-donate-admin']=function(){
-  if(!isDonateEnabled()) return;
-  if(!isSuperUser()){ Utils.toast('Chỉ Superadmin mới có quyền xem/quản lý Donate!','warning'); return; }
-  loadAdminDonatePanel();
-  Utils.toast('Đã làm mới danh sách Donate','info',1800);
-};
-Actions['toggle-reject-donate']=function(el){
-  if(!isDonateEnabled()) return;
-  const wrap=document.getElementById('rejectDonateWrap_'+(el?.dataset?.id||''));
-  if(wrap) wrap.classList.toggle('is-open');
-};
-Actions['approve-donate']=async function(el){
-  if(!isDonateEnabled()) return;
-  if(!isSuperUser()){ Utils.toast('Chỉ Superadmin mới có quyền xác nhận Donate!','warning'); return; }
-  const id=el?.dataset?.id||'';
-  const entry=getMergedDonateAdminEntries().find(x=>x.id===id);
-  const deviceCode=sanitizeDeviceCode(entry?.deviceCode||el?.dataset?.device||'');
-  if(!deviceCode){ Utils.toast('Thiếu mã thiết bị hợp lệ.','error'); return; }
-  const now=Date.now();
-  const devMap=CVN.donateAdminDevices||{};
-  const oldDev=entry?.oldDeviceCode?devMap[entry.oldDeviceCode]:null;
-  const donorName=entry?.donorName||oldDev?.donorName||'Nhà hảo tâm';
-  const amount=Number(entry?.amount)||Number(oldDev?.amount)||0;
-
-  try{
-    if(entry&&!entry._syntheticDeviceOnly){
-      await CVN.db.ref('donate_requests/'+id).update({
-        status:'approved',
-        amount,
-        donorName,
-        reviewedBy:CVN.user.name,
-        reviewedAt:now,
-        rejectReason:null
-      });
-    }
-    const existingDev=devMap[deviceCode]||{};
-    await CVN.db.ref('donate_devices/'+deviceCode).set({
-      ...existingDev,
-      deviceCode,
-      status:'approved',
-      pendingStatus:null,
-      donorName,
-      amount,
-      note:entry?.note||existingDev.note||'',
-      accountUsername:entry?.accountUsername||existingDev.accountUsername||'',
-      uid:entry?.uid||existingDev.uid||'',
-      directApproved:(existingDev.directApproved===true&&!entry?.uid)?true:null,
-      requestId:entry&&!entry._syntheticDeviceOnly?id:(existingDev.requestId||''),
-      requestType:entry?.requestType||existingDev.requestType||'donate',
-      transferredFromDeviceCode:entry?.oldDeviceCode||existingDev.transferredFromDeviceCode||'',
-      approvedBy:CVN.user.name,
-      approvedAt:now,
-      rejectedBy:null,
-      rejectedAt:null,
-      rejectReason:null,
-      updatedAt:now
-    });
-    await logAdminAction('donate_approved',deviceCode,`${donorName} · ${formatVndAmount(amount)}${entry?.oldDeviceCode?` · from=${entry.oldDeviceCode}`:''}`);
-    Utils.toast(`Đã xác nhận Donate cho mã máy ${deviceCode}`,'success',4000);
-  }catch(err){
-    Utils.toast('Lỗi duyệt Donate: '+err.message,'error',5000);
-  }
-};
-Actions['reject-donate']=async function(el){
-  if(!isDonateEnabled()) return;
-  if(!isSuperUser()){ Utils.toast('Chỉ Superadmin mới có quyền từ chối Donate!','warning'); return; }
-  const id=el?.dataset?.id||'';
-  const entry=getMergedDonateAdminEntries().find(x=>x.id===id);
-  const deviceCode=sanitizeDeviceCode(entry?.deviceCode||el?.dataset?.device||'');
-  const reason=(document.getElementById('rejectDonateReason_'+id)?.value||'').trim().slice(0,160);
-  const now=Date.now();
-  try{
-    if(entry&&!entry._syntheticDeviceOnly){
-      await CVN.db.ref('donate_requests/'+id).update({
-        status:'rejected',
-        reviewedBy:CVN.user.name,
-        reviewedAt:now,
-        rejectReason:reason||'Thông tin chuyển khoản chưa khớp'
-      });
-    }
-    if(deviceCode){
-      const curDev=CVN.donateAdminDevices?.[deviceCode];
-      if(curDev&&curDev.status==='approved'){
-        await CVN.db.ref('donate_devices/'+deviceCode).update({ pendingStatus:null, updatedAt:now });
-      } else {
-        await CVN.db.ref('donate_devices/'+deviceCode).update({
-          deviceCode,
-          status:'rejected',
-          pendingStatus:null,
-          rejectedBy:CVN.user.name,
-          rejectedAt:now,
-          rejectReason:reason||'Thông tin chuyển khoản chưa khớp',
-          updatedAt:now
-        });
-      }
-    }
-    await logAdminAction('donate_rejected',deviceCode||id,reason||'Từ chối xác nhận');
-    Utils.toast('Đã từ chối yêu cầu Donate','info',3000);
-  }catch(err){
-    Utils.toast('Lỗi từ chối: '+err.message,'error',5000);
-  }
-};
-Actions['revoke-donate']=async function(el){
-  if(!isDonateEnabled()) return;
-  if(!isSuperUser()){ Utils.toast('Chỉ Superadmin mới có quyền thu hồi!','warning'); return; }
-  const id=el?.dataset?.id||'';
-  const entry=getMergedDonateAdminEntries().find(x=>x.id===id);
-  const deviceCode=sanitizeDeviceCode(entry?.deviceCode||el?.dataset?.device||'');
-  if(!confirm(`Thu hồi trạng thái Đã donate của thiết bị [${deviceCode}]?`)) return;
-  const now=Date.now();
-  try{
-    if(entry&&!entry._syntheticDeviceOnly){
-      await CVN.db.ref('donate_requests/'+id).update({
-        status:'revoked',
-        reviewedBy:CVN.user.name,
-        reviewedAt:now,
-        rejectReason:'Superadmin đã thu hồi xác nhận'
-      });
-    }
-    if(deviceCode){
-      await CVN.db.ref('donate_devices/'+deviceCode).update({
-        deviceCode,
-        status:'revoked',
-        pendingStatus:null,
-        rejectedBy:CVN.user.name,
-        rejectedAt:now,
-        rejectReason:'Superadmin đã thu hồi xác nhận',
-        updatedAt:now
-      });
-    }
-    await logAdminAction('donate_revoked',deviceCode||id,'Thu hồi trạng thái đã donate');
-    Utils.toast(`Đã thu hồi xác nhận cho ${deviceCode}`,'warning',3500);
-  }catch(err){
-    Utils.toast('Lỗi thu hồi: '+err.message,'error',5000);
-  }
-};
-Actions['delete-donate']=async function(el){
-  if(!isDonateEnabled()) return;
-  if(!isSuperUser()){ Utils.toast('Chỉ Superadmin mới có quyền xóa mục Donate!','warning'); return; }
-  const id=el?.dataset?.id||'';
-  const entry=getMergedDonateAdminEntries().find(x=>x.id===id);
-  const deviceCode=sanitizeDeviceCode(entry?.deviceCode||el?.dataset?.device||'');
-  if(!confirm(`Xóa bản ghi Donate (${deviceCode||id}) khỏi Firebase?`)) return;
-  try{
-    if(entry&&!entry._syntheticDeviceOnly){
-      await CVN.db.ref('donate_requests/'+id).remove();
-    }
-    if(deviceCode){
-      const curDev=CVN.donateAdminDevices?.[deviceCode];
-      if(curDev&&(entry?._syntheticDeviceOnly||curDev.requestId===id||curDev.latestRequestId===id)){
-        await CVN.db.ref('donate_devices/'+deviceCode).remove();
-      }
-    }
-    await logAdminAction('donate_deleted',deviceCode||id,'Xóa bản ghi donate');
-    Utils.toast('Đã xóa bản ghi Donate','success',2500);
-  }catch(err){
-    Utils.toast('Lỗi xóa: '+err.message,'error',5000);
-  }
-};
-Actions['quick-approve-donate']=async function(){
-  if(!isDonateEnabled()) return;
-  if(!isSuperUser()){ Utils.toast('Chỉ Superadmin mới có quyền xác nhận trực tiếp!','warning'); return; }
-  const codeInp=document.getElementById('adminQuickDeviceCode');
-  const nameInp=document.getElementById('adminQuickDonorName');
-  const amtInp=document.getElementById('adminQuickAmount');
-  const deviceCode=sanitizeDeviceCode(codeInp?.value||'');
-  const donorName=(nameInp?.value||'').trim().slice(0,60)||'Nhà hảo tâm';
-  const amount=Math.round(Number(amtInp?.value||0));
-  if(!deviceCode){ Utils.toast('Mã thiết bị không hợp lệ (VD: CVN-XXXXXX-XX).','warning'); codeInp?.focus(); return; }
-  if(!Number.isFinite(amount)||amount<0){ Utils.toast('Số tiền không hợp lệ.','warning'); amtInp?.focus(); return; }
-  const now=Date.now();
-  try{
-    const reqRef=CVN.db.ref('donate_requests').push();
-    await reqRef.set({
-      requestType:'donate',
-      deviceCode,
-      donorName,
-      amount,
-      note:'Xác nhận trực tiếp từ Superadmin',
-      accountUsername:CVN.user.name,
-      uid:CVN.user.uid,
-      status:'approved',
-      createdAt:now,
-      reviewedBy:CVN.user.name,
-      reviewedAt:now
-    });
-    const existingQuickDev=CVN.donateAdminDevices?.[deviceCode]||{};
-    await CVN.db.ref('donate_devices/'+deviceCode).set({
-      deviceCode,
-      status:'approved',
-      donorName,
-      amount,
-      note:'Xác nhận trực tiếp từ Superadmin',
-      accountUsername:CVN.user.name,
-      uid:existingQuickDev.uid||'',
-      directApproved:true,
-      requestId:reqRef.key,
-      approvedBy:CVN.user.name,
-      approvedAt:now,
-      updatedAt:now
-    });
-    await logAdminAction('donate_approved',deviceCode,`Duyệt nhanh: ${donorName} · ${formatVndAmount(amount)}`);
-    if(codeInp) codeInp.value='';
-    if(nameInp) nameInp.value='';
-    if(amtInp) amtInp.value='';
-    Utils.toast(`Đã kích hoạt Donate cho mã thiết bị ${deviceCode}`,'success',4000);
-  }catch(err){
-    Utils.toast('Lỗi xác nhận nhanh: '+err.message,'error',5000);
-  }
-};
-Actions['export-donate-csv']=function(){
-  if(!isDonateEnabled()) return;
-  if(!isSuperUser()){ Utils.toast('Chỉ Superadmin mới có quyền xuất dữ liệu Donate!','warning'); return; }
-  const entries=getMergedDonateAdminEntries();
-  if(!entries.length){ Utils.toast('Danh sách Donate đang trống','warning'); return; }
-  const q=v=>Utils.csvCell(v);
-  const lines=['Loại,Trạng thái,Mã thiết bị,Mã thiết bị cũ,Tên người gửi,Số tiền,Tài khoản,Ghi chú,Thời gian gửi,Người duyệt,Thời gian duyệt'];
-  entries.forEach(e=>{
-    const tSend=e.createdAt?new Date(e.createdAt).toLocaleString('vi-VN',{ timeZone:'Asia/Ho_Chi_Minh' }):'';
-    const tRev=e.reviewedAt?new Date(e.reviewedAt).toLocaleString('vi-VN',{ timeZone:'Asia/Ho_Chi_Minh' }):'';
-    lines.push([
-      e.requestType==='support_transfer'?'Hỗ trợ đổi máy':'Donate',
-      e.status||'',
-      e.deviceCode||'',
-      e.oldDeviceCode||'',
-      e.donorName||'',
-      e.amount||0,
-      e.accountUsername||'',
-      e.note||'',
-      tSend,
-      e.reviewedBy||'',
-      tRev
-    ].map(q).join(','));
-  });
-  Utils.downloadTextFile(`Danh_Sach_Donate_${new Date().toISOString().slice(0,10)}.csv`,'\uFEFF'+lines.join('\n'));
-  Utils.toast('Đã xuất danh sách Donate CSV','success');
-};
-
-
-/* ═══ 5.6 — EXPORT CODE (MODULAR HTML + CONFIG.JS INJECTION) ═══ */
 function reconstructCleanHTML(){
   const clone=document.documentElement.cloneNode(true);
-  clone.classList.remove('perf');
-  clone.removeAttribute('data-theme');
-  const metaTheme=clone.querySelector('meta[name="theme-color"]'); if(metaTheme) metaTheme.setAttribute('content','#07070a');
-  ['--custom-main','--custom-spec','--custom-text','--custom-bg-matrix','--custom-hover'].forEach(k=>clone.style.removeProperty(k));
-  const defaultColors={ pickerMatrixBg:'#07070a', pickerMainColor:'#005229', pickerSpecColor:'#cc5c00', pickerTextColor:'#ffffff', pickerHoverColor:'#00f2fe' };
-  Object.entries(defaultColors).forEach(([id,val])=>{ const el=clone.querySelector('#'+id); if(el) el.setAttribute('value',val); });
-  const clearInner=id=>{ const el=clone.querySelector('#'+id); if(el) el.innerHTML=''; };
-  const setHidden=(id,hidden)=>{ const el=clone.querySelector('#'+id); if(el) el.classList.toggle('hidden',hidden); };
+  clone.removeAttribute('data-perf-bound');
   const setDisplay=(id,val)=>{ const el=clone.querySelector('#'+id); if(el) el.style.display=val; };
+  const setHidden=(id,hide)=>{ const el=clone.querySelector('#'+id); if(el) el.classList.toggle('hidden',!!hide); };
+  const clearInner=(id)=>{ const el=clone.querySelector('#'+id); if(el) el.innerHTML=''; };
   setDisplay('loginOverlay','flex'); setDisplay('lockOverlay','none'); setDisplay('headerButtonsGroup','none');
-  setHidden('btnExportCode',true); setHidden('pwaInstallBtn',true); setHidden('adminDeleteBtn',true); setHidden('adminUpdateBoard',true); setHidden('viewAdminBtn',true); setHidden('sharedPwdBoxWrapper',true); setHidden('memberChangeRequestsBox',true); setHidden('memberLayoutWrapper',true); setHidden('adminLayoutWrapper',false); setHidden('btnClearAllLogs',true); setHidden('loginUpdateBanner',true); setHidden('adminDonateBox',true);
+  setHidden('btnExportCode',true); setHidden('pwaInstallBtn',true); setHidden('adminDeleteBtn',true); setHidden('adminUpdateBoard',true); setHidden('viewAdminBtn',true); setHidden('sharedPwdBoxWrapper',true); setHidden('memberChangeRequestsBox',true); setHidden('memberLayoutWrapper',true); setHidden('adminLayoutWrapper',false); setHidden('btnClearAllLogs',true);
   setHidden('drawLamp',true); setHidden('drawLampBadge',true); setHidden('notificationList',true);
   setHidden('matrixView',false); setHidden('iframeView',true); setHidden('adminView',true);
-  ['extractorModalOverlay','composeModal','boundPickerModal','toolsModalOverlay','donateModalOverlay','changelogModalOverlay','pwaIosModal','offlineBanner'].forEach(id=>setDisplay(id,'none'));
-  const dOv=clone.querySelector('#donateModalOverlay'); if(dOv) dOv.classList.remove('is-open');
-  const dTy=clone.querySelector('#donateThankYouCard'); if(dTy) dTy.classList.remove('is-visible');
-  const donateOn=typeof isDonateEnabled==='function'?isDonateEnabled():true;
-  const verOn=typeof isVersionCheckEnabled==='function'?isVersionCheckEnabled():true;
-  clone.setAttribute('data-donate',donateOn?'on':'off');
-  clone.setAttribute('data-version',verOn?'on':'off');
-  const dQuickBar=clone.querySelector('#adminDonateQuickBar'); if(dQuickBar) dQuickBar.classList.add('hidden');
+  ['extractorModalOverlay','composeModal','boundPickerModal','toolsModalOverlay','pwaIosModal','offlineBanner'].forEach(id=>setDisplay(id,'none'));
   ['loginError','lockError'].forEach(id=>setDisplay(id,'none'));
-  ['matrixTable','toastContainer','cvn-tooltip-portal','predictContainer','accountsListArea','logsListArea','adminAuditListArea','memberSelfLogsArea','memberChangeRequestsArea','changeRequestsArea','adminDonateArea','adminDonateSummary','modalTextContent','modalPaginationContainer','extractorOutputResult','toolsModalBody','changelogModalBody','mainLockGroup','specLockGroup','rangeLockGroup','boundLockGroup','notificationList'].forEach(clearInner);
+  ['matrixTable','toastContainer','cvn-tooltip-portal','predictContainer','accountsListArea','logsListArea','adminAuditListArea','memberSelfLogsArea','memberChangeRequestsArea','changeRequestsArea','modalTextContent','modalPaginationContainer','extractorOutputResult','toolsModalBody','mainLockGroup','specLockGroup','rangeLockGroup','boundLockGroup','notificationList','loginMascotSlot','lockMascotSlot'].forEach(clearInner);
+  clone.querySelector('#cvnFloatingMascot')?.remove(); clone.querySelector('#cvnFireworksCanvas')?.remove();
   const lt=clone.querySelector('#lockTitleText'); if(lt) lt.textContent='Phiên làm việc đang khóa';
   const mt=clone.querySelector('#matrixTable'); if(mt){ mt.classList.remove('matrix-zoom-sm','matrix-zoom-lg'); mt.style.minWidth=''; }
   const zbtn=clone.querySelector('#btnMatrixZoom'); if(zbtn){ zbtn.textContent='📐 Ô: Vừa'; zbtn.classList.remove('active'); }
-  ['loginUser','loginPass','lockPassInput','boardRawInput','extractorRawInput','newAccUser','newAccPass','reqOldUser','reqOldPass','reqNewUser','reqNewPass','searchAccInput','convFreq30LockInput','sumBound5KLockInput','donateDonorName','donateAmountInput','donateNoteInput','donateNewDeviceReadonly','donateOldDeviceInput','donateSupportNameInput','donateSupportNoteInput','adminDonateSearchInput','adminQuickDeviceCode','adminQuickDonorName','adminQuickAmount'].forEach(id=>{ const el=clone.querySelector('#'+id); if(el) el.value=''; });
+  ['loginUser','loginPass','lockPassInput','boardRawInput','extractorRawInput','newAccUser','newAccPass','reqOldUser','reqOldPass','reqNewUser','reqNewPass','searchAccInput','convFreq30LockInput','sumBound5KLockInput'].forEach(id=>{ const el=clone.querySelector('#'+id); if(el) el.value=''; });
   const bt=clone.querySelector('#boundTopInput'); if(bt) bt.setAttribute('value','01');
   const bb=clone.querySelector('#boundBottomInput'); if(bb) bb.setAttribute('value','05');
   const lb=clone.querySelector('#loginBtn'); if(lb){ lb.disabled=false; lb.textContent='ĐĂNG NHẬP'; }
@@ -1898,28 +1416,18 @@ function injectWeightsIntoSource(htmlSource){
 }
 Actions['export-code']=async function(){
   if(!isSuperUser()){ Utils.toast('Chỉ Superadmin mới có quyền xuất mã nguồn!','warning'); return; }
-  Utils.toast('Đang xuất index.html và 3 file cấu hình trong js/...','info',2500); forceLocalStorageSync();
-  let htmlSource=null, cfgSource=null, donateSource=null, versionSource=null;
+  Utils.toast('Đang xuất index.html và js/config.js...','info',2500); forceLocalStorageSync();
+  let htmlSource=null, cfgSource=null;
   if(location.protocol!=='file:'){
     try{
-      const [hResp,cResp,dResp,vResp]=await Promise.all([
+      const [hResp,cResp]=await Promise.all([
         fetch(location.href,{cache:'no-store'}),
-        fetch('./js/config.js',{cache:'no-store'}),
-        fetch('./js/donate.js',{cache:'no-store'}),
-        fetch('./js/version.js',{cache:'no-store'})
+        fetch('./js/config.js',{cache:'no-store'})
       ]);
       if(hResp.ok) htmlSource=await hResp.text();
       if(cResp.ok){
         const txt=await cResp.text();
         if(txt.includes('const DEFAULT_WEIGHTS')) cfgSource=injectConfigIntoSource(txt);
-      }
-      if(dResp.ok){
-        const txt=await dResp.text();
-        if(txt.includes('CVN_DONATE_CONFIG')) donateSource=txt;
-      }
-      if(vResp.ok){
-        const txt=await vResp.text();
-        if(txt.includes('CVN_VERSION_CONFIG')) versionSource=txt;
       }
     }catch(err){}
   }
@@ -1927,52 +1435,13 @@ Actions['export-code']=async function(){
   const finalHTML=injectWeightsIntoSource(htmlSource); if(!finalHTML){ Utils.toast('Không tạo được HTML cuối cùng','error',6000); return; }
   const exported=[['index.html',finalHTML,'text/html;charset=utf-8']];
   if(cfgSource) exported.push(['config.js',cfgSource,'application/javascript;charset=utf-8']);
-  if(donateSource) exported.push(['donate.js',donateSource,'application/javascript;charset=utf-8']);
-  if(versionSource) exported.push(['version.js',versionSource,'application/javascript;charset=utf-8']);
   await logAdminAction('code_exported','index.html',`files=${exported.length}; size=${finalHTML.length} bytes${cfgSource?'; config.js='+cfgSource.length:''}`);
   exported.forEach(([name,content,type])=>Utils.downloadTextFile(name,content,type));
-  const complete=exported.length===4;
-  const missing=['config.js','donate.js','version.js'].filter(name=>!exported.some(([n])=>n===name));
+  const complete=exported.length===2;
   Utils.toast(complete
-    ?'Đã xuất 4 file: index.html + config.js + donate.js + version.js. Giữ đúng thư mục js/; nếu trình duyệt chặn tải nhiều file, hãy cho phép rồi xuất lại.'
-    :`Đã xuất ${exported.length}/4 file. Thiếu: ${missing.join(', ')} — hãy xuất lại khi mạng ổn định.`,complete?'success':'warning',7500);
+    ?'Đã xuất 2 file: index.html + config.js. Giữ config.js trong thư mục js/!'
+    :'Đã xuất index.html (không đọc được js/config.js từ máy chủ, hãy thử xuất lại khi kết nối ổn định).',complete?'success':'warning',6500);
 };
-
-
-/* ═══ 5.6B — HUB CÔNG CỤ (KIỂM CHỨNG · THỐNG KÊ · TỐI ƯU TỔ HỢP · SỔ LƯU · TRANG NHÚNG) ═══ */
-const Odds = {
-  comb(n,k){ if(k<0||k>n) return 0; let r=1; for(let i=1;i<=k;i++) r=r*(n-k+i)/i; return Math.round(r); },
-  fmt(n){ return Number(n).toLocaleString('vi-VN'); },
-  info(type){
-    const c=CVN.GAMES[type], main=this.comb(c.max,c.size), lines=[];
-    if(type==='lotto'){ lines.push(['Đủ 5 số chính',main]); lines.push(['Đủ 5 số chính + số ĐB (Jackpot)',main*c.specMax]); }
-    else lines.push([`Đủ ${c.size} số (Jackpot)`,main]);
-    return { main, lines };
-  },
-  jackpotOdds(type){ const o=this.info(type); return this.fmt(o.lines[o.lines.length-1][1]); },
-  hitsExpected(type){ const c=CVN.GAMES[type]; return c.size*c.size/c.max; },
-  hitsVariance(type){ const c=CVN.GAMES[type], n=c.size, K=c.size, N=c.max; return n*(K/N)*(1-K/N)*(N-n)/(N-1); },
-  probAtLeast(type,k){
-    const c=CVN.GAMES[type]; let p=0;
-    for(let x=k;x<=c.size;x++) p+=this.comb(c.size,x)*this.comb(c.max-c.size,c.size-x)/this.comb(c.max,c.size);
-    return p;
-  }
-};
-function normCdf(z){
-  const t=1/(1+0.2316419*Math.abs(z)), d=0.3989423*Math.exp(-z*z/2);
-  const p=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));
-  return z>0?1-p:p;
-}
-function chiSquareUniformity(rows,cfg){
-  const cnt=Array(cfg.max+1).fill(0); let total=0;
-  rows.forEach(r=>(r.main||[]).forEach(n=>{ const v=parseInt(n,10); if(v>=1&&v<=cfg.max){ cnt[v]++; total++; } }));
-  if(total===0) return null;
-  const E=total/cfg.max; let chi=0;
-  for(let i=1;i<=cfg.max;i++) chi+=Math.pow(cnt[i]-E,2)/E;
-  const df=cfg.max-1;
-  const z=(Math.pow(chi/df,1/3)-(1-2/(9*df)))/Math.sqrt(2/(9*df));
-  return { chi, df, p:1-normCdf(z), total, draws:rows.length };
-}
 /* Ngẫu nhiên mật mã, không thiên lệch (rejection sampling + buffer pool hiệu năng cao) */
 const _rngBuf=new Uint32Array(1024); let _rngPos=1024;
 function secureRandInt(n){
@@ -1985,112 +1454,6 @@ function secureRandInt(n){
   return x%n;
 }
 function randomSet(N,K){ const s=new Set(); while(s.size<K) s.add(1+secureRandInt(N)); return [...s].sort((a,b)=>a-b); }
-
-/* ─── THỐNG KÊ DỮ LIỆU CHI TIẾT & QUY ĐỔI HÀNG CHỤC ─── */
-function computeStats(type,winLimit='all'){
-  const cfg=CVN.GAMES[type],view=buildDescriptiveView(CVN.online[type]||[],type,winLimit),rows=view.rows,T=view.win,N=cfg.max,K=cfg.size;
-  const draws=rows.map(row=>getRowMeta(row).mainInts.slice(0,K)),poolDraws=rows.map(row=>{
-    const meta=getRowMeta(row),nums=[...meta.mainInts.slice(0,K)];
-    if(type==='power'&&Number.isFinite(meta.specInt)) nums.push(meta.specInt);
-    return Array.from(new Set(nums.filter(n=>n>=1&&n<=N)));
-  });
-  const freq=Array.from(view.main.counts),freq30=Array.from(view.main.recent),freq5=new Int32Array(N+1);
-  for(let r=0;r<Math.min(5,T);r++) for(const n of poolDraws[r]) freq5[n]++;
-  const gaps=view.main.items.map(x=>({n:x.n,num:x.num,gap:x.gap,avgGap:x.avgGap,maxGap:x.maxGap,freq:x.count,freq5:freq5[x.n],freq30:freq30[x.n],
-    recentCount:x.recentCount,recentRate:x.recentRate,rate:x.rate,consec:x.consec,maxConsec:x.maxConsec,inLastDraw:x.inLastDraw}));
-  const sums=draws.map(d=>d.reduce((a,b)=>a+b,0)),sorted=[...sums].sort((a,b)=>a-b);
-  const pct=q=>sorted.length?sorted[Math.min(sorted.length-1,Math.floor(q*sorted.length))]:0;
-  const spans=draws.map(d=>d.length?(Math.max(...d)-Math.min(...d)):0),sortedSpans=[...spans].sort((a,b)=>a-b);
-  const spanPct=q=>sortedSpans.length?sortedSpans[Math.min(sortedSpans.length-1,Math.floor(q*sortedSpans.length))]:0;
-  const spanMean=spans.length?spans.reduce((a,b)=>a+b,0)/spans.length:0;
-  const minSpan=sortedSpans[0]||0,maxSpan=sortedSpans[sortedSpans.length-1]||0;
-  const dist=fn=>{const o={};for(const d of draws){const k=fn(d);o[k]=(o[k]||0)+1;}return o;};
-  const consecFn=d=>{let c=0;for(let i=1;i<d.length;i++)if(d[i]-d[i-1]===1)c++;return c;};
-  const decCount=cfg.decades||Math.ceil((N+1)/10),decFreqAll=new Array(decCount).fill(0),decFreq30=new Array(decCount).fill(0),decZeroDraw=new Array(decCount).fill(0);
-  const convAllMap={},conv30Map={},convLastSeen={};
-  for(let i=0;i<T;i++){
-    const d=draws[i],decHit=new Int32Array(decCount);
-    for(const n of d){const g=getDecade(n,N);decFreqAll[g]++;if(i<30)decFreq30[g]++;decHit[g]++;}
-    for(let g=0;g<decCount;g++)if(decHit[g]===0)decZeroDraw[g]++;
-    const pat=getRowMeta(rows[i]).convPat;convAllMap[pat]=(convAllMap[pat]||0)+1;if(i<30)conv30Map[pat]=(conv30Map[pat]||0)+1;
-    if(convLastSeen[pat]===undefined)convLastSeen[pat]=i;
-  }
-  const topConvPatterns=Object.keys(convAllMap).map(pat=>({pat,countAll:convAllMap[pat],count30:conv30Map[pat]||0,gap:convLastSeen[pat]??T})).sort((a,b)=>(b.count30-a.count30)||(b.countAll-a.countAll)||a.gap-b.gap);
-  const zeroConv30Patterns=topConvPatterns.filter(x=>x.count30===0).slice(0,18);
-  const sum5kHistVals=[];
-  if(T>5){
-    const win5=new Int32Array(N+1);
-    for(let k=1;k<=5;k++){ const pd=poolDraws[k]; for(let j=0;j<pd.length;j++) win5[pd[j]]++; }
-    for(let i=0;i+5<T;i++){
-      const di=draws[i]; let s5=0;
-      for(let j=0;j<di.length;j++) s5+=win5[di[j]];
-      sum5kHistVals.push(s5);
-      if(i+6<T){
-        const outD=poolDraws[i+1], inD=poolDraws[i+6];
-        for(let j=0;j<outD.length;j++) win5[outD[j]]--;
-        for(let j=0;j<inD.length;j++) win5[inD[j]]++;
-      }
-    }
-  }
-  const repeatPrevDist={};
-  const prevStamp=new Uint8Array(N+1);
-  for(let i=0;i+1<T;i++){
-    prevStamp.fill(0);
-    const pDraw=draws[i+1]; for(let j=0;j<pDraw.length;j++) prevStamp[pDraw[j]]=1;
-    let rep=0; const cur=draws[i]; for(let j=0;j<cur.length;j++) if(prevStamp[cur[j]]) rep++;
-    repeatPrevDist[rep]=(repeatPrevDist[rep]||0)+1;
-  }
-  const pairMap={};
-  for(const d of poolDraws){const sPair=[...d].sort((a,b)=>a-b);for(let a=0;a<sPair.length;a++)for(let b=a+1;b<sPair.length;b++){const key=PAD2[sPair[a]]+' - '+PAD2[sPair[b]];pairMap[key]=(pairMap[key]||0)+1;}}
-  const topPairs=Object.entries(pairMap).sort((a,b)=>(b[1]-a[1])||a[0].localeCompare(b[0])).slice(0,20);
-  const topPairsWithLift=topPairs.map(([pair,cnt])=>{
-    const parts=pair.split(' - ');
-    const a=parseInt(parts[0],10),b=parseInt(parts[1],10);
-    const fa=freq[a]||0,fb=freq[b]||0;
-    const lift=(fa>0&&fb>0&&T>0)?((cnt*T)/(fa*fb)):1;
-    return {pair,cnt,ratePct:T?(cnt/T*100):0,lift};
-  });
-  const chi=chiSquareUniformity(rows,cfg);
-  const expCount=T*view.main.expected;
-  const sdCount=Math.sqrt(Math.max(1e-6,T*view.main.expected*(1-view.main.expected)));
-  const zScores=[];
-  for(let n=1;n<=N;n++){
-    const f=freq[n]||0;
-    zScores.push({n,num:PAD2[n],freq:f,exp:expCount,z:(f-expCount)/sdCount});
-  }
-  zScores.sort((a,b)=>Math.abs(b.z)-Math.abs(a.z)||a.n-b.n);
-  const specStats=view.special?{sMax:cfg.specMax,sFreq:Array.from(view.special.counts),sGap:view.special.items.map(x=>x.gap),items:view.special.items}:view.powerPosition?{sMax:N,sFreq:Array.from(view.powerPosition.counts),sGap:view.powerPosition.items.map(x=>x.gap),items:view.powerPosition.items}:null;
-  const mid=Math.floor(N/2);
-  let totalOdd=0,totalLow=0,totalBalls=0;
-  const odd={}, low={}, maxTail={}, maxDec={};
-  const _tc=new Int32Array(10), _dc=new Int32Array(decCount);
-  for(let i=0;i<T;i++){
-    const d=draws[i];
-    _tc.fill(0); _dc.fill(0);
-    let oddI=0, lowI=0, mT=0, mD=0;
-    for(let j=0;j<d.length;j++){
-      const n=d[j];
-      totalBalls++;
-      if(n&1){ totalOdd++; oddI++; }
-      if(n<=mid){ totalLow++; lowI++; }
-      const tl=n%10, dc=getDecade(n,N);
-      const tv=++_tc[tl]; if(tv>mT) mT=tv;
-      const dv=++_dc[dc]; if(dv>mD) mD=dv;
-    }
-    odd[oddI]=(odd[oddI]||0)+1;
-    low[lowI]=(low[lowI]||0)+1;
-    maxTail[mT]=(maxTail[mT]||0)+1;
-    maxDec[mD]=(maxDec[mD]||0)+1;
-  }
-  const tailCounts=new Array(10).fill(0),tail30=new Array(10).fill(0);
-  for(let i=0;i<T;i++)for(const n of poolDraws[i]){tailCounts[n%10]++;if(i<30)tail30[n%10]++;}
-  return {view,cfg,N,K,T,p:view.main.expected,freq,freq5,freq30,gaps,sums,pct,mean:view.structure.avgSum,minSum:sorted[0]||0,maxSum:sorted[sorted.length-1]||0,
-    spans,spanPct,spanMean,minSpan,maxSpan,chi,zScores,topPairsWithLift,
-    odd,low,consec:dist(consecFn),maxTail,maxDec,
-    decCount,decFreqAll,decFreq30,decZeroDraw,convAllMap,conv30Map,topConvPatterns,zeroConv30Patterns,
-    sum5kHistVals,sum5kMean:sum5kHistVals.length?sum5kHistVals.reduce((a,b)=>a+b,0)/sum5kHistVals.length:0,repeatPrevDist,
-    topPairs,specStats,totalOdd,totalLow,totalBalls,recentRows:rows.slice(0,view.recentN),recentSum5k:sum5kHistVals.slice(0,view.recentN),tailCounts,tail30};
-}
 
 /* Hồ sơ cấu trúc "điển hình": giữ các giá trị chiếm ≥4% lịch sử */
 function structureProfile(type){
@@ -2515,15 +1878,12 @@ function buildReportData(winLimit){
     });
   }
   const now=new Date();
-  const verOn=typeof isVersionCheckEnabled==='function'?isVersionCheckEnabled():(typeof APP_VERSION!=='undefined'&&APP_VERSION!=='off');
-  const ver=(verOn&&typeof APP_VERSION!=='undefined'&&APP_VERSION&&APP_VERSION!=='off')?APP_VERSION:'';
-  return {genAt:now,genText:now.toLocaleString('vi-VN'),version:ver,user:CVN.user?.name||'khách',winLabel:winLimit==='all'?'toàn bộ':winLimit+' kỳ',games};
+  return {genAt:now,genText:now.toLocaleString('vi-VN'),user:CVN.user?.name||'khách',winLabel:winLimit==='all'?'toàn bộ':winLimit+' kỳ',games};
 }
 function reportToText(d){
   const L=[];
   L.push('CVN SYSTEM — BÁO CÁO PHÂN TÍCH TỔNG HỢP');
-  const verSeg=d.version?` · Phiên bản: V${d.version}`:'';
-  L.push(`Tạo lúc: ${d.genText} · Tài khoản: ${d.user}${verSeg} · Dữ liệu: ${d.winLabel}`);
+  L.push(`Tạo lúc: ${d.genText} · Tài khoản: ${d.user} · Dữ liệu: ${d.winLabel}`);
   L.push('Báo cáo mô tả dữ liệu đã quay, dàn số đã chọn và dãy hiện có, không đảm bảo trúng thưởng. Không dùng cho mục đích trái pháp luật.');
   d.games.forEach(g=>{
     L.push('');L.push('='.repeat(62));L.push(`ĐÀI ${g.cfg.name.toUpperCase()}`);L.push('='.repeat(62));
@@ -2598,10 +1958,10 @@ footer{margin-top:26px;padding-top:8px;border-top:1px solid #e5e7eb;color:#6b728
 @media print{body{margin:0}.rep-game{break-inside:avoid}}
 </style></head><body>
 <h1>CVN SYSTEM — Báo cáo phân tích tổng hợp</h1>
-<div class="meta">Tạo lúc: ${esc(d.genText)} · Tài khoản: ${esc(d.user)}${d.version?` · Phiên bản: V${esc(d.version)}`:''} · Dữ liệu: ${esc(d.winLabel)}</div>
+<div class="meta">Tạo lúc: ${esc(d.genText)} · Tài khoản: ${esc(d.user)} · Dữ liệu: ${esc(d.winLabel)}</div>
 <div class="law">Báo cáo phục vụ phân tích thống kê/xác suất, không đảm bảo trúng thưởng. Không dùng cho mục đích trái pháp luật.</div>
 ${gamesHtml}
-<footer>— Hết báo cáo · CVN System${d.version?` V${esc(d.version)}`:''} —</footer>
+<footer>— Hết báo cáo · CVN System —</footer>
 </body></html>`;
 }
 function renderReportTab(){
@@ -3174,279 +2534,6 @@ Actions['run-backtest-all']=async function(){
   }
 };
 
-/* ── TAB 2: THỐNG KÊ MÔ TẢ ── */
-function svgFreq(st){
-  /* Thẻ Thống kê ở chế độ Hòa trộn có nền sáng, nên biểu đồ cũng phải nền sáng
-     (trước đây dùng isAnalyticsDarkSurface → khối đen giữa thẻ trắng). */
-  const darkSvg=(typeof getThemeMode==='function'?getThemeMode():'dark')==='dark';
-  const bgSvg=darkSvg?'#0e0e16':'#f8fafc', bandCol=darkSvg?'rgba(0,242,254,.08)':'rgba(2,132,199,.10)', hotCol=darkSvg?'#ff7300':'#ea580c', coldCol=darkSvg?'#ff007f':'#db2777', baseCol=darkSvg?'#00b8c4':'#0284c7', lblCol=darkSvg?'#8a8a9e':'#475569', meanCol=darkSvg?'#ffab00':'#b45309';
-  const W=640,H=150,padL=26,padB=16,padT=8,n=st.N, bw=(W-padL-4)/n, exp=st.T*st.p, sd=Math.sqrt(Math.max(1e-6,st.T*st.p*(1-st.p)));
-  const maxV=Math.max(exp+3.2*sd,...st.freq.slice(1)), y=v=>padT+(H-padT-padB)*(1-v/maxV);
-  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Tần suất xuất hiện từng số" style="display:block;background:${bgSvg};border:1px solid var(--border);border-radius:4px">`;
-  s+=`<rect x="${padL}" y="${y(exp+2*sd)}" width="${W-padL-4}" height="${Math.max(1,y(exp-2*sd)-y(exp+2*sd))}" fill="${bandCol}"/>`;
-  for(let i=1;i<=n;i++){
-    const v=st.freq[i], z=(v-exp)/sd, x=padL+(i-1)*bw, col=z>2?hotCol:(z<-2?coldCol:baseCol);
-    s+=`<rect x="${x+0.5}" y="${y(v)}" width="${Math.max(1,bw-1)}" height="${H-padB-y(v)}" fill="${col}"><title>Số ${padZero(i)}: ${v} lần (kỳ vọng ${exp.toFixed(1)}, z=${z>=0?'+':''}${z.toFixed(1)})</title></rect>`;
-    if(n<=45||i%5===0||i===1) s+=`<text x="${x+bw/2}" y="${H-4}" font-size="${n<=35?9:8}" fill="${lblCol}" text-anchor="middle">${i}</text>`;
-  }
-  s+=`<line x1="${padL}" x2="${W-4}" y1="${y(exp)}" y2="${y(exp)}" stroke="${meanCol}" stroke-dasharray="4 3" stroke-width="1"/><text x="2" y="${y(exp)+3}" font-size="9" fill="${meanCol}">${exp.toFixed(0)}</text></svg>`;
-  return s;
-}
-function svgHist(values,lo,hi){
-  const darkSvg=(typeof getThemeMode==='function'?getThemeMode():'dark')==='dark';
-  const bgSvg=darkSvg?'#0e0e16':'#f8fafc', inCol=darkSvg?'#00b8c4':'#0284c7', outCol=darkSvg?'#3a3a52':'#cbd5e1', lblCol=darkSvg?'#8a8a9e':'#475569';
-  const W=640,H=120,padB=16,bins=24,mn=Math.min(...values),mx=Math.max(...values),bw=(mx-mn+1)/bins, cnt=Array(bins).fill(0);
-  values.forEach(v=>{ cnt[Math.min(bins-1,Math.floor((v-mn)/bw))]++; });
-  const m=Math.max(...cnt), bx=(W-8)/bins; let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Phân bố tổng dãy" style="display:block;background:${bgSvg};border:1px solid var(--border);border-radius:4px">`;
-  cnt.forEach((c,i)=>{ const a=mn+i*bw, b=a+bw, inside=b>=lo&&a<=hi, h=(H-padB-6)*c/m; s+=`<rect x="${4+i*bx+0.5}" y="${H-padB-h}" width="${bx-1}" height="${h}" fill="${inside?inCol:outCol}"><title>Tổng ${Math.round(a)}–${Math.round(b)}: ${c} kỳ</title></rect>`; if(i%3===0) s+=`<text x="${4+i*bx}" y="${H-4}" font-size="9" fill="${lblCol}">${Math.round(a)}</text>`; });
-  return s+'</svg>';
-}
-const STAT_DIST_COLORS=['#00f2fe','#00ff66','#ffab00','#ff007f','#b366ff','#38bdf8','#f43f5e','#a3e635','#fb923c','#94a3b8'];
-function distVisualRow(label,o,hint){
-  const keys=Object.keys(o||{}).map(Number).sort((a,b)=>a-b);
-  if(!keys.length) return '';
-  const total=keys.reduce((s,k)=>s+(o[k]||0),0)||1;
-  const modeK=keys.reduce((a,b)=>((o[b]||0)>(o[a]||0)?b:a),keys[0]);
-  const segs=keys.map((k,i)=>{ const pct=100*(o[k]||0)/total; return `<span class="stat-dist-seg" style="width:${pct.toFixed(2)}%;background:${STAT_DIST_COLORS[i%STAT_DIST_COLORS.length]}" title="${k}: ${o[k]} kỳ (${pct.toFixed(1)}%)"></span>`; }).join('');
-  const leg=keys.map((k,i)=>`<span class="stat-dist-leg"><i style="background:${STAT_DIST_COLORS[i%STAT_DIST_COLORS.length]}"></i>${k}: <b>${(100*(o[k]||0)/total).toFixed(1)}%</b></span>`).join('');
-  return `<tr><td class="sd-label">${label}${hint?`<small>${hint}</small>`:''}</td><td><div class="stat-dist-bar">${segs}</div><div class="stat-dist-legend">${leg}</div></td><td class="sd-mode"><b>${modeK}</b><small>${(100*(o[modeK]||0)/total).toFixed(0)}%</small></td></tr>`;
-}
-const STAT_CHART_COLORS=['#00b8c4','#22c55e','#f59e0b','#ec4899','#8b5cf6','#f97316','#38bdf8','#ef4444','#84cc16','#14b8a6','#a855f7','#fb7185'];
-function buildRolling30Series(rawRows,type,pool='main'){
-  const cfg=CVN.GAMES[type], max=pool==='spec'?cfg.specMax:cfg.max, win=Math.min(30,rawRows.length);
-  const count=Math.max(0,rawRows.length-win+1);
-  const series=Array.from({length:max},(_,i)=>({num:pad2(i+1),n:i+1,values:new Array(count)}));
-  const labels=new Array(count);
-  if(!count) return {labels,items:series,win,baseProb:0,pool};
-  const counts=new Int32Array(max+1);
-  const seen=new Uint8Array(max+1);
-  const applyRow=(row,delta)=>{
-    if(!row) return;
-    const meta=getRowMeta(row);
-    if(pool==='spec'){
-      const n=meta.specInt;
-      if(Number.isFinite(n)&&n>=1&&n<=max) counts[n]+=delta;
-      return;
-    }
-    seen.fill(0);
-    const mi=meta.mainInts;
-    for(let j=0;j<mi.length;j++){
-      const n=mi[j];
-      if(n>=1&&n<=max&&!seen[n]){ seen[n]=1; counts[n]+=delta; }
-    }
-    if(type==='power'&&Number.isFinite(meta.specInt)&&meta.specInt>=1&&meta.specInt<=max&&!seen[meta.specInt]){
-      seen[meta.specInt]=1;
-      counts[meta.specInt]+=delta;
-    }
-  };
-  let start=rawRows.length-win, end=rawRows.length-1;
-  for(let r=start;r<=end;r++) applyRow(rawRows[r],1);
-  for(let point=0;point<count;point++){
-    for(let n=1;n<=max;n++) series[n-1].values[point]=counts[n]/win*100;
-    labels[point]=normalizeDrawDateStr(rawRows[start]?.date||'').bareDate||`Kỳ ${start+1}`;
-    if(point+1<count){
-      applyRow(rawRows[end],-1);
-      end--;
-      start--;
-      applyRow(rawRows[start],1);
-    }
-  }
-  const baseProb=(pool==='spec'?1:(cfg.size+(type==='power'?1:0)))/max*100;
-  return {labels,items:series,win,baseProb,pool};
-}
-function svgRollingSeries(series,selectedNums,focusNum=null){
-  if(!series.labels.length) return '<div class="tl-note">Chưa đủ dữ liệu để vẽ tần suất trượt.</div>';
-  const active=series.items.filter(it=>selectedNums.includes(it.num));
-  if(!active.length) return '<div class="tl-note">Chọn ít nhất 1 số để hiển thị biểu đồ.</div>';
-  const dark=(typeof getThemeMode==='function'?getThemeMode():'dark')==='dark';
-  const bg=dark?'#0e0e16':'#f8fafc', grid=dark?'#242438':'#e2e8f0', text=dark?'#94a3b8':'#475569', mean=dark?'#ffab00':'#b45309';
-  const W=760,H=250,L=42,R=54,T=16,B=34,iw=W-L-R,ih=H-T-B,M=series.labels.length;
-  const maxV=Math.max(series.baseProb+5,...active.flatMap(it=>it.values));
-  const yMax=Math.max(10,Math.ceil((maxV+1)/5)*5);
-  const xAt=i=>L+(M>1?i/(M-1)*iw:iw/2), yAt=v=>T+ih-v/yMax*ih;
-  let svg=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Biểu đồ tần suất trượt ${series.win} kỳ" style="display:block;background:${bg};border:1px solid var(--border);border-radius:5px">`;
-  for(let g=0;g<=4;g++){
-    const v=yMax*g/4,y=yAt(v);
-    svg+=`<line x1="${L}" y1="${y.toFixed(1)}" x2="${W-R}" y2="${y.toFixed(1)}" stroke="${grid}"/><text x="${L-5}" y="${(y+3).toFixed(1)}" text-anchor="end" font-size="9" fill="${text}">${v.toFixed(1)}%</text>`;
-  }
-  const baseY=yAt(series.baseProb);
-  svg+=`<line x1="${L}" y1="${baseY.toFixed(1)}" x2="${W-R}" y2="${baseY.toFixed(1)}" stroke="${mean}" stroke-dasharray="4 3"/><text x="${W-R-2}" y="${(baseY-3).toFixed(1)}" text-anchor="end" font-size="8.5" fill="${mean}">Nền ${series.baseProb.toFixed(2)}%</text>`;
-  const labelStep=Math.max(1,Math.ceil(M/7));
-  series.labels.forEach((lb,i)=>{ if(i%labelStep===0||i===M-1) svg+=`<text x="${xAt(i).toFixed(1)}" y="${H-12}" text-anchor="middle" font-size="8.5" fill="${text}">${escapeHtml(lb)}</text>`; });
-  active.forEach((it,idx)=>{
-    const col=STAT_CHART_COLORS[idx%STAT_CHART_COLORS.length], opacity=focusNum&&focusNum!==it.num?0.2:1;
-    const pts=it.values.map((v,i)=>`${xAt(i).toFixed(1)},${yAt(v).toFixed(1)}`).join(' ');
-    svg+=`<polyline fill="none" stroke="${col}" stroke-width="${focusNum===it.num?2.8:1.8}" opacity="${opacity}" points="${pts}"/>`;
-    it.values.forEach((v,i)=>{
-      if(i%Math.max(1,Math.ceil(M/45))!==0&&i!==M-1) return;
-      svg+=`<circle cx="${xAt(i).toFixed(1)}" cy="${yAt(v).toFixed(1)}" r="${focusNum===it.num?3.6:2.4}" fill="${col}" opacity="${opacity}" data-action="stats-focus-num" data-pool="${series.pool||'main'}" data-num="${it.num}" style="cursor:pointer"><title>Số ${it.num} · ${escapeHtml(series.labels[i])}: ${(v*series.win/100).toFixed(0)}/${series.win} kỳ (${v.toFixed(2)}%)</title></circle>`;
-    });
-    const last=it.values[M-1];
-    svg+=`<text x="${W-R+5}" y="${(yAt(last)+3).toFixed(1)}" font-size="9" font-weight="800" fill="${col}" opacity="${opacity}">${it.num}</text>`;
-  });
-  return svg+'</svg>';
-}
-function statsChartControls(series,type,pool,selected,focus){
-  const maxSelect=pool==='spec'?12:8;
-  const chips=series.items.map(it=>{
-    const on=selected.includes(it.num), idx=selected.indexOf(it.num), col=on?STAT_CHART_COLORS[idx%STAT_CHART_COLORS.length]:'';
-    return `<button type="button" class="stats-chart-num-chip${on?' on':''}" data-action="stats-toggle-num" data-pool="${pool}" data-num="${it.num}" style="${on?`background:${col}`:''}" title="Bật/tắt số ${it.num} trên biểu đồ">${it.num}</button>`;
-  }).join('');
-  const legend=selected.map((num,i)=>`<button type="button" class="stats-chart-leg-pill" data-action="stats-focus-num" data-pool="${pool}" data-num="${num}" style="${focus===num?'border-color:'+STAT_CHART_COLORS[i%STAT_CHART_COLORS.length]:''}"><span class="stats-chart-leg-dot" style="background:${STAT_CHART_COLORS[i%STAT_CHART_COLORS.length]}"></span><b>${num}</b></button>`).join('');
-  const current=series.items.find(it=>it.num===focus)||series.items.find(it=>it.num===selected[0]);
-  const callout=current?`<div class="stats-chart-callout"><span>Số <b>${current.num}</b>: ${series.win}K gần nhất <b>${(current.values.at(-1)*series.win/100).toFixed(0)}/${series.win}</b> (${current.values.at(-1).toFixed(2)}%)</span><span>Nền lý thuyết ${series.baseProb.toFixed(2)}% · tối đa ${maxSelect} số</span></div>`:'';
-  return `${svgRollingSeries(series,selected,focus)}<div class="tl-note" style="margin:3px 0">Trục ngang: <b>quá khứ bên trái → hiện tại bên phải</b>.</div><div class="stats-chart-legend">${legend}</div>${callout}<div class="tl-sec" style="margin-top:4px">Chọn số hiển thị (tối đa ${maxSelect})</div><div class="stats-chart-num-grid">${chips}</div>`;
-}
-Actions['stats-toggle-num']=el=>{
-  const type=Hub.game,pool=el.dataset.pool==='spec'?'spec':'main',num=el.dataset.num,key='statsChart_'+type+'_'+pool;
-  const max=pool==='spec'?12:8, list=[...(Hub[key]||[])];
-  const idx=list.indexOf(num);
-  if(idx>=0){ if(list.length<=1){ Utils.toast('Cần giữ ít nhất 1 số trên biểu đồ','warning'); return; } list.splice(idx,1); }
-  else { if(list.length>=max) list.shift(); list.push(num); }
-  Hub[key]=list; renderStats();
-};
-Actions['stats-focus-num']=el=>{
-  const n=el.dataset.num; if(!n) return;
-  const pool=el.dataset.pool==='spec'?'spec':'main';
-  const key='statsFocus_'+Hub.game+(pool==='spec'?'_spec':'');
-  Hub[key]=Hub[key]===n?null:n; renderStats();
-};
-function buildBallRelationTables(statsRows,type,pool='main'){
-  const cfg=CVN.GAMES[type],sourceMax=pool==='spec'?cfg.specMax:cfg.max;
-  const mainPool=row=>{
-    const meta=getRowMeta(row),nums=[...meta.mainInts];
-    if(type==='power'&&Number.isFinite(meta.specInt)) nums.push(meta.specInt);
-    return [...new Set(nums.filter(n=>n>=1&&n<=cfg.max))];
-  };
-  const specPool=row=>{
-    const n=getRowMeta(row).specInt;
-    return Number.isFinite(n)&&n>=1&&n<=sourceMax?[n]:[];
-  };
-  const sourcePool=pool==='spec'?specPool:mainPool;
-  const after=Array.from({length:sourceMax+1},()=>new Int32Array(cfg.max+1));
-  const together=Array.from({length:sourceMax+1},()=>new Int32Array(cfg.max+1));
-  const specAfter=pool==='spec'?Array.from({length:sourceMax+1},()=>new Int32Array(sourceMax+1)):null;
-  for(let i=1;i<statsRows.length;i++){
-    const older=sourcePool(statsRows[i]),newer=mainPool(statsRows[i-1]),newerSpec=specPool(statsRows[i-1]);
-    for(const a of older) for(const b of newer) if(a!==b) after[a][b]++;
-    if(specAfter) for(const a of older) for(const b of newerSpec) specAfter[a][b]++;
-  }
-  for(const row of statsRows){
-    const sources=sourcePool(row),targets=mainPool(row);
-    for(const a of sources) for(const b of targets) if(a!==b) together[a][b]++;
-  }
-  const sourceLabel=pool==='spec'?(cfg.specSeparate?'số đặc biệt':'số Power'):(type==='power'?'số chính & số Power':'số chính');
-  const targetLabel=type==='power'?'số chính & số Power':'số chính';
-  const specLabel=cfg.specSeparate?'số ĐB':'số Power';
-  const rowsHtml=(map,kind,specMap=null)=>{
-    let html='';
-    for(let a=1;a<=sourceMax;a++){
-      const ranked=[];
-      for(let b=1;b<=cfg.max;b++) if(map[a][b]>0) ranked.push([b,map[a][b]]);
-      ranked.sort((x,y)=>(y[1]-x[1])||(x[0]-y[0]));
-      const top=ranked.slice(0,8);
-      const list=top.length?top.map(([n,c])=>`<span class="stats-followup-item"><b>${pad2(n)}</b><span>(${c})</span></span>`).join(''):'<span style="color:var(--muted)">—</span>';
-      let specCell='';
-      if(specMap){
-        const specRanked=[];
-        for(let b=1;b<=sourceMax;b++) if(specMap[a][b]>0) specRanked.push([b,specMap[a][b]]);
-        specRanked.sort((x,y)=>(y[1]-x[1])||(x[0]-y[0]));
-        const specTop=specRanked.slice(0,8);
-        const specList=specTop.length?specTop.map(([n,c])=>`<span class="stats-followup-item is-spec"><b>${pad2(n)}</b><span>(${c})</span></span>`).join(''):'<span style="color:var(--muted)">—</span>';
-        specCell=`<td>${specList}</td>`;
-      }
-      html+=`<tr><td><b style="color:${pool==='spec'?'var(--orange)':'var(--glow)'}">${pad2(a)}</b></td><td>${list}</td>${specCell}</tr>`;
-    }
-    const relation=kind==='after'?`${sourceLabel} → ${targetLabel} kỳ kế tiếp`:`${sourceLabel} ↔ ${targetLabel} cùng kỳ`;
-    const specHead=specMap?`<th>8 ${specLabel} kỳ kế tiếp (số lần)</th>`:'';
-    return `<details class="stats-followup-details" open><summary>${kind==='after'?'Số hay ra sau':'Số hay đi cùng'} · ${relation}</summary><div class="table-scroll stats-followup-scroll"><table class="tl-table tl-compact stats-followup-table"><thead><tr><th>Số nguồn</th><th>8 ${targetLabel} tần suất cao nhất (số lần)</th>${specHead}</tr></thead><tbody>${html}</tbody></table></div></details>`;
-  };
-  return rowsHtml(after,'after',specAfter)+rowsHtml(together,'together');
-}
-function renderStats(){
-  const type=Hub.game;
-  const allowed=['10','30','50','100','200','350'];
-  const win=allowed.includes(String(Hub.statsWin||'30'))?String(Hub.statsWin||'30'):'30';
-  Hub.statsWin=win;
-  const st=computeStats(type,win),cfg=st.cfg,view=st.view;
-  const pane=document.getElementById('hubPane');if(!pane)return;
-  if(st.T<6){pane.innerHTML='<div class="tl-note">Cần ít nhất 6 kỳ dữ liệu để xem thống kê.</div>';return;}
-  const byFreq=[...st.gaps].sort((a,b)=>(b.recentCount-a.recentCount)||(b.freq-a.freq)||(a.n-b.n));
-  const byGap=[...st.gaps].sort((a,b)=>(b.gap-a.gap)||((b.avgGap??0)-(a.avgGap??0))||(a.n-b.n));
-  const exp=st.T*st.p,sd=Math.sqrt(Math.max(1e-6,st.T*st.p*(1-st.p))),out2=st.freq.slice(1).filter(v=>Math.abs(v-exp)>2*sd).length;
-  const oddBase=type==='lotto'?18/35:type==='mega'?23/45:28/55,lowBase=type==='lotto'?17/35:type==='mega'?22/45:27/55;
-  const oddPct=st.totalBalls?st.totalOdd/st.totalBalls*100:oddBase*100,lowPct=st.totalBalls?st.totalLow/st.totalBalls*100:lowBase*100;
-  const winSel=`<select id="statsWindow" class="count-select" title="Phạm vi dữ liệu cho toàn bộ thống kê">${[10,30,50,100,200,350].map(n=>`<option value="${n}" ${win===String(n)?'selected':''}>${n} kỳ gần nhất</option>`).join('')}</select>`;
-  let decRows='';
-  for(let g=0;g<st.decCount;g++){
-    const minD=Math.max(1,g*10),maxD=Math.min(st.N,g*10+9),cnt30=st.decFreq30[g],balls30=st.tail30.reduce((a,b)=>a+b,0);
-    decRows+=`<tr><td><b style="color:var(--glow)">${g}x</b> <span style="color:var(--muted);font-size:.66rem">(${padZero(minD)}–${padZero(maxD)})</span></td><td><b>${st.decFreqAll[g]}</b></td><td>${(st.decFreqAll[g]/st.T).toFixed(2)}</td><td><b>${cnt30}</b> <span style="color:var(--muted)">(${balls30?(cnt30/balls30*100).toFixed(1):'0.0'}%)</span></td><td>${(st.decZeroDraw[g]/st.T*100).toFixed(0)}%</td></tr>`;
-  }
-  const topConvHtml=st.topConvPatterns.slice(0,20).map((it,idx)=>`<tr><td>${idx+1}</td><td style="font-family:var(--font-mono);color:var(--glow)">[ ${escapeHtml(it.pat)} ]</td><td><b>${it.count30}</b></td><td>${it.countAll} <span style="color:var(--muted)">(${(it.countAll/st.T*100).toFixed(1)}%)</span></td><td>${it.gap===0?'Kỳ mới nhất':it.gap+' kỳ'}</td></tr>`).join('');
-  const recentRows=st.recentRows.map((r,idx)=>{
-    const nums=(r.main||[]).map(n=>parseInt(n,10)).filter(Number.isFinite),pat=getConvertedPattern(r.main||[]),sum=nums.reduce((a,b)=>a+b,0),odd=nums.filter(n=>n%2).length,low=nums.filter(n=>n<=Math.floor(st.N/2)).length;
-    const tails=nums.map(n=>n%10),maxTail=tails.length?Math.max(...Object.values(tails.reduce((m,t)=>(m[t]=(m[t]||0)+1,m),{}))):0;
-    const sorted=[...nums].sort((a,b)=>a-b),consec=sorted.reduce((a,n,i)=>a+(i>0&&n-sorted[i-1]===1?1:0),0),s5=st.recentSum5k[idx];
-    return `<tr><td style="white-space:nowrap;color:var(--yellow)">${escapeHtml(r.date||'Kỳ '+(idx+1))}</td><td style="white-space:nowrap;font-family:var(--font-mono)">${escapeHtml((r.main||[]).join(' '))}${r.spec?` <b style="color:var(--orange)">| ${escapeHtml(r.spec)}</b>`:''}</td><td style="font-family:var(--font-mono)">[ ${escapeHtml(pat)} ]</td><td>${st.conv30Map[pat]||0}</td><td>${sum}</td><td>${s5??'—'}</td><td>${odd}L–${nums.length-odd}C</td><td>${low}T–${nums.length-low}C</td><td>${maxTail}</td><td>${consec}</td></tr>`;
-  }).join('');
-  const rawAll=CVN.online[type]||[];
-  const statsRows=rawAll.slice(0,Number(win));
-  const followHtml=`<div class="tl-sec">Số hay ra sau &amp; hay đi cùng · ${st.T} kỳ đang chọn</div><div class="tl-note">Mỗi hàng là một số nguồn, sắp theo thứ tự số; liệt kê 8 số có tần suất cao nhất, số trong ngoặc là số lần. “Ra sau” đếm từ kỳ nguồn sang kỳ kế tiếp; “đi cùng” đếm trong cùng kỳ. Với số đặc biệt, cột bổ sung đếm chuyển từ số ĐB kỳ nguồn sang số ĐB kỳ kế tiếp. Đây chỉ là quan sát lịch sử, không phải quy tắc dự đoán.</div>${buildBallRelationTables(statsRows,type,'main')}`;
-  let specHtml='';
-  if(st.specStats){
-    const items=[...st.specStats.items].sort((a,b)=>b.count-a.count||a.gap-b.gap),longest=[...st.specStats.items].sort((a,b)=>b.gap-a.gap).slice(0,6);
-    specHtml=`<div class="tl-sec">${cfg.specSeparate?'Số đặc biệt Lotto 01–12':'Số Power theo vị trí (01–55)'}</div><div class="tl-note">${cfg.specSeparate?'Lồng ĐB riêng, kỳ vọng 1/12 ≈ 8,33% mỗi số.':'Bảng này chỉ đếm số ở vị trí Power, kỳ vọng 1/55 ≈ 1,82%. Tần suất cùng lồng đã gộp ở bảng số chính và không đếm trùng hai lần.'}</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px"><div class="stats-visual-card"><h6>Xuất hiện nhiều trong ${st.T} kỳ</h6><p>${items.slice(0,8).map(x=>`<span class="hub-chip">${pad2(x.n)} (${x.count})</span>`).join(' ')}</p></div><div class="stats-visual-card"><h6>Gap hiện tại dài</h6><p>${longest.map(x=>`<span class="hub-chip">${pad2(x.n)} (${x.gap} kỳ)</span>`).join(' ')}</p></div></div>${buildBallRelationTables(statsRows,type,'spec')}`;
-  }
-  const mainSeries=buildRolling30Series(rawAll,type,'main');
-  const mainKey='statsChart_'+type+'_main';
-  let mainSelected=Array.isArray(Hub[mainKey])?Hub[mainKey].filter(n=>mainSeries.items.some(it=>it.num===n)).slice(0,8):[];
-  if(!mainSelected.length) mainSelected=[...mainSeries.items].sort((a,b)=>b.values.at(-1)-a.values.at(-1)||a.n-b.n).slice(0,8).map(it=>it.num);
-  Hub[mainKey]=mainSelected;
-  const mainFocusKey='statsFocus_'+type;
-  const mainFocus=mainSelected.includes(Hub[mainFocusKey])?Hub[mainFocusKey]:null;
-  const mainChart=`<div class="tl-sec">5. Tần suất trượt 30K · số chính</div>${statsChartControls(mainSeries,type,'main',mainSelected,mainFocus)}`;
-  let specChart='';
-  if(cfg.specSeparate){
-    const specSeries=buildRolling30Series(rawAll,type,'spec'), specKey='statsChart_'+type+'_spec';
-    let selected=Array.isArray(Hub[specKey])?Hub[specKey].filter(n=>specSeries.items.some(it=>it.num===n)).slice(0,12):[];
-    if(!selected.length) selected=specSeries.items.map(it=>it.num);
-    Hub[specKey]=selected;
-    const focusKey='statsFocus_'+type+'_spec', focus=selected.includes(Hub[focusKey])?Hub[focusKey]:null;
-    specChart=`<div class="tl-sec">6. Tần suất trượt 30K · Số đặc biệt Lotto (01–12)</div>${statsChartControls(specSeries,type,'spec',selected,focus)}`;
-  }
-  const tailTotal=st.tailCounts.reduce((a,b)=>a+b,0)||1,tail30Total=st.tail30.reduce((a,b)=>a+b,0)||1;
-  const tailRows=st.tailCounts.map((c,d)=>{const pct=c/tailTotal*100,recentPct=st.tail30[d]/tail30Total*100,delta=recentPct-pct;return `<tr><td><b style="color:var(--glow)">${d}</b></td><td>${c}</td><td>${pct.toFixed(1)}%</td><td>${st.tail30[d]} <span style="color:var(--muted)">(${recentPct.toFixed(1)}%)</span></td><td style="color:${delta>0?'var(--green)':delta<0?'var(--pink)':'var(--muted)'}">${delta>=0?'+':''}${delta.toFixed(1)} pp</td></tr>`;}).join('');
-  const notableZ=(st.zScores||[]).filter(it=>Math.abs(it.z)>=1.0).slice(0,18);
-  const zBadgesHtml=notableZ.length
-    ? notableZ.map(it=>{
-        const cls=it.z>=2?'z-hot-anom':it.z>=1?'z-hot-mild':it.z<=-1.5?'z-cold-anom':'z-norm';
-        return `<span class="z-badge ${cls}" title="Số ${it.num}: ra ${it.freq} lần / kỳ vọng ${it.exp.toFixed(1)}">${it.num} · z=${it.z>=0?'+':''}${it.z.toFixed(2)} (${it.freq})</span>`;
-      }).join(' ')
-    : '<span style="font-size:.7rem;color:var(--muted)">Phân bố tần suất nằm gọn trong biên ±1.0σ — chưa có số lệch chuẩn đáng kể.</span>';
-  const maxPairCnt=(st.topPairsWithLift&&st.topPairsWithLift[0]?.cnt)||1;
-  const maxLiftVal=Math.max(1.5,...(st.topPairsWithLift||[]).map(x=>x.lift||1));
-  const pairRowsHtml=(st.topPairsWithLift||[]).map((it,idx)=>{
-    const wCnt=Math.max(4,Math.min(100,(it.cnt/maxPairCnt)*100));
-    const wLift=Math.max(4,Math.min(100,(it.lift/maxLiftVal)*100));
-    const liftCls=it.lift>=1.35?'pr-good':it.lift>=1.05?'pr-warn':'pr-mute';
-    return `<tr><td class="pr-rank">${idx+1}</td><td class="pr-pair">${escapeHtml(it.pair)}</td><td class="pr-cnt">${it.cnt}</td><td class="pr-pct">${it.ratePct.toFixed(1)}%</td><td><div class="pair-bar"><i style="width:${wCnt.toFixed(0)}%"></i></div></td><td class="pr-cnt ${liftCls}">${it.lift.toFixed(2)}×</td><td><div class="pair-bar lift"><i style="width:${wLift.toFixed(0)}%"></i></div></td></tr>`;
-  }).join('');
-  const chiClass=(st.chi&&st.chi.p>=0.05)?'ok':'warn';
-  pane.innerHTML=`
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px"><div class="tl-sec" style="margin:0">📊 Thống kê mô tả · ${escapeHtml(cfg.name)}</div>${winSel}</div>
-    <div class="stats-kpi-strip"><div class="stats-kpi-card"><small>Kỳ dữ liệu</small><b>${st.T}</b></div><div class="stats-kpi-card"><small>Kỳ vọng mỗi số</small><b>${exp.toFixed(1)} lần</b></div><div class="stats-kpi-card ok"><small>Nhiều nhất trong 30K</small><b>${byFreq[0]?pad2(byFreq[0].n)+' · '+byFreq[0].recentCount:'—'}</b></div><div class="stats-kpi-card warn"><small>Gap hiện tại dài nhất</small><b>${byGap[0]?pad2(byGap[0].n)+' · '+byGap[0].gap:'—'}</b></div><div class="stats-kpi-card"><small>TB tổng ${cfg.size} số chính</small><b>${st.mean.toFixed(1)}</b></div><div class="stats-kpi-card"><small>Ngoài ±2σ</small><b>${out2}/${st.N}</b></div><div class="stats-kpi-card"><small>Biên độ TB (Max−Min)</small><b>${st.spanMean.toFixed(1)}</b></div><div class="stats-kpi-card ${chiClass}"><small>Kiểm định đều χ²</small><b>p = ${st.chi?st.chi.p.toFixed(2):'—'}</b></div><div class="stats-kpi-card"><small>Lẻ / Thấp</small><b>${oddPct.toFixed(0)}% / ${lowPct.toFixed(0)}%</b></div></div>
-    <div class="tl-note">Mọi con số dưới đây mô tả dữ liệu đã quay. <b>Gap hiện tại</b> là số kỳ kể từ lần ra gần nhất (kỳ mới nhất = 0); <b>khoảng cách TB</b> chỉ tính các lần ra đã hoàn thành. Không có số nào “đến hạn”.</div>
-    <div class="tl-sec">1. Mẫu quy đổi &amp; lịch sử gần đây</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px"><div class="stats-visual-card"><h6>Mẫu quy đổi phổ biến · Top 20</h6><table class="tl-table tl-compact"><tr><th>#</th><th>Mẫu</th><th>30K</th><th>Tổng</th><th>Lần cuối</th></tr>${topConvHtml}</table></div><div class="stats-visual-card"><h6>Tần suất hàng chục</h6><table class="tl-table tl-compact"><tr><th>Hàng chục</th><th>Tổng</th><th>TB/kỳ</th><th>30K</th><th>% vắng</th></tr>${decRows}</table></div></div>
-    <div class="tl-sec">${st.recentRows.length} kỳ gần nhất trong phạm vi đang chọn</div><div class="table-scroll" style="max-height:360px;overflow:auto"><table class="tl-table tl-compact"><tr><th>Ngày</th><th>Kết quả</th><th>QĐ</th><th>QĐ 30K</th><th>Tổng</th><th>Tổng 5K</th><th>Lẻ/Chẵn</th><th>Thấp/Cao</th><th>Đuôi×</th><th>LK</th></tr>${recentRows}</table></div>
-    ${followHtml}
-    <div class="tl-sec">2. Tần suất &amp; khoảng vắng</div>${svgFreq(st)}
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px"><div class="stats-visual-card"><h6>Top tần suất toàn kỳ</h6><table class="tl-table tl-compact"><tr><th>Số</th><th>Tổng</th><th>30K</th><th>Gap</th><th>Khoảng TB</th></tr>${[...st.gaps].sort((a,b)=>b.freq-a.freq||a.n-b.n).slice(0,12).map(x=>`<tr><td><b>${pad2(x.n)}</b></td><td>${x.freq}</td><td>${x.freq30}</td><td>${x.gap}</td><td>${x.avgGap===null?'—':x.avgGap.toFixed(1)}</td></tr>`).join('')}</table></div><div class="stats-visual-card"><h6>Gap hiện tại dài</h6><table class="tl-table tl-compact"><tr><th>Số</th><th>Gap</th><th>Khoảng TB</th><th>Khoảng dài nhất</th><th>Số lần ra</th></tr>${byGap.slice(0,12).map(x=>`<tr><td><b>${pad2(x.n)}</b></td><td>${x.gap}</td><td>${x.avgGap===null?'—':x.avgGap.toFixed(1)}</td><td>${x.maxGap??'—'}</td><td>${x.freq}</td></tr>`).join('')}</table></div><div class="stats-visual-card wide"><h6>Độ lệch chuẩn Z-score theo số (|z| ≥ 1.0) · χ² = ${st.chi?st.chi.chi.toFixed(1):'—'} (p = ${st.chi?st.chi.p.toFixed(2):'—'})</h6><div style="display:flex;flex-wrap:wrap;gap:5px">${zBadgesHtml}</div></div></div>
-    ${specHtml}
-    <div class="tl-sec">3. Đuôi số &amp; cấu trúc</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px"><div class="stats-visual-card"><h6>Đuôi 0–9${type==='power'?' · lồng gộp 7 số':''}</h6><table class="tl-table tl-compact"><tr><th>Đuôi</th><th>Tổng</th><th>Tỷ lệ</th><th>30K</th><th>Chênh</th></tr>${tailRows}</table><div class="tl-note">${type==='power'?'Đuôi số đếm cả 6 số chính và số Power, mỗi số tối đa một lần/kỳ.':'Đuôi số đếm trong lồng số chính.'} Tỷ lệ nền xấp xỉ 10% tùy lồng; không phải chính xác 10%.</div></div><div class="stats-visual-card"><h6>Phân bố cấu trúc ${st.T} kỳ</h6><table class="stats-dist-table"><tbody>${distVisualRow('Số lẻ / kỳ',st.odd,'Số lẻ trong dãy')}${distVisualRow('Số thấp / kỳ',st.low,`Số ≤ ${Math.floor(st.N/2)}`)}${distVisualRow('Cặp liền kề',st.consec,'Số cặp liền nhau')}${distVisualRow('Đuôi trùng nhiều nhất',st.maxTail,'Cùng đuôi')}${distVisualRow('Chục trùng nhiều nhất',st.maxDec,'Cùng hàng chục')}${distVisualRow('Lặp kỳ trước',st.repeatPrevDist,'Số trùng kỳ liền trước')}</tbody></table></div><div class="stats-visual-card wide"><h6>Top 20 Cặp số hay đi cùng &amp; Lực nâng (Lift)${type==='power'?' · gộp lồng Power':''}</h6><div class="pair-table-scroll"><table class="stats-pair-table"><thead><tr><th>#</th><th>Cặp</th><th style="text-align:right">Số lần</th><th style="text-align:right">Tỷ lệ</th><th>Mức lặp</th><th style="text-align:right">Lift</th><th>Độ nâng</th></tr></thead><tbody>${pairRowsHtml}</tbody></table></div><div class="tl-note"><b>Lift &gt; 1.00×</b> nghĩa là cặp số xuất hiện cùng nhau nhiều hơn mức ngẫu nhiên độc lập dựa trên tần suất riêng lẻ trong ${st.T} kỳ.</div></div></div>
-    <div class="tl-sec">4. Tổng dãy &amp; phân bố</div>${svgHist(st.sums,st.pct(.05),st.pct(.95))}<div class="tl-note">Tổng ${cfg.size} số chính: Min ${st.minSum} · P5 ${st.pct(.05)} · P50 ${st.pct(.5)} · P95 ${st.pct(.95)} · Max ${st.maxSum}. Tổng biên 5K có ${st.sum5kHistVals.length} kỳ đối chiếu, TB ${st.sum5kMean.toFixed(1)}.<br><b>Biên độ dãy (Max − Min):</b> Min ${st.minSpan} · P10 ${st.spanPct(.1)} · P50 ${st.spanPct(.5)} · P90 ${st.spanPct(.9)} · Max ${st.maxSpan} (TB ${st.spanMean.toFixed(1)}).</div>
-    ${mainChart}${specChart}`;
-}
-
 document.addEventListener('change',e=>{
   if(e.target&&e.target.id==='optBaoKind'){
     Actions['opt-bao-kind-change'](e.target);
@@ -3636,15 +2723,31 @@ function scoreBaoCandidateFast(arr,N,decCount){
   const popPen=(birthdayCnt/B)*(N<=35?0.45:1.25)+(monthCnt/B)*0.6+cons*0.42-uniqDec*0.55-uniqTail*0.25;
   return {costPen:balancePen+popPen};
 }
+function pickBaoAntiPopMain(N, count, locks, decCount){
+  const lockSet=new Set(locks), need=Math.max(0,count-locks.length);
+  const avail=[]; for(let n=1;n<=N;n++) if(!lockSet.has(n)) avail.push(n);
+  let bestMetric=1e9, best=null;
+  for(let att=0;att<220;att++){
+    const cur=[...locks], availArr=Int32Array.from(avail);
+    for(let j=0;j<need&&j<availArr.length;j++){
+      const r=j+secureRandInt(availArr.length-j), tmp=availArr[j]; availArr[j]=availArr[r]; availArr[r]=tmp; cur.push(availArr[j]);
+    }
+    cur.sort((a,b)=>a-b);
+    const metric=popScore(cur,N)+scoreBaoCandidateFast(cur,N,decCount).costPen*0.35;
+    if(metric<bestMetric){ bestMetric=metric; best=cur; }
+  }
+  const out=new Set((best||locks).filter(n=>Number.isInteger(n)&&n>=1&&n<=N));
+  while(out.size<count) out.add(1+secureRandInt(N));
+  return [...out].sort((a,b)=>a-b).slice(0,count);
+}
 function generateBaoSet(type,baoSize,sourceMode='antipop',baoMode='main'){
   const cfg=CVN.GAMES[type], N=cfg.max, K=cfg.size, rows=CVN.online[type]||[];
   sourceMode='antipop';
   if(type==='lotto'&&baoMode==='spec'){
     const nSpec=Math.max(4,Math.min(cfg.specMax,parseInt(baoSize,10)||4));
-    const base=generateBaoSet(type,cfg.size,'antipop','main');
-    const main=base.mainStrs.map(n=>parseInt(n,10)).filter(n=>n>=1&&n<=N);
-    if(main.length!==cfg.size) for(let n=1;n<=N&&main.length<cfg.size;n++) if(!main.includes(n)) main.push(n);
-    const mainStrs=main.sort((a,b)=>a-b).map(n=>pad2(n));
+    const baseLocks=[...new Set((CVN.tabStates[type]?.mainLock||[]).map(x=>parseInt(x,10)).filter(n=>n>=1&&n<=N))].slice(0,K);
+    const main=pickBaoAntiPopMain(N,K,baseLocks,cfg.decades||Math.ceil((N+1)/10));
+    const mainStrs=main.map(n=>pad2(n));
     const lockedSp=parseInt(CVN.tabStates[type]?.specLock||'',10);
     const selected=(CVN.feasible[type]?.selectedSpec||[]).map(v=>parseInt(v,10)).filter(v=>v>=1&&v<=cfg.specMax&&v!==lockedSp);
     const pool=[...new Set(selected)];
@@ -3654,9 +2757,9 @@ function generateBaoSet(type,baoSize,sourceMode='antipop',baoMode='main'){
     if(Number.isInteger(lockedSp)&&lockedSp>=1&&lockedSp<=cfg.specMax) specs.push(lockedSp);
     for(const v of pool){ if(specs.length>=nSpec) break; if(!specs.includes(v)) specs.push(v); }
     specs.sort((a,b)=>a-b);
-    const sum=main.reduce((a,b)=>a+b,0);
-    const tickets=specs.map(spec=>({main:[...main],mainStrs,spec,specStr:pad2(spec),sum,pop:popScore(main,N),popPct:popPercentile(type,popScore(main,N))}));
-    return {kind:'bao',type,baoSize:nSpec,baoMode:'spec',sourceMode,combos:tickets.length,cost:tickets.length*10000,main,mainStrs,spec:null,specStr:null,specList:specs.map(v=>pad2(v)),tickets,coveredCount:main.length,avgPopPct:tickets.length?popPercentile(type,popScore(main,N)):0,histMax:0,histGe3:0,histGe4:0,journalSaved:false};
+    const sum=main.reduce((a,b)=>a+b,0), pop=popScore(main,N), popPct=popPercentile(type,pop);
+    const tickets=specs.map(spec=>({main:[...main],mainStrs,spec,specStr:pad2(spec),sum,pop,popPct}));
+    return {kind:'bao',type,baoSize:nSpec,baoMode:'spec',sourceMode,combos:tickets.length,cost:tickets.length*10000,main,mainStrs,spec:null,specStr:null,specList:specs.map(v=>pad2(v)),tickets,coveredCount:main.length,avgPopPct:tickets.length?popPct:0,histMax:0,histGe3:0,histGe4:0,journalSaved:false};
   }
   const decCount=cfg.decades||Math.ceil((N+1)/10);
   const locks=[...new Set((CVN.tabStates[type]?.mainLock||[]).map(x=>parseInt(x,10)).filter(n=>n>=1&&n<=N))].slice(0,baoSize);
@@ -4501,7 +3604,7 @@ Actions['backup-all']=function(){
   };
   Ledger.markBackup(entries.length);
   Utils.downloadTextFile(`cvn_sao_luu_${VNTime.isoStr()}.json`,JSON.stringify(backup,null,2));
-  logAdminAction('backup_exported','cvn_full_backup.json',`version=2; entries=${entries.length}`);
+  logAdminAction('backup_exported','cvn_full_backup.json',`schema=2; entries=${entries.length}`);
   Utils.toast('Đã xuất bản sao đầy đủ (cài đặt, preset, giao diện, khoá & sổ lưu)','success');
   if(document.getElementById('ledgerList')) renderLedgerList();
 };
@@ -4553,7 +3656,7 @@ Actions['restore-all']=function(){
       invalidateFeasibleScoreCache(); CVN.filterCache?.clear(); Ledger._cacheRaw=null; if(Ledger._evalCache) Ledger._evalCache.clear(); Hub._syncedGame=''; renderLockInputs(); highlightFilledLocks(); renderMatrix(); renderPredictionBox();
       reconcileLedgerResults(CVN.online,{},{ immediate:true });
       renderLedgerTab();
-      await logAdminAction('backup_restored',file.name,`version=${data.version}; entries=${restored.entries.length}`);
+      await logAdminAction('backup_restored',file.name,`schema=${data.version}; entries=${restored.entries.length}`);
       Utils.toast('Đã khôi phục bản sao đầy đủ','success',5000);
     }catch(err){ Utils.toast('Không thể khôi phục: '+err.message,'error',6000); }
   };
@@ -5011,8 +4114,6 @@ document.addEventListener('toggle',e=>{
     const hb=document.getElementById('headerButtonsGroup'); if(hb) hb.style.display='flex';
     const ov=document.getElementById('loginOverlay'); if(ov) ov.style.display='none';
   }
-  if(typeof syncDonateUI==='function') syncDonateUI();
-  if(typeof syncVersionLabels==='function') syncVersionLabels();
   if(typeof renderMatrix!=='function') console.error('[CVN] Part 3 chưa load — renderMatrix');
   if(typeof startSyncingDatabase!=='function') console.error('[CVN] Part 2 chưa load — startSyncingDatabase');
   if(typeof renderAlgoSettings!=='function') console.error('[CVN] Part 4 chưa load — renderAlgoSettings');

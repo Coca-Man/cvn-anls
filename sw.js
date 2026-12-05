@@ -2,23 +2,14 @@ if(!self.define){let e,c={};const i=(i,n)=>(i=new URL(i+".js",n).href,c[i]||new 
 
 define(["./workbox"],function(e){
   "use strict";
-  const SHELL_CACHE="cvn-app-shell-v0005";
-  const SHELL_PATHS=/\/(?:|index\.html|Readme(?:_Full)?\.html|manifest\.webmanifest|registerSW\.js|css\/styles\.css|js\/(?:config|core|engine|ui-filter-settings|hub-admin|donate|version)\.js)$/i;
-  const NO_CACHE_PATHS=/\/version\.json$/i;
+  const SHELL_CACHE="cvn-app-shell-v0006";
+  const SHELL_PATHS=/\/(?:|index\.html|Readme(?:_Full)?\.html|manifest\.webmanifest|registerSW\.js|css\/styles\.css|js\/(?:config|core|effects|mascot|engine|ui-filter-settings|stats-charts|hub-admin)\.js)$/i;
 
   self.addEventListener("fetch",t=>{
     const r=t.request;
     if(!r||r.method!=="GET")return;
     const u=new URL(r.url);
     if(u.origin!==self.location.origin)return;
-
-    if(NO_CACHE_PATHS.test(u.pathname)){
-      t.respondWith(
-        fetch(new Request(u.href,{cache:"no-store",credentials:"same-origin"}))
-          .catch(()=>new Response('{"mode":"off","error":"offline"}',{status:503,headers:{"Content-Type":"application/json"}}))
-      );
-      return;
-    }
 
     if(r.mode==="navigate"||SHELL_PATHS.test(u.pathname)){
       const cleanPath=(r.mode==="navigate"&&!/Readme(?:_Full)?\.html$/i.test(u.pathname))
@@ -62,21 +53,21 @@ define(["./workbox"],function(e){
   self.skipWaiting();
   e.clientsClaim();
   e.precacheAndRoute([
-    {url:"index.html",revision:"fce47c44b977fe58423de625e518f8d2"},
-    {url:"Readme.html",revision:"7d5eeeaa12f892520e9f75810446c151"},
-    {url:"Readme_Full.html",revision:"5d3777672c9ae039fe0c4d03b85ea42b"},
-    {url:"js/donate.js",revision:"e0cbfc49910aaf2bf7c50e7ac11e5a03"},
-    {url:"js/version.js",revision:"f3369488ef9f272aac3d98572dffedb9"},
+    {url:"index.html",revision:"c01d19a141ab2664f640619034552958"},
+    {url:"Readme.html",revision:"e3b7447b0096280bf2f1f5715acaf887"},
+    {url:"Readme_Full.html",revision:"abf0b0923141f2227181badcc997f46c"},
     {url:"manifest.webmanifest",revision:"a5e0d61620cbafb89183aab8cb7646f4"},
-    {url:"registerSW.js",revision:"b32882bd2b8eb79f74e0bc27a5e9378d"},
-    {url:"css/styles.css",revision:"2f65bae8f4258b466a761189db1b9cd0"},
-    {url:"js/config.js",revision:"8debbe6b1fc31464fdbbc86645451003"},
-    {url:"js/core.js",revision:"8fbcdf24b694e62766568ff6aaffddd4"},
-    {url:"js/engine.js",revision:"572b31f299be2daf45f42d53c8d98e4a"},
-    {url:"js/ui-filter-settings.js",revision:"41a6cee4c494cfdbb03760c0928821ce"},
-    {url:"js/hub-admin.js",revision:"c091752e53c41148e0375af5800082a7"},
+    {url:"registerSW.js",revision:"1a4c7005c50bb18f105067c2f5fd433c"},
+    {url:"css/styles.css",revision:"ce7f247543945208bc61db8518ad5e15"},
+    {url:"js/config.js",revision:"9b98641c23f374d24c719dc890c28df2"},
+    {url:"js/core.js",revision:"24f87203811679fc9e8d74126ace2119"},
+    {url:"js/effects.js",revision:"56af567a751c90dc05decc02ac0f40d5"},
+    {url:"js/mascot.js",revision:"d67605535534a2347d567b0f1264b0dc"},
+    {url:"js/engine.js",revision:"f0281623129364c497134d65b777bbd5"},
+    {url:"js/ui-filter-settings.js",revision:"7035c039cefe098f64abe2f23c68ed1e"},
+    {url:"js/stats-charts.js",revision:"d5db69ecb9e0b2f2545545f97f705d59"},
+    {url:"js/hub-admin.js",revision:"d1e885288e46ef6beb7175d1174ab386"},
     {url:"images/logo.png",revision:"9c8b0fcd8c48386cf72b6e40a81c5e19"},
-    {url:"images/donate.png",revision:"795df2590337f42f3477134a79350f49"},
     {url:"images/apple-touch-icon.png",revision:"336287ef51cb6e6a223ca098b35d2fc1"},
     {url:"images/pwa-192x192.png",revision:"600df5b01d89adab83e91abd7f87cdae"},
     {url:"images/pwa-512x512.png",revision:"9c8b0fcd8c48386cf72b6e40a81c5e19"},
@@ -95,3 +86,4 @@ define(["./workbox"],function(e){
     }
   });
 });
+// Precache synced cleanly · digest=bf279d

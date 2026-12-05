@@ -83,7 +83,6 @@ function seededRandom(){
 }
 /* Điểm cân bằng cấu trúc của một dãy (0–1): tổng quanh tâm, chẵn/lẻ, trải hàng
    chục, trải đuôi và hạn chế số liền kề. Chỉ mô tả hình dạng dãy, không dự đoán. */
-const BALANCE_WEIGHT=0.8;
 function rowBalanceQuality(arr,maxRange){
   const n=arr.length;
   if(!n) return 0;
@@ -549,7 +548,7 @@ function trySolvePositional(ctx,algo,activeLocks,basePool,maxAttempts,opts,crc,h
      và tránh cấu trúc gần giống nhau; chỉ thả tự do targetDec ở 30% vòng cuối nếu Biên 5K quá chặt. */
   const patPlan=opts._diversePatPlan||null;
   let patWeights=null, patTotalW=0;
-  let planPrimaryW=null, planPrimaryTotal=0, planAllW=null, planAllTotal=0;
+  let planPrimaryW=null, planPrimaryTotal=0, planAllW=null;
   if(compatPats&&compatPats.length>0&&!patPlan){
     const availByDec=[0,0,0,0,0,0], lockDec=[0,0,0,0,0,0];
     for(let i=0;i<poolSorted.length;i++){
@@ -569,7 +568,7 @@ function trySolvePositional(ctx,algo,activeLocks,basePool,maxAttempts,opts,crc,h
     if(patTotalW<=0) return null;
   } else if(patPlan&&patPlan.pats.length>0){
     planPrimaryW=patPlan.primaryWeights; planPrimaryTotal=patPlan.primaryTotal;
-    planAllW=patPlan.allWeights; planAllTotal=patPlan.allTotal;
+    planAllW=patPlan.allWeights;
   }
   const totalTries=Math.min(maxAttempts,600);
   const diverseCut=compatPats?totalTries:Math.ceil(totalTries*0.7);
@@ -1686,55 +1685,6 @@ function getPredictConfigSignature(ctx){
   });
 }
 
-/* Chặn dồn top tự động phải tính cả cấu trúc hàng chục / mẫu quy đổi.
-   Nếu chỉ lấy tổng ô ÷ cỡ dàn, một hàng chục nhỏ (01–09) sẽ cạn chỗ trước
-   khi đủ số dãy, khiến các dãy cuối rơi khỏi ràng buộc dù hoàn toàn hợp lệ. */
-function estimateAutoTopCap({ slotNeed, poolLen, pool, locks, rangeCons, boundCons, freq5Map, convFreqBounds, conv30Map, mainSize }){
-  let cap=Math.max(1,Math.ceil(slotNeed/poolLen)+1);
-  const ticketCount=Math.max(1,Math.round(slotNeed/mainSize));
-  const decPool=[0,0,0,0,0,0], decLock=[0,0,0,0,0,0];
-  for(let i=0;i<(pool||[]).length;i++) decPool[Math.min((parseInt(pool[i],10)/10)|0,5)]++;
-  for(let i=0;i<(locks||[]).length;i++) decLock[Math.min((parseInt(locks[i],10)/10)|0,5)]++;
-  const applyCounts=counts=>{
-    for(let g=0;g<6;g++){
-      const need=(counts[g]||0)-decLock[g];
-      if(need<=0) continue;
-      const avail=decPool[g]-decLock[g];
-      if(avail>0) cap=Math.max(cap,Math.ceil(need*ticketCount/avail)+1);
-    }
-  };
-  const nr=normalizeRangeCons(rangeCons,mainSize);
-  if(nr.hasRange) applyCounts(nr.crc);
-  if(convFreqBounds&&convFreqBounds.min>=1){
-    const pats=getCompatiblePatterns30(conv30Map,convFreqBounds,locks,rangeCons,mainSize);
-    if(pats&&pats.length) pats.forEach(applyCounts);
-  }
-  /* Biên 5K cũng chia dàn thành các nhóm theo tần suất 5 kỳ. Nhóm nhỏ (ít số
-     cùng tần suất) cần mức dồn top cao hơn để đủ 36 dãy. */
-  if(Array.isArray(boundCons)){
-    const needByFreq={};
-    for(let i=0;i<boundCons.length;i++){
-      const b=boundCons[i];
-      if(b===null||b===undefined||b===''||isNaN(b)) continue;
-      const f=parseInt(b,10);
-      needByFreq[f]=(needByFreq[f]||0)+1;
-    }
-    const lockSet=new Set(locks||[]);
-    const availByFreq={};
-    for(let i=0;i<(pool||[]).length;i++){
-      const n=pool[i];
-      if(lockSet.has(n)) continue;
-      const f=freq5Map?.[n]||0;
-      availByFreq[f]=(availByFreq[f]||0)+1;
-    }
-    for(const k of Object.keys(needByFreq)){
-      const avail=availByFreq[k]||0;
-      if(avail>0) cap=Math.max(cap,Math.ceil(needByFreq[k]*ticketCount/avail)+1);
-    }
-  }
-  return cap;
-}
-
 function detectLockConstraintConflicts({ cfg, locks, rangeCons, boundCons, basePool, freq5Map, convFreqBounds, conv30Map }){
   const issues=[];
   const lockArr=Array.isArray(locks)?locks:[];
@@ -1925,7 +1875,7 @@ Actions['predict']=async function(btnEl){
   if(trigger) trigger.disabled=true;
   container.innerHTML='<div class="prediction-progress"><span id="predictionProgressText">Chuẩn bị bộ sinh…</span><div class="prediction-progress-track"><div class="prediction-progress-fill" id="predictionProgressFill"></div></div><button type="button" class="prediction-cancel" data-action="cancel-predict">Dừng</button></div>';
   await yieldPredictionFrame();
-  const tierCounts={ 'best-of-N':0, 'random-pure':0, 'retry-same-constraints':0, 'no-bound':0, 'locks-only':0, 'random-fallback':0, 'relaxed-overlap':0 }, labels=['A','B','C','D','E','F'];
+  const tierCounts={ 'best-of-N':0, 'random-pure':0, 'retry-same-constraints':0, 'no-bound':0, 'locks-only':0, 'random-fallback':0, 'relaxed-overlap':0, 'none':0 }, labels=['A','B','C','D','E','F'];
   let completed=0, totalRows=0, wasCancelled=false;
   try{
     if(job.cancelled||CVN.currentType!==jobGame) return;
@@ -1976,7 +1926,7 @@ Actions['predict']=async function(btnEl){
     for(let t=0;t<tickets&&!job.cancelled&&CVN.currentType===jobGame;t++){
       const specCount={}; for(let i=1;i<=(cfg.specSeparate?cfg.specMax:cfg.max);i++) specCount[PAD2[i]]=0;
       for(let l=0;l<lpt;l++){ const saved=CVN.predictions[t*lpt+l]; if(saved?.spec) specCount[saved.spec]=(specCount[saved.spec]||0)+1; }
-      const group=document.createElement('div'); group.className='predict-ticket-group'; group.innerHTML=ticketToolbarHtml(t,true);
+      const group=document.createElement('div'); group.className='predict-ticket-group'; group.dataset.ticket=String(t); group.innerHTML=ticketToolbarHtml(t,true);
       container.appendChild(group);
       for(let l=0;l<lpt&&!job.cancelled&&CVN.currentType===jobGame;l++){
         const gi=t*lpt+l;
@@ -2080,6 +2030,9 @@ Actions['predict']=async function(btnEl){
     }
     saveTabState();
     Utils.haptic([24,30,28]);
+    if(typeof CVNEffects!=='undefined'){
+      CVNEffects.pulsePredictionSuccess(box,{ validCount:CVN.predictions.filter(Boolean).length, ticketsCount:tickets, gameName:cfg.name, triggerEl:trigger });
+    }
   }catch(err){
     if(CVN.currentType===jobGame){
       renderPredictionBox();
@@ -2224,7 +2177,7 @@ function renderPredictionBox(){
   const lpt=getRenderTicketLines(), ticketsCount=Math.ceil(total/lpt), rctx=buildPredictionRenderCtx();
   const frag=document.createDocumentFragment();
   for(let t=0;t<ticketsCount;t++){
-    const group=document.createElement('div'); group.className='predict-ticket-group';
+    const group=document.createElement('div'); group.className='predict-ticket-group'; group.dataset.ticket=String(t);
     const hasAny=CVN.predictions.slice(t*lpt,(t+1)*lpt).some(Boolean);
     group.innerHTML=ticketToolbarHtml(t,hasAny);
     frag.appendChild(group);
@@ -2270,25 +2223,29 @@ Actions['del-ticket']=function(el){
   if(!Number.isFinite(t)||t<0) return;
   const start=t*lpt, count=Math.min(lpt,Math.max(0,CVN.predictions.length-start));
   if(count<=0) return;
-  const end=start+count;
-  for(let i=start;i<end;i++){ if(CVN.predictions[i]) rememberDeletedRow(CVN.predictions[i]); }
-  let needSyncMatrix=false;
-  if(CVN.activeTestIndex>=start&&CVN.activeTestIndex<end){
-    CVN.activeTestIndex=-1;
-    CVN.testSets[CVN.currentType]={ main:[], spec:null, activeTestIndex:-1 };
-    needSyncMatrix=true;
-  } else if(CVN.activeTestIndex>=end){ CVN.activeTestIndex-=count; if(CVN.testSets[CVN.currentType]) CVN.testSets[CVN.currentType].activeTestIndex=CVN.activeTestIndex; }
-  if(CVN.matchInspectIndex>=start&&CVN.matchInspectIndex<end){ CVN.matchInspectIndex=-1; needSyncMatrix=true; }
-  else if(CVN.matchInspectIndex>=end){ CVN.matchInspectIndex-=count; }
-  if(CVN.convInspectIndex>=start&&CVN.convInspectIndex<end){ CVN.convInspectIndex=-1; needSyncMatrix=true; }
-  else if(CVN.convInspectIndex>=end){ CVN.convInspectIndex-=count; }
-  CVN.predictions.splice(start,count);
-  CVN.predFail={};
-  renderPredictionBox();
-  if(needSyncMatrix&&typeof renderMatrix==='function') renderMatrix();
-  saveTabState();
-  Utils.haptic(18,el);
-  Utils.toast(`Đã xoá nhanh Bộ số ${t+1} (giữ nguyên cài đặt Khoá)`,'info',2200);
+  const performDelete=()=>{
+    const end=start+count;
+    for(let i=start;i<end;i++){ if(CVN.predictions[i]) rememberDeletedRow(CVN.predictions[i]); }
+    let needSyncMatrix=false;
+    if(CVN.activeTestIndex>=start&&CVN.activeTestIndex<end){
+      CVN.activeTestIndex=-1;
+      CVN.testSets[CVN.currentType]={ main:[], spec:null, activeTestIndex:-1 };
+      needSyncMatrix=true;
+    } else if(CVN.activeTestIndex>=end){ CVN.activeTestIndex-=count; if(CVN.testSets[CVN.currentType]) CVN.testSets[CVN.currentType].activeTestIndex=CVN.activeTestIndex; }
+    if(CVN.matchInspectIndex>=start&&CVN.matchInspectIndex<end){ CVN.matchInspectIndex=-1; needSyncMatrix=true; }
+    else if(CVN.matchInspectIndex>=end){ CVN.matchInspectIndex-=count; }
+    if(CVN.convInspectIndex>=start&&CVN.convInspectIndex<end){ CVN.convInspectIndex=-1; needSyncMatrix=true; }
+    else if(CVN.convInspectIndex>=end){ CVN.convInspectIndex-=count; }
+    CVN.predictions.splice(start,count);
+    CVN.predFail={};
+    renderPredictionBox();
+    if(needSyncMatrix&&typeof renderMatrix==='function') renderMatrix();
+    saveTabState();
+    Utils.haptic(18,el);
+    Utils.toast(`Đã xoá nhanh Bộ số ${t+1} (giữ nguyên cài đặt Khoá)`,'info',2200);
+  };
+  if(typeof CVNEffects!=='undefined') CVNEffects.animateTicketDelete(t,performDelete);
+  else performDelete();
 };
 
 /* ═══ 3.7 — EDIT/DELETE/REGEN/SORT/RESET ═══ */
@@ -2343,7 +2300,9 @@ Actions['regen-pred']=el=>{
   markPredFail(index,false);
   renderPredictionBox(); saveTabState();
   if(CVN.matchInspectIndex===index||CVN.convInspectIndex===index||CVN.activeTestIndex===index) renderMatrix();
-  Utils.toast(`Đã tạo mới [Hàng ${['A','B','C','D','E','F'][index%getRenderTicketLines()]}]`,'success',2200);
+  const rowLbl=['A','B','C','D','E','F'][index%getRenderTicketLines()];
+  if(typeof CVNEffects!=='undefined') CVNEffects.pulseRowRegen(index,rowLbl);
+  Utils.toast(`Đã tạo mới [Hàng ${rowLbl}]`,'success',2200);
   const topCapNow=parseInt(extraOpts.topCap,10)||0;
   if(topCapNow>0){
     const cnt={};
@@ -2451,19 +2410,26 @@ Actions['edit-ball']=el=>{
   openBallEditModal(index,isSpec,sub);
 };
 Actions['del-pred']=el=>{
-  const index=parseInt(el.dataset.index,10), removedPred=CVN.predictions[index];
-  const wasInspected=CVN.matchInspectIndex===index||CVN.convInspectIndex===index;
-  if(removedPred) rememberDeletedRow(removedPred);
-  CVN.predictions[index]=null;
-  if(CVN.matchInspectIndex===index) CVN.matchInspectIndex=-1;
-  if(CVN.convInspectIndex===index) CVN.convInspectIndex=-1;
-  if(CVN.activeTestIndex===index){
-    CVN.activeTestIndex=-1; CVN.testSets[CVN.currentType]={ main:[], spec:null, activeTestIndex:-1 };
-    if(typeof renderMatrix==='function') renderMatrix();
-  }
-  if(wasInspected) renderMatrix();
-  renderPredictionBox(); saveTabState();
-  Utils.toast(`Đã xóa [Hàng ${['A','B','C','D','E','F'][index%getRenderTicketLines()]}]`,'info',1800);
+  const index=parseInt(el.dataset.index,10);
+  if(!Number.isFinite(index)||index<0||index>=CVN.predictions.length) return;
+  const performDelete=()=>{
+    const removedPred=CVN.predictions[index];
+    const wasInspected=CVN.matchInspectIndex===index||CVN.convInspectIndex===index;
+    if(removedPred) rememberDeletedRow(removedPred);
+    CVN.predictions[index]=null;
+    if(CVN.matchInspectIndex===index) CVN.matchInspectIndex=-1;
+    if(CVN.convInspectIndex===index) CVN.convInspectIndex=-1;
+    if(CVN.activeTestIndex===index){
+      CVN.activeTestIndex=-1; CVN.testSets[CVN.currentType]={ main:[], spec:null, activeTestIndex:-1 };
+      if(typeof renderMatrix==='function') renderMatrix();
+    }
+    if(wasInspected) renderMatrix();
+    renderPredictionBox(); saveTabState();
+    Utils.haptic(14,el);
+    Utils.toast(`Đã xóa [Hàng ${['A','B','C','D','E','F'][index%getRenderTicketLines()]}]`,'info',1800);
+  };
+  if(typeof CVNEffects!=='undefined') CVNEffects.animateRowDelete(index,performDelete);
+  else performDelete();
 };
 Actions['sort-preds']=function(){
   const total=CVN.predictions.length, valid=CVN.predictions.filter(p=>p&&Array.isArray(p.main));
@@ -2554,6 +2520,9 @@ Actions['reset-preds']=function(el,opts){
   if(typeof updateSidebarPoolBadge==='function') updateSidebarPoolBadge();
   const tm=document.getElementById('toolsModalOverlay');
   if(tm&&tm.style.display==='flex'&&typeof Hub!=='undefined'&&['filter','opt'].includes(Hub.tab)&&typeof renderHub==='function') renderHub();
-  if(!silent) Utils.toast('Đã reset vé + khoá (dàn số đã chọn vẫn giữ nguyên)','success');
+  if(!silent){
+    if(typeof CVNEffects!=='undefined') CVNEffects.pulseReset();
+    Utils.toast('Đã reset vé + khoá (dàn số đã chọn vẫn giữ nguyên)','success');
+  }
 };
 

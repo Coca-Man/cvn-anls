@@ -24,10 +24,8 @@ const CVN = {
   accounts:{}, userAccess:{}, adminLogsPage:1, adminAuditPage:1, memberLogsPage:1,
   adminLogsFilter:'all', adminLogsSearch:'', memberLogsFilter:'all', memberLogsSearch:'',
   cachedAdminLogs:[], cachedMemberLogs:[], cachedAuditLogs:[],
-  donateDeviceState:null, donateAdminReqs:[], donateAdminDevices:{}, donateAdminFilter:'all', donateModalTab:'confirm', _donateLastToastStatus:'',
-  _versionMode:APP_VERSION_ENABLED?'on':'off',
   filterCache:new Map(), _histMatchCache:new Map(), _statsCache:new Map(), _dataVer:1, _predictionJob:null,
-  activeBoundTarget:null, historySelections:{}, composeMeta:{ lotto:null, mega:null, power:null }, algoTab:'nangcao', algoGame:'lotto',
+  activeBoundTarget:null, historySelections:{}, composeMeta:{ lotto:null, mega:null, power:null }, algoGame:'lotto',
   historyChunks:[], historyPage:1, historyFilterGame:'all', historyFilterStatus:'all',
   LOGS_PER_PAGE:20, AUDIT_PER_PAGE:15, LOGIN_MAX_ATTEMPTS:3, LOGIN_LOCK_MS:30000, LOGIN_KEY_PREFIX:'cvn_login_attempts_',
   DRAW_SCHEDULE:{
@@ -204,6 +202,7 @@ const Utils = {
     const el=document.createElement('div'); el.className='toast-item '+type;
     el.innerHTML=`<span style="font-size:.9rem">${icons[type]||'ℹ️'}</span><span>${Utils.escapeHtml(msg)}</span>`;
     c.appendChild(el);
+    window.dispatchEvent(new CustomEvent('cvn:toast', { detail: { msg, type } }));
     setTimeout(()=>{ el.classList.add('fade-out'); setTimeout(()=>el.remove(),300); },dur);
   },
   downloadTextFile(name,text,mime=null){
@@ -399,11 +398,14 @@ const TooltipEngine = {
     if (t + tr.height > window.innerHeight - 10) t = r.top - tr.height - 8;
     if (t < 8) t = 8;
     tt.style.left = `${l}px`; tt.style.top = `${t}px`;
+    window.dispatchEvent(new CustomEvent('cvn:tooltip-open', { detail: { tooltipRect: tt.getBoundingClientRect(), anchorRect: r } }));
   },
   hide() {
+    const hadTip = !!this.activeTooltip;
     if (this.activeTooltip?.parentNode) this.activeTooltip.parentNode.removeChild(this.activeTooltip);
     document.querySelectorAll('[aria-describedby="cvnActiveTooltip"]').forEach(el=>el.removeAttribute('aria-describedby'));
     this.activeTooltip = null;
+    if (hadTip) window.dispatchEvent(new CustomEvent('cvn:tooltip-close'));
   }
 };
 
@@ -442,9 +444,8 @@ document.addEventListener('click',e=>{
   if(nlBox&&!nlBox.classList.contains('hidden')&&!(dlWrap&&dlWrap.contains(t))){
     nlBox.classList.add('hidden');
     document.getElementById('drawLamp')?.setAttribute('aria-expanded','false');
+    window.dispatchEvent(new CustomEvent('cvn:notif-close'));
   }
-  if(t.id==='donateModalOverlay'){ Actions['close-donate']?.(); return; }
-  if(t.id==='changelogModalOverlay'){ Actions['close-changelog']?.(); return; }
   const bpModal=document.getElementById('boundPickerModal');
   if(bpModal&&bpModal.style.display==='block'&&!bpModal.contains(t)&&!t.matches('[data-bound]')){
     bpModal.style.display='none';
@@ -754,11 +755,9 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){
     const be=document.getElementById('ballEditModalOverlay'); if(be&&be.style.display==='flex'){ Actions['close-ball-edit']?.(); return; }
     const rm=document.getElementById('readmeModalOverlay'); if(rm&&rm.style.display==='flex'){ Actions['close-readme']?.(); return; }
-    const nl=document.getElementById('notificationList'); if(nl&&!nl.classList.contains('hidden')){ nl.classList.add('hidden'); document.getElementById('drawLamp')?.setAttribute('aria-expanded','false'); return; }
+    const nl=document.getElementById('notificationList'); if(nl&&!nl.classList.contains('hidden')){ nl.classList.add('hidden'); document.getElementById('drawLamp')?.setAttribute('aria-expanded','false'); window.dispatchEvent(new CustomEvent('cvn:notif-close')); return; }
     if(CVN.iframeZoomed){ closeIframeZoom(); return; }
     const bp=document.getElementById('boundPickerModal'); if(bp&&bp.style.display==='block'){ bp.style.display='none'; return; }
-    const clm=document.getElementById('changelogModalOverlay'); if(clm&&clm.style.display==='flex'){ Actions['close-changelog']?.(); return; }
-    const dm=document.getElementById('donateModalOverlay'); if(dm&&dm.style.display==='flex'){ Actions['close-donate'](); return; }
     const ex=document.getElementById('extractorModalOverlay'); if(ex&&ex.style.display==='flex'){ Actions['close-extractor']?.(); return; }
     const cm=document.getElementById('composeModal'); if(cm&&cm.style.display==='flex'){ Actions['close-compose'](); return; }
     const tm=document.getElementById('toolsModalOverlay'); if(tm&&tm.style.display==='flex'){ Actions['close-tools'](); return; }
@@ -1978,7 +1977,6 @@ function pingDrawLamp(){
 }
 function addNotification(type,title,message,meta={}){
   if(!CVN.user.name||CVN.user.name==='guest'||CVN.user.role==='guest') return;
-  if(isNotificationHiddenByMode({type,title,message})) return;
   let items=getNotifications();
   const dedupKey=meta?.dedupKey||'';
   if(dedupKey) items=items.filter(n=>n?.meta?.dedupKey!==dedupKey);
@@ -2050,27 +2048,17 @@ function updateLiveNotifCountdown(){
 }
 function resolveNotificationType(n){
   const raw=String(n?.type||'').toLowerCase();
-  const title=String(n?.title||'');
-  const message=String(n?.message||'');
-  if(raw==='update'||/cập nhật phiên bản|hệ thống vừa cập nhật|đã cập nhật hệ thống|lịch sử thay đổi/i.test(title+' '+message)) return 'update';
   if(raw==='schedule'||n?.urgent&&n?.game) return 'schedule';
   if(raw==='win'||raw==='ledger'||raw==='purchase') return raw;
-  if(raw==='donate'||/donate đã|xác nhận donate|hỗ trợ đổi máy/i.test(title+' '+message)) return 'donate';
   if(raw==='copy'||raw==='journal') return raw;
   return raw||'info';
 }
-function isNotificationHiddenByMode(n){
-  const type=resolveNotificationType(n);
-  return (type==='donate'&&!isDonateEnabled())||(type==='update'&&!isVersionCheckEnabled());
-}
 function getVisibleNotifications(items=getNotifications()){
-  return (items||[]).filter(n=>!isNotificationHiddenByMode(n));
+  return Array.isArray(items) ? items : [];
 }
 function getNotificationCardAction(n){
   const type=resolveNotificationType(n);
-  if(type==='update') return 'notif-jump-changelog';
   if(type==='win'||type==='ledger'||type==='purchase') return 'notif-jump-ledger';
-  if(type==='donate') return 'open-donate-from-notif';
   if(type==='schedule') return 'notif-quick-add';
   if(type==='copy'||type==='journal') return 'notif-jump-journal';
   return '';
@@ -2114,10 +2102,8 @@ function renderNotificationPopup(){
     ].filter(Boolean).join(' ');
     const dKey=n.meta?.dedupKey||n.id||'';
     let cta='';
-    if(resolvedType==='update') cta=`<button type="button" class="notif-cta" data-action="notif-jump-changelog">Xem thay đổi →</button>`;
-    else if(resolvedType==='win'||resolvedType==='ledger'||resolvedType==='purchase') cta=`<button type="button" class="notif-cta" data-action="notif-jump-ledger">Mở Sổ lưu →</button>`;
+    if(resolvedType==='win'||resolvedType==='ledger'||resolvedType==='purchase') cta=`<button type="button" class="notif-cta" data-action="notif-jump-ledger">Mở Sổ lưu →</button>`;
     else if(resolvedType==='journal'||resolvedType==='copy') cta=`<button type="button" class="notif-cta" data-action="notif-jump-journal">Xem Nhật ký →</button>`;
-    else if(resolvedType==='donate') cta=`<button type="button" class="notif-cta" data-action="open-donate-from-notif">Mở Donate →</button>`;
     else if(resolvedType==='schedule'&&n.game) cta=`<button type="button" class="notif-cta" data-action="notif-quick-add" data-game="${escapeAttr(n.game)}" data-date="${escapeAttr(VNTime.dateStr())}" data-slot="${escapeAttr(n.slot||'')}">Sổ lưu →</button>`;
     const dismissBtn=dKey&&n.id!=='today_sched'?`<button type="button" class="notif-dismiss" data-action="dismiss-notif" data-key="${escapeAttr(dKey)}" data-idx="${idx}" aria-label="Ẩn thông báo">✕</button>`:'';
     const cardAction=getNotificationCardAction(n);
@@ -2131,48 +2117,7 @@ function renderNotificationPopup(){
       <div class="notif-item-meta"><span>${rel?`${escapeHtml(rel)} · `:''}${time?`${escapeHtml(time)} VN`:''}</span>${cta}</div>
     </div>`;
   }).join(''):'<div class="notification-item">Chưa có thông báo.</div>';
-  const verEnabled=typeof isVersionCheckEnabled==='function'?isVersionCheckEnabled():true;
-  const verDot=verEnabled&&typeof shouldShowVersionDot==='function'&&shouldShowVersionDot();
-  const verLabel=(typeof APP_VERSION!=='undefined'&&APP_VERSION&&APP_VERSION!=='off')?`V${APP_VERSION}`:'';
-  const verFooterHtml=!verEnabled?'':`<div class="notif-version-footer${verDot?' has-update-dot':''}">
-    <div class="notif-donate-top">
-      <span class="notif-version-title">🏷️ Phiên bản: <code>${escapeHtml(verLabel||'—')}</code>${verDot?' <span class="version-red-dot" title="Có cập nhật mới"></span>':''}</span>
-    </div>
-    <div class="notif-donate-actions">
-      <button type="button" class="notif-version-btn" data-action="notif-jump-changelog">📋 Xem thay đổi</button>
-      <button type="button" class="notif-version-btn is-check" data-action="check-app-update">🔄 Kiểm tra mới</button>
-    </div>
-  </div>`;
-  const donateEnabled=typeof isDonateEnabled==='function'?isDonateEnabled():true;
-  const donateDetail=donateEnabled?getDonateDetailState():null;
-  const donatedInfo=donateEnabled?getDonateState():null;
-  const devCode=donateEnabled?getOrCreateDeviceCode():'';
-  const donateFooterHtml=!donateEnabled?'':(donatedInfo?`<div class="notif-donate-footer is-donated">
-    <div class="notif-donate-top">
-      <span class="notif-donate-title">🎉 Đã xác nhận ủng hộ!</span>
-    </div>
-    <div class="notif-donate-desc">${escapeHtml(donatedInfo.donorName||'Nhà hảo tâm')}${donatedInfo.amount?` · ${Number(donatedInfo.amount).toLocaleString('vi-VN')}đ`:''} · Mã: <code>${escapeHtml(devCode)}</code></div>
-    <div class="notif-donate-actions">
-      <button type="button" class="notif-donate-btn" data-action="open-donate-from-notif">📱 Xem chi tiết / Ủng hộ thêm</button>
-    </div>
-  </div>`:(donateDetail&&donateDetail.status==='pending'?`<div class="notif-donate-footer">
-    <div class="notif-donate-top">
-      <span class="notif-donate-title">⏳ Đang chờ Superadmin duyệt Donate</span>
-    </div>
-    <div class="notif-donate-desc">Mã máy <code>${escapeHtml(devCode)}</code>${donateDetail.donorName?` · ${escapeHtml(donateDetail.donorName)}`:''} đang chờ Superadmin xác nhận.</div>
-    <div class="notif-donate-actions">
-      <button type="button" class="notif-donate-btn" data-action="open-donate-from-notif">📱 Xem trạng thái / Hỗ trợ</button>
-    </div>
-  </div>`:`<div class="notif-donate-footer">
-    <div class="notif-donate-top">
-      <span class="notif-donate-title">💖 Ủng hộ duy trì hệ thống</span>
-    </div>
-    <div class="notif-donate-desc">Quét QR &amp; gửi kèm mã máy <code>${escapeHtml(devCode)}</code> để Superadmin kích hoạt Donate ✓.</div>
-    <div class="notif-donate-actions">
-      <button type="button" class="notif-donate-btn" data-action="open-donate-from-notif">📱 Mở QR &amp; Gửi xác nhận</button>
-    </div>
-  </div>`));
-  box.innerHTML=`${headHtml}${cdHtml}<div class="notif-scroll-body">${cardsHtml}</div>${verFooterHtml}${donateFooterHtml}`;
+  box.innerHTML=`${headHtml}${cdHtml}<div class="notif-scroll-body">${cardsHtml}</div>`;
   markAllNotificationsSeen(Date.now());
   refreshDrawLamp(null,null,all);
 }
@@ -2192,12 +2137,14 @@ function toggleNotificationList(){
   if(!box.classList.contains('hidden')){
     box.classList.add('hidden');
     if(lamp) lamp.setAttribute('aria-expanded','false');
+    window.dispatchEvent(new CustomEvent('cvn:notif-close'));
     return;
   }
   positionNotificationList(box);
   renderNotificationPopup();
   box.classList.remove('hidden');
   if(lamp) lamp.setAttribute('aria-expanded','true');
+  window.dispatchEvent(new CustomEvent('cvn:notif-open', { detail: { rect: box.getBoundingClientRect() } }));
 }
 Actions['toggle-notification-list']=toggleNotificationList;
 Actions['mark-notifs-read']=function(){
@@ -2220,17 +2167,14 @@ Actions['dismiss-notif']=function(el){
 Actions['notif-jump-ledger']=function(){
   document.getElementById('notificationList')?.classList.add('hidden');
   document.getElementById('drawLamp')?.setAttribute('aria-expanded','false');
+  window.dispatchEvent(new CustomEvent('cvn:notif-close'));
   openHub('ledger');
 };
 Actions['notif-jump-journal']=function(){
   document.getElementById('notificationList')?.classList.add('hidden');
   document.getElementById('drawLamp')?.setAttribute('aria-expanded','false');
+  window.dispatchEvent(new CustomEvent('cvn:notif-close'));
   Actions['open-history']?.();
-};
-Actions['notif-jump-changelog']=function(){
-  document.getElementById('notificationList')?.classList.add('hidden');
-  document.getElementById('drawLamp')?.setAttribute('aria-expanded','false');
-  Actions['open-changelog']?.();
 };
 Actions['notif-quick-add']=function(el){
   const g=el.dataset.game||CVN.currentType, d=el.dataset.date||VNTime.dateStr(), s=el.dataset.slot||'';
@@ -2239,454 +2183,6 @@ Actions['notif-quick-add']=function(el){
   Hub._prefill={ game:g, text:'', date:d, slot:s, drawTime:(g==='lotto'?(s==='13h'?'13h00':'21h00'):'18h15'), note:'' };
   openHub('ledger');
 };
-const DEVICE_CODE_STORAGE_KEY='cvn_device_code_v1';
-const DONATE_VERIFIED_CACHE_PREFIX='cvn_donate_verified_v2_';
-function sanitizeDeviceCode(raw){
-  const clean=String(raw||'').trim().toUpperCase().replace(/[^A-Z0-9-]/g,'');
-  return /^CVN-[A-Z0-9]{4,12}(-[A-Z0-9]{2,6})?$/.test(clean)?clean:'';
-}
-function generateDeviceCode(){
-  const alphabet='23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
-  const pick=len=>{
-    let out='';
-    if(typeof crypto!=='undefined'&&crypto.getRandomValues){
-      const arr=new Uint32Array(len); crypto.getRandomValues(arr);
-      for(let i=0;i<len;i++) out+=alphabet[arr[i]%alphabet.length];
-    } else {
-      for(let i=0;i<len;i++) out+=alphabet[Math.floor(Math.random()*alphabet.length)];
-    }
-    return out;
-  };
-  return `CVN-${pick(6)}-${pick(2)}`;
-}
-function getOrCreateDeviceCode(){
-  if(CVN._cachedDeviceCode) return CVN._cachedDeviceCode;
-  try{
-    const saved=sanitizeDeviceCode(localStorage.getItem(DEVICE_CODE_STORAGE_KEY));
-    if(saved){ CVN._cachedDeviceCode=saved; return saved; }
-    const created=generateDeviceCode();
-    localStorage.setItem(DEVICE_CODE_STORAGE_KEY,created);
-    CVN._cachedDeviceCode=created;
-    return created;
-  }catch{
-    CVN._cachedDeviceCode=generateDeviceCode();
-    return CVN._cachedDeviceCode;
-  }
-}
-function donateVerifiedCacheKey(deviceCode=getOrCreateDeviceCode()){
-  return DONATE_VERIFIED_CACHE_PREFIX+deviceCode;
-}
-function formatVndAmount(amount){
-  const num=Number(amount);
-  return Number.isFinite(num)&&num>0?`${Math.round(num).toLocaleString('vi-VN')}đ`:'—';
-}
-function formatVnDateTime(ts){
-  if(!ts) return '';
-  try{
-    const d=new Date(ts);
-    return `${VNTime.timeStr(d).slice(0,5)} · ${VNTime.dateStr(d)}`;
-  }catch{ return ''; }
-}
-function getClientAgentSummary(){
-  const ua=String(navigator.userAgent||'');
-  const os=/Windows/i.test(ua)?'Windows':(/Android/i.test(ua)?'Android':(/iPhone|iPad|iPod/i.test(ua)?'iOS':(/Mac OS X/i.test(ua)?'macOS':(/Linux/i.test(ua)?'Linux':'Khác'))));
-  const br=/Edg/i.test(ua)?'Edge':(/Chrome/i.test(ua)?'Chrome':(/Firefox/i.test(ua)?'Firefox':(/Safari/i.test(ua)?'Safari':'Browser')));
-  return `${br} · ${os}`;
-}
-function saveVerifiedDonateCache(deviceCode, data){
-  try{
-    if(data&&data.status==='approved'){
-      localStorage.setItem(donateVerifiedCacheKey(deviceCode),JSON.stringify({
-        status:'approved',
-        deviceCode,
-        donorName:data.donorName||'',
-        amount:Number(data.amount)||0,
-        approvedAt:data.approvedAt||data.updatedAt||Date.now(),
-        approvedBy:data.approvedBy||'daica',
-        transferredFromDeviceCode:data.transferredFromDeviceCode||''
-      }));
-    } else {
-      localStorage.removeItem(donateVerifiedCacheKey(deviceCode));
-    }
-  }catch{}
-}
-function getDonateDetailState(){
-  const deviceCode=getOrCreateDeviceCode();
-  if(CVN.donateDeviceState&&typeof CVN.donateDeviceState==='object'){
-    return CVN.donateDeviceState;
-  }
-  try{
-    const raw=localStorage.getItem(donateVerifiedCacheKey(deviceCode));
-    if(!raw) return null;
-    const parsed=JSON.parse(raw);
-    return parsed&&parsed.status==='approved'?parsed:null;
-  }catch{ return null; }
-}
-const DEFAULT_DONATE_CONFIG={
-  mode:'off',
-  qrImage:'images/donate.png',
-  title:'Ủng hộ phát triển CVN System',
-  description:'Mỗi sự ủng hộ qua mã QR là nguồn động lực thực tế giúp nhà phát triển duy trì máy chủ và nâng cấp hệ thống. Trạng thái Đã donate chỉ bật sau khi Superadmin xác nhận đúng mã thiết bị của máy này.',
-  qrCaption:'Quét mã QR bên trên, sau đó điền tên & số tiền để gửi xác nhận về Superadmin.',
-  presetAmounts:[20000,50000,100000,200000,500000]
-};
-function getDonateConfig(){
-  const ext=(typeof window!=='undefined'&&window.CVN_DONATE_CONFIG&&typeof window.CVN_DONATE_CONFIG==='object')?window.CVN_DONATE_CONFIG:{};
-  return {
-    ...DEFAULT_DONATE_CONFIG,
-    ...ext,
-    mode:String(ext.mode||DEFAULT_DONATE_CONFIG.mode||'off').toLowerCase()==='off'?'off':'on',
-    presetAmounts:Array.isArray(ext.presetAmounts)&&ext.presetAmounts.length?ext.presetAmounts:DEFAULT_DONATE_CONFIG.presetAmounts
-  };
-}
-function isDonateEnabled(){
-  return !!(typeof window!=='undefined'&&window.CVN_DONATE_CONFIG&&typeof window.CVN_DONATE_CONFIG==='object')
-    &&getDonateConfig().mode!=='off';
-}
-function applyDonateModeUI(){
-  const cfg=getDonateConfig();
-  const enabled=cfg.mode!=='off';
-  document.documentElement.dataset.donate=enabled?'on':'off';
-  const isSup=typeof isSuperUser==='function'?isSuperUser():(CVN.user?.role==='superadmin');
-  const donateBox=document.getElementById('adminDonateBox');
-  if(donateBox) donateBox.classList.toggle('hidden',!(enabled&&isSup));
-  const donateQuickBar=document.getElementById('adminDonateQuickBar');
-  if(donateQuickBar) donateQuickBar.classList.toggle('hidden',!(enabled&&isSup));
-  const titleTextEl=document.getElementById('donateCardTitleText');
-  if(titleTextEl) titleTextEl.textContent='✨ '+(cfg.title||DEFAULT_DONATE_CONFIG.title);
-  const descEl=document.getElementById('donateDescText');
-  if(descEl) descEl.textContent=cfg.description||DEFAULT_DONATE_CONFIG.description;
-  const capEl=document.getElementById('donateQrCaptionText');
-  if(capEl) capEl.textContent=cfg.qrCaption||DEFAULT_DONATE_CONFIG.qrCaption;
-  const qrImg=document.getElementById('donateQrImage');
-  if(qrImg&&cfg.qrImage&&qrImg.getAttribute('src')!==cfg.qrImage) qrImg.setAttribute('src',cfg.qrImage);
-  const presetsWrap=document.querySelector('.donate-amount-presets');
-  if(presetsWrap&&Array.isArray(cfg.presetAmounts)&&cfg.presetAmounts.length){
-    presetsWrap.innerHTML=cfg.presetAmounts.map(a=>{
-      const n=Math.max(1000,Math.round(Number(a)||0));
-      return `<button type="button" class="donate-preset-chip" data-action="set-donate-amount" data-amount="${n}">${n.toLocaleString('vi-VN')}đ</button>`;
-    }).join('');
-  }
-  if(!enabled){
-    closeDonateModal();
-    const donateModal=document.getElementById('donateModalOverlay');
-    if(donateModal){ donateModal.style.display='none'; donateModal.classList.remove('is-open'); }
-    if(CVN._donateDeviceRef){ try{ CVN._donateDeviceRef.off('value'); }catch{} CVN._donateDeviceRef=null; }
-    if(typeof stopDonateAdminPanel==='function') stopDonateAdminPanel();
-    if(typeof renderAdminDonatePanel==='function') renderAdminDonatePanel();
-    CVN.donateDeviceState=null;
-    CVN.donateAdminReqs=[];
-    CVN.donateAdminDevices={};
-    if(CVN.user?.name&&typeof recalcLocalNotifications==='function') recalcLocalNotifications('donate-mode');
-  }
-  if(typeof renderAdminAudit==='function') renderAdminAudit(CVN.adminAuditPage||1);
-}
-function getDonateState(){
-  const detail=getDonateDetailState();
-  if(!detail||detail.status!=='approved') return null;
-  const at=detail.approvedAt||detail.updatedAt||detail.requestedAt||0;
-  return {
-    donated:true,
-    deviceCode:detail.deviceCode||getOrCreateDeviceCode(),
-    donorName:detail.donorName||'',
-    amount:Number(detail.amount)||0,
-    approvedBy:detail.approvedBy==='Đại ca'||detail.approvedBy==='Đại ca tối cao'?'Superadmin':(detail.approvedBy||'Superadmin'),
-    at,
-    atStr:at?formatVnDateTime(at):''
-  };
-}
-function setDonateModalTab(tab){
-  if(!isDonateEnabled()) return;
-  CVN.donateModalTab=(tab==='support')?'support':'confirm';
-  const isSup=CVN.donateModalTab==='support';
-  document.getElementById('donateTabConfirmBtn')?.classList.toggle('active',!isSup);
-  document.getElementById('donateTabSupportBtn')?.classList.toggle('active',isSup);
-  document.getElementById('donateConfirmPanel')?.classList.toggle('hidden',isSup);
-  document.getElementById('donateSupportPanel')?.classList.toggle('hidden',!isSup);
-  const newDevInp=document.getElementById('donateNewDeviceReadonly');
-  if(newDevInp) newDevInp.value=getOrCreateDeviceCode();
-}
-function syncDonateUI(){
-  applyDonateModeUI();
-  if(!isDonateEnabled()){
-    const nl=document.getElementById('notificationList');
-    if(nl&&!nl.classList.contains('hidden')) renderNotificationPopup();
-    return;
-  }
-  const deviceCode=getOrCreateDeviceCode();
-  const detail=getDonateDetailState();
-  const info=getDonateState();
-  const isPending=!!(detail&&(detail.status==='pending'||detail.pendingStatus==='pending'));
-  const isRejected=!!(!info&&detail&&(detail.status==='rejected'||detail.status==='revoked'));
-
-  const codeEl=document.getElementById('donateDeviceCodeText');
-  if(codeEl) codeEl.textContent=deviceCode;
-  const newDevInp=document.getElementById('donateNewDeviceReadonly');
-  if(newDevInp) newDevInp.value=deviceCode;
-  const warnBox=document.getElementById('donateLoginWarnBox');
-  if(warnBox) warnBox.classList.toggle('hidden',!!(CVN.auth?.currentUser&&CVN.user?.role&&CVN.user.role!=='guest'));
-
-  const banner=document.getElementById('donateStatusBanner');
-  if(banner){
-    banner.classList.remove('is-pending','is-approved','is-rejected');
-    if(info){
-      banner.classList.add('is-approved');
-      banner.innerHTML=`✅ <b>Đã xác nhận Donate</b> · Người gửi: <b>${escapeHtml(info.donorName||'—')}</b> · Số tiền: <b style="color:var(--green)">${escapeHtml(formatVndAmount(info.amount))}</b>${detail?.transferredFromDeviceCode?` · Chuyển từ mã cũ <code>${escapeHtml(detail.transferredFromDeviceCode)}</code>`:''}`;
-    } else if(isPending){
-      banner.classList.add('is-pending');
-      const pType=detail.pendingType==='support_transfer'||detail.requestType==='support_transfer'?'yêu cầu hỗ trợ đổi máy':'xác nhận Donate';
-      const pAmt=detail.pendingAmount||detail.amount;
-      const pName=detail.pendingDonorName||detail.donorName;
-      banner.innerHTML=`⏳ <b>Đang chờ Superadmin duyệt ${pType}</b>${pName?` · Tên: <b>${escapeHtml(pName)}</b>`:''}${pAmt?` · Số tiền: <b>${escapeHtml(formatVndAmount(pAmt))}</b>`:''}${detail.oldDeviceCode?` · Mã cũ: <code>${escapeHtml(detail.oldDeviceCode)}</code>`:''}.`;
-    } else if(isRejected){
-      banner.classList.add('is-rejected');
-      const stLabel=detail.status==='revoked'?'Xác nhận trước đó đã bị thu hồi':'Yêu cầu trước đó chưa được duyệt';
-      banner.innerHTML=`❌ <b>${stLabel}</b>${detail.rejectReason?` — Lý do: ${escapeHtml(detail.rejectReason)}`:''}. Bạn có thể kiểm tra lại thông tin và gửi lại.`;
-    } else {
-      banner.textContent='⚪ Máy này chưa được xác nhận Donate. Sau khi chuyển khoản, hãy gửi Tên & Số tiền để Superadmin duyệt.';
-    }
-  }
-
-  const tyCard=document.getElementById('donateThankYouCard');
-  const tyDesc=document.getElementById('donateThankYouDesc');
-  const tyTime=document.getElementById('donateThankYouTime');
-  const confirmBtn=document.getElementById('btnConfirmDonate');
-  if(tyCard) tyCard.classList.toggle('is-visible',!!info);
-  if(tyDesc&&info){
-    tyDesc.innerHTML=`Cảm ơn <b>${escapeHtml(info.donorName||'bạn')}</b> đã ủng hộ <b style="color:var(--green)">${escapeHtml(formatVndAmount(info.amount))}</b> cho mã thiết bị <code>${escapeHtml(deviceCode)}</code>!`;
-  }
-  const approver=info?.approvedBy==='Đại ca'||info?.approvedBy==='Đại ca tối cao'?'Superadmin':(info?.approvedBy||'Superadmin');
-  if(tyTime) tyTime.textContent=info?.atStr?`Xác nhận bởi ${approver} lúc ${info.atStr}`:'';
-  if(confirmBtn) confirmBtn.textContent=info?'📨 Gửi xác nhận ủng hộ thêm':'📨 Gửi xác nhận về Superadmin';
-
-  const nl=document.getElementById('notificationList');
-  if(nl&&!nl.classList.contains('hidden')) renderNotificationPopup();
-}
-function startDonateWatcher(){
-  if(CVN._donateDeviceRef){ try{ CVN._donateDeviceRef.off('value'); }catch{} CVN._donateDeviceRef=null; }
-  if(!isDonateEnabled()) return;
-  if(!CVN.db||!CVN.auth?.currentUser) return;
-  const deviceCode=getOrCreateDeviceCode();
-  const ref=CVN.db.ref('donate_devices/'+deviceCode);
-  CVN._donateDeviceRef=ref;
-  ref.on('value',snap=>{
-    const val=snap.val();
-    const prevStatus=CVN.donateDeviceState?.status||'';
-    CVN.donateDeviceState=val&&typeof val==='object'?{ deviceCode, ...val }:null;
-    saveVerifiedDonateCache(deviceCode,CVN.donateDeviceState);
-    syncDonateUI();
-    if(val&&val.status==='approved'&&prevStatus&&prevStatus!=='approved'){
-      Utils.toast(`Superadmin đã xác nhận Donate cho thiết bị ${deviceCode}!`,'success',5500);
-      addNotification('donate','💖 Donate đã được Superadmin xác nhận!',`Thiết bị ${deviceCode} (${val.donorName||''} · ${formatVndAmount(val.amount)}) đã được duyệt.`,{ dedupKey:'donate_approved_'+deviceCode });
-    }
-  },err=>{
-    console.warn('Donate device watch:',err?.message||err);
-  });
-}
-function openDonateModal(defaultTab='confirm'){
-  if(!isDonateEnabled()) return;
-  closeOtherModals('donate');
-  const ov=document.getElementById('donateModalOverlay'), box=document.getElementById('donateModalBox');
-  if(!ov||!box) return;
-  box.style.left=''; box.style.top=''; box.style.transform='';
-  setDonateModalTab(defaultTab);
-  syncDonateUI();
-  ov.style.display='flex';
-  const instant=document.documentElement.classList.contains('perf')||window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if(instant){ ov.classList.add('is-open'); return; }
-  requestAnimationFrame(()=>{ requestAnimationFrame(()=>ov.classList.add('is-open')); });
-}
-function closeDonateModal(){
-  const ov=document.getElementById('donateModalOverlay');
-  if(!ov||ov.style.display==='none') return;
-  ov.classList.remove('is-open');
-  const instant=document.documentElement.classList.contains('perf')||window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if(instant){ ov.style.display='none'; return; }
-  setTimeout(()=>{ if(!ov.classList.contains('is-open')) ov.style.display='none'; },240);
-}
-async function submitDonateRequest(){
-  if(!isDonateEnabled()) return;
-  if(!CVN.db||!CVN.auth?.currentUser||!CVN.user?.uid){
-    Utils.toast('Vui lòng đăng nhập hệ thống (kể cả tài khoản xemchung) để gửi xác nhận về Superadmin!','warning',5000);
-    return;
-  }
-  const nameEl=document.getElementById('donateDonorName');
-  const amtEl=document.getElementById('donateAmountInput');
-  const noteEl=document.getElementById('donateNoteInput');
-  const btn=document.getElementById('btnConfirmDonate');
-  const donorName=(nameEl?.value||'').trim().slice(0,60);
-  const amount=Math.round(Number(amtEl?.value||0));
-  const note=(noteEl?.value||'').trim().slice(0,160);
-  if(!donorName||donorName.length<2){ Utils.toast('Vui lòng nhập Tên người ủng hộ (tối thiểu 2 ký tự).','warning'); nameEl?.focus(); return; }
-  if(!Number.isFinite(amount)||amount<1000){ Utils.toast('Vui lòng nhập số tiền hợp lệ (tối thiểu 1.000đ).','warning'); amtEl?.focus(); return; }
-
-  const deviceCode=getOrCreateDeviceCode();
-  const now=Date.now();
-  const prevApproved=CVN.donateDeviceState?.status==='approved';
-  const origText=btn?.textContent||'';
-  if(btn){ btn.disabled=true; btn.textContent='⏳ ĐANG GỬI...'; }
-  try{
-    const reqRef=CVN.db.ref('donate_requests').push();
-    const reqId=reqRef.key;
-    const reqPayload={
-      requestType:'donate',
-      deviceCode,
-      donorName,
-      amount,
-      note,
-      accountUsername:CVN.user.name||'member',
-      uid:CVN.user.uid,
-      status:'pending',
-      createdAt:now,
-      userAgentSummary:getClientAgentSummary()
-    };
-    await reqRef.set(reqPayload);
-    const devPatch=prevApproved?{
-      deviceCode,
-      pendingStatus:'pending',
-      pendingType:'donate',
-      pendingDonorName:donorName,
-      pendingAmount:amount,
-      latestRequestId:reqId,
-      updatedAt:now
-    }:{
-      deviceCode,
-      status:'pending',
-      pendingStatus:'pending',
-      requestType:'donate',
-      pendingType:'donate',
-      donorName,
-      pendingDonorName:donorName,
-      amount,
-      pendingAmount:amount,
-      note,
-      accountUsername:CVN.user.name||'member',
-      uid:CVN.user.uid,
-      requestId:reqId,
-      latestRequestId:reqId,
-      requestedAt:now,
-      oldDeviceCode:null,
-      rejectedBy:null,
-      rejectedAt:null,
-      rejectReason:null,
-      updatedAt:now
-    };
-    await CVN.db.ref('donate_devices/'+deviceCode).update(devPatch);
-    if(nameEl) nameEl.value='';
-    if(amtEl) amtEl.value='';
-    if(noteEl) noteEl.value='';
-    Utils.haptic([18,30,18],btn);
-    Utils.toast(`Đã gửi xác nhận Donate (${formatVndAmount(amount)}) kèm mã ${deviceCode} về Superadmin!`,'success',5500);
-    addNotification('donate','⏳ Đã gửi xác nhận Donate',`Mã ${deviceCode} (${donorName} · ${formatVndAmount(amount)}) đang chờ Superadmin xác nhận.`,{ dedupKey:'donate_pending_'+deviceCode });
-    syncDonateUI();
-  }catch(err){
-    Utils.toast('Không gửi được xác nhận lên Firebase: '+(err?.message||err),'error',6000);
-  }finally{
-    if(btn){ btn.disabled=false; btn.textContent=origText||'📨 Gửi xác nhận về Superadmin'; }
-  }
-}
-async function submitDonateSupportRequest(){
-  if(!isDonateEnabled()) return;
-  if(!CVN.db||!CVN.auth?.currentUser||!CVN.user?.uid){
-    Utils.toast('Vui lòng đăng nhập hệ thống (kể cả tài khoản xemchung) để gửi yêu cầu hỗ trợ!','warning',5000);
-    return;
-  }
-  const oldEl=document.getElementById('donateOldDeviceInput');
-  const nameEl=document.getElementById('donateSupportNameInput');
-  const noteEl=document.getElementById('donateSupportNoteInput');
-  const btn=document.getElementById('btnSubmitDonateSupport');
-  const newDeviceCode=getOrCreateDeviceCode();
-  const oldDeviceCode=sanitizeDeviceCode(oldEl?.value||'');
-  const donorName=(nameEl?.value||'').trim().slice(0,60);
-  const note=(noteEl?.value||'').trim().slice(0,180);
-  if(!oldDeviceCode){ Utils.toast('Mã thiết bị cũ không hợp lệ (định dạng VD: CVN-XXXXXX-XX).','warning',4500); oldEl?.focus(); return; }
-  if(oldDeviceCode===newDeviceCode){ Utils.toast('Mã thiết bị cũ đang trùng với mã máy hiện tại!','warning'); oldEl?.focus(); return; }
-  if(!donorName||donorName.length<2){ Utils.toast('Vui lòng nhập Tên người đã donate để Superadmin đối soát.','warning'); nameEl?.focus(); return; }
-
-  const now=Date.now();
-  const prevApproved=CVN.donateDeviceState?.status==='approved';
-  const origText=btn?.textContent||'';
-  if(btn){ btn.disabled=true; btn.textContent='⏳ ĐANG GỬI...'; }
-  try{
-    const reqRef=CVN.db.ref('donate_requests').push();
-    const reqId=reqRef.key;
-    await reqRef.set({
-      requestType:'support_transfer',
-      deviceCode:newDeviceCode,
-      oldDeviceCode,
-      donorName,
-      amount:0,
-      note,
-      accountUsername:CVN.user.name||'member',
-      uid:CVN.user.uid,
-      status:'pending',
-      createdAt:now,
-      userAgentSummary:getClientAgentSummary()
-    });
-    const devPatch=prevApproved?{
-      deviceCode:newDeviceCode,
-      pendingStatus:'pending',
-      pendingType:'support_transfer',
-      oldDeviceCode,
-      latestRequestId:reqId,
-      updatedAt:now
-    }:{
-      deviceCode:newDeviceCode,
-      status:'pending',
-      pendingStatus:'pending',
-      requestType:'support_transfer',
-      pendingType:'support_transfer',
-      oldDeviceCode,
-      donorName,
-      pendingDonorName:donorName,
-      note,
-      accountUsername:CVN.user.name||'member',
-      uid:CVN.user.uid,
-      requestId:reqId,
-      latestRequestId:reqId,
-      requestedAt:now,
-      amount:0,
-      rejectedBy:null,
-      rejectedAt:null,
-      rejectReason:null,
-      updatedAt:now
-    };
-    await CVN.db.ref('donate_devices/'+newDeviceCode).update(devPatch);
-    if(oldEl) oldEl.value='';
-    if(nameEl) nameEl.value='';
-    if(noteEl) noteEl.value='';
-    Utils.haptic([18,30,18],btn);
-    Utils.toast(`Đã gửi yêu cầu đối soát từ mã cũ ${oldDeviceCode} sang máy mới ${newDeviceCode}!`,'success',6000);
-    addNotification('donate','🔄 Đã gửi hỗ trợ đổi máy Donate',`Đối soát từ ${oldDeviceCode} → ${newDeviceCode} đang chờ Superadmin duyệt.`,{ dedupKey:'donate_support_'+newDeviceCode });
-    syncDonateUI();
-  }catch(err){
-    Utils.toast('Không gửi được yêu cầu hỗ trợ: '+(err?.message||err),'error',6000);
-  }finally{
-    if(btn){ btn.disabled=false; btn.textContent=origText||'🆘 Gửi yêu cầu đối soát'; }
-  }
-}
-Actions['open-donate']=function(){ openDonateModal('confirm'); };
-Actions['close-donate']=function(){ closeDonateModal(); };
-Actions['open-donate-from-notif']=function(){
-  if(!isDonateEnabled()) return;
-  document.getElementById('notificationList')?.classList.add('hidden');
-  document.getElementById('drawLamp')?.setAttribute('aria-expanded','false');
-  openDonateModal('confirm');
-};
-Actions['switch-donate-tab']=function(el){ setDonateModalTab(el?.dataset?.tab||'confirm'); };
-Actions['copy-device-code']=function(){
-  if(!isDonateEnabled()) return;
-  const code=getOrCreateDeviceCode();
-  Utils.copyText(code,`Đã sao chép mã thiết bị: ${code}`);
-};
-Actions['set-donate-amount']=function(el){
-  if(!isDonateEnabled()) return;
-  const amtInp=document.getElementById('donateAmountInput');
-  if(amtInp){ amtInp.value=el?.dataset?.amount||''; amtInp.focus(); }
-};
-Actions['confirm-donate']=function(){ submitDonateRequest(); };
-Actions['confirm-donate-inline']=function(){ openDonateModal('confirm'); };
-Actions['submit-donate-support']=function(){ submitDonateSupportRequest(); };
 function getTodayDrawSchedule(now=new Date()){
   const weekday=VNTime.parts(now).weekday;
   const games=[];
@@ -2745,7 +2241,7 @@ function recalcLocalNotifications(source='auto'){
   const prevByKey=new Map();
   prevItems.forEach(n=>{ const dk=n?.meta?.dedupKey; if(dk&&!prevByKey.has(dk)) prevByKey.set(dk,n); });
   const dismissed=getDismissedNotifMap();
-  const existing=prevItems.filter(n=>['copy','purchase','manual','journal'].includes(n.type)&&!isNotificationHiddenByMode(n));
+  const existing=prevItems.filter(n=>['copy','purchase','manual','journal'].includes(n.type));
   const generated=[]; let hasNewAlert=false;
   const upcoming=getUpcomingDrawAlerts(new Date(),entries);
   upcoming.forEach(a=>{
@@ -2821,11 +2317,10 @@ function refreshDrawLamp(_snap=null,_upcoming=null,_notifications=null){
   lamp.dataset.todayLabel=label;
   const notifications=getVisibleNotifications(_notifications||getNotifications());
   const unread=getUnreadNotifCount(notifications);
-  const verBadgeDot=(unread===0&&typeof shouldShowVersionDot==='function'&&shouldShowVersionDot())?1:0;
-  const totalBadge=unread+verBadgeDot;
-  lamp.classList.toggle('on',notifications.length>0||stats.purchased>0||stats.winners>0||upcoming.length>0||schedule.length>0||verBadgeDot>0);
+  const totalBadge=unread;
+  lamp.classList.toggle('on',notifications.length>0||stats.purchased>0||stats.winners>0||upcoming.length>0||schedule.length>0);
   lamp.classList.toggle('win',stats.winners>0);
-  lamp.classList.toggle('urgent',(stats.winners===0&&upcoming.length>0)||verBadgeDot>0);
+  lamp.classList.toggle('urgent',stats.winners===0&&upcoming.length>0);
   if(badge){
     if(totalBadge>0){
       badge.textContent=totalBadge>9?'9+':String(totalBadge);
@@ -2908,7 +2403,7 @@ async function clearFirebaseTransientState(opts={}){
 }
 function stopAllDbListeners(){
   if(CVN._matrixSyncFallbackTimer){ clearTimeout(CVN._matrixSyncFallbackTimer); CVN._matrixSyncFallbackTimer=null; }
-  ['_matrixSyncRef','_accessWatchRef','_adminUaRef','_adminAccRef','_adminLogRef','_adminAuditRef','_adminReqRef','_memberLogRef','_memberReqRef','_donateDeviceRef','_adminDonateReqRef','_adminDonateDevRef'].forEach(k=>{
+  ['_matrixSyncRef','_accessWatchRef','_adminUaRef','_adminAccRef','_adminLogRef','_adminAuditRef','_adminReqRef','_memberLogRef','_memberReqRef'].forEach(k=>{
     if(CVN[k]){ try{ CVN[k].off('value'); }catch{} CVN[k]=null; }
   });
 }
@@ -3138,14 +2633,12 @@ function initSessionServices(){
   setResultDrawerOpen(false);
   startSyncingDatabase();
   startUserAccessWatcher();
-  if(typeof startDonateWatcher==='function') startDonateWatcher();
   if(typeof loadAdminPanels==='function'&&(CVN.user.role==='admin'||CVN.user.role==='superadmin')) loadAdminPanels();
   if(typeof loadMemberLogs==='function'&&CVN.user.role==='member') loadMemberLogs();
   if(typeof loadMemberChangeRequests==='function'&&CVN.user.role==='member'&&CVN.user.name!=='xemchung') loadMemberChangeRequests();
   resetIdleTimer(true);
   CVN._reconcileDone=false;
   if(typeof recalcLocalNotifications==='function') recalcLocalNotifications('login'); else refreshDrawLamp();
-  if(typeof syncDonateUI==='function') syncDonateUI();
 }
 async function onLoginSuccess(username,role,firebaseUser,opts={}){
   const restored=!!opts.restored;
@@ -3165,7 +2658,6 @@ async function onLoginSuccess(username,role,firebaseUser,opts={}){
   applyRoleUI(role,username);
   CVN._sessionLogPromise = opts.deferLog ? Promise.resolve() : (restored ? resumeSessionLog() : startSessionLog());
   initSessionServices();
-  if(typeof handlePostLoginVersionNotice==='function') handlePostLoginVersionNotice();
   if(!restored) Utils.toast(`Xin chào ${username}!`,'success',2500);
 }
 function stopUserAccessWatcher(){
@@ -3240,7 +2732,6 @@ function applyRoleUI(role,username){
     if(adminOpt) adminOpt.disabled=(role!=='superadmin');
     if(role!=='superadmin') els.newAccRole.value='member';
   }
-  const donateOn=typeof isDonateEnabled==='function'?isDonateEnabled():true;
   if(role==='superadmin'){
     if(els.adminDeleteBtn) els.adminDeleteBtn.classList.remove('hidden');
     if(els.adminUpdateBox) els.adminUpdateBox.classList.remove('hidden');
@@ -3255,11 +2746,6 @@ function applyRoleUI(role,username){
     if(els.reqNewUserWrap) els.reqNewUserWrap.classList.remove('hidden');
     if(els.btnDirect){ els.btnDirect.classList.remove('hidden'); els.btnDirect.textContent='⚡ CẬP NHẬT TÀI KHOẢN'; }
     if(els.btnReq) els.btnReq.classList.add('hidden');
-    const donateBox=document.getElementById('adminDonateBox');
-    if(donateBox) donateBox.classList.toggle('hidden',!donateOn);
-    const donateQuickBar=document.getElementById('adminDonateQuickBar');
-    if(donateQuickBar) donateQuickBar.classList.toggle('hidden',!(donateOn&&role==='superadmin'));
-    if(donateOn&&typeof renderAdminDonatePanel==='function') renderAdminDonatePanel();
     return;
   }
   if(role==='admin'){
@@ -3276,10 +2762,6 @@ function applyRoleUI(role,username){
     if(els.reqNewUserWrap) els.reqNewUserWrap.classList.remove('hidden');
     if(els.btnDirect){ els.btnDirect.classList.remove('hidden'); els.btnDirect.textContent='⚡ ĐỔI TÊN & MẬT KHẨU'; }
     if(els.btnReq) els.btnReq.classList.add('hidden');
-    const donateBox=document.getElementById('adminDonateBox');
-    if(donateBox) donateBox.classList.add('hidden');
-    const donateQuickBar=document.getElementById('adminDonateQuickBar');
-    if(donateQuickBar) donateQuickBar.classList.add('hidden');
     return;
   }
   if(els.adminDeleteBtn) els.adminDeleteBtn.classList.add('hidden');
@@ -3535,267 +3017,8 @@ function startAuthObserver(){
     }
   });
 }
-function readPendingUpdateNotice(){
-  try{ const raw=localStorage.getItem(APP_PENDING_UPDATE_KEY); return raw?JSON.parse(raw):null; }catch{ return null; }
-}
-function hasExistingAppUserData(){
-  try{
-    const prefixes=['cvn_ledger_v1_','cvn_budget_v1_','cvn_ledger_bk_v1_','cvn_opt_state_v1_','cvn_algo_weights_','cvn_custom_presets_','cvn_embed_urls_','cvn_ui_prefs_','cvn_device_code_v1','cvn_donate_verified_','cvn_notifications_v1_','cvn_offline_data','cvn_last_active','firebase:authUser:'];
-    for(let i=0;i<localStorage.length;i++){
-      const k=localStorage.key(i)||'';
-      if(k===APP_VERSION_KEY) continue;
-      if(prefixes.some(p=>k.startsWith(p))) return true;
-    }
-  }catch{}
-  return false;
-}
-function isVersionCheckEnabled(){
-  const localCfg=(typeof window!=='undefined'&&window.CVN_VERSION_CONFIG&&typeof window.CVN_VERSION_CONFIG==='object')?window.CVN_VERSION_CONFIG:null;
-  const localOn=!!localCfg&&String(localCfg.mode||'on').toLowerCase()!=='off';
-  return APP_VERSION_ENABLED&&localOn&&CVN._versionMode!=='off';
-}
-function shouldShowVersionDot(){
-  if(!isVersionCheckEnabled()) return false;
-  try{
-    if(readPendingUpdateNotice()) return true;
-    const seen=localStorage.getItem(APP_CHANGELOG_SEEN_KEY);
-    return !!(seen&&seen!==APP_VERSION);
-  }catch{ return false; }
-}
-function syncVersionLabels(){
-  const enabled=isVersionCheckEnabled();
-  document.documentElement.dataset.version=enabled?'on':'off';
-  if(!enabled){
-    document.getElementById('loginUpdateBanner')?.classList.add('hidden');
-    const ov=document.getElementById('changelogModalOverlay');
-    if(ov){ ov.style.display='none'; ov.classList.remove('is-open'); }
-    if(CVN.user?.name&&typeof recalcLocalNotifications==='function') recalcLocalNotifications('version-mode');
-  }
-  const nl=document.getElementById('notificationList');
-  if(nl&&!nl.classList.contains('hidden')) renderNotificationPopup();
-  refreshDrawLamp();
-}
-function renderLoginUpdateBanner(){
-  const box=document.getElementById('loginUpdateBanner');
-  if(box) box.classList.add('hidden');
-  syncVersionLabels();
-}
-function renderChangelogModalContent(){
-  const body=document.getElementById('changelogModalBody');
-  if(!body) return;
-  const pending=readPendingUpdateNotice();
-  const donateEnabled=isDonateEnabled();
-  const keptData=donateEnabled?'Cài đặt giao diện và Mã máy Donate':'Cài đặt giao diện';
-  let html=`<div class="changelog-safe-box">🛡️ <b>Cam kết an toàn dữ liệu:</b> Khi cập nhật phiên bản mới hoặc xác thực đăng nhập lại, toàn bộ <b>Sổ lưu, Ngân sách, Trọng số, Preset, Nhật ký, ${keptData}</b> trên thiết bị của bạn được giữ nguyên 100%.</div>`;
-  const list=[...APP_CHANGELOG];
-  if(pending&&Array.isArray(pending.highlights)&&pending.highlights.length&&pending.to===APP_VERSION){
-    list[0]={ version:APP_VERSION, date:list[0]?.date||VNTime.dateStr(), title:pending.title||list[0]?.title||'Cập nhật hệ thống', highlights:pending.highlights };
-  }
-  html+=list.map((item,idx)=>`
-    <div class="changelog-ver-card ${idx===0?'is-latest':''}">
-      <div class="changelog-ver-head">
-        <span class="changelog-ver-tag">V${escapeHtml(item.version)}${idx===0?' · HIỆN TẠI':''}</span>
-        <span class="changelog-ver-date">📅 ${escapeHtml(item.date||'')}</span>
-      </div>
-      <div class="changelog-ver-title">${escapeHtml(item.title||'')}</div>
-      <ul class="changelog-list">${(item.highlights||[]).filter(line=>donateEnabled||!/donate|ủng hộ/i.test(String(line))).map(line=>`<li>${escapeHtml(line)}</li>`).join('')}</ul>
-    </div>
-  `).join('');
-  body.innerHTML=html;
-}
-function openChangelogModal(){
-  if(!isVersionCheckEnabled()) return;
-  renderChangelogModalContent();
-  const ov=document.getElementById('changelogModalOverlay');
-  if(ov) ov.style.display='flex';
-}
-function closeChangelogModal(){
-  const ov=document.getElementById('changelogModalOverlay');
-  if(ov) ov.style.display='none';
-  try{
-    localStorage.setItem(APP_CHANGELOG_SEEN_KEY,APP_VERSION);
-    localStorage.removeItem(APP_PENDING_UPDATE_KEY);
-  }catch{}
-  renderLoginUpdateBanner();
-}
-Actions['open-changelog']=function(){ openChangelogModal(); };
-Actions['close-changelog']=function(){ closeChangelogModal(); };
-Actions['check-app-update']=async function(){
-  if(!isVersionCheckEnabled()) return;
-  if(location.protocol==='file:'){ Utils.toast('Đang chạy từ tệp cục bộ (file://). Hãy mở bản web/PWA để kiểm tra cập nhật trực tuyến.','info',4000); return; }
-  Utils.toast(`Đang kiểm tra phiên bản mới (hiện tại V${APP_VERSION})...`,'info',2200);
-  const res=await checkRemoteAppVersion(true);
-  if(res&&res.status==='disabled') Utils.toast('Tự động kiểm tra cập nhật đang tạm tắt trong version.json.','info',3500);
-  else if(res&&res.status==='latest') Utils.toast(`Bạn đang dùng phiên bản mới nhất V${APP_VERSION}.`,'success',3000);
-  else if(res&&res.status==='offline') Utils.toast('Không kiểm tra được máy chủ lúc này. Kiểm tra lại kết nối mạng.','warning',3500);
-};
-function isReleaseHistoryReset(prev,current){
-  const p=String(prev||'').trim(), c=String(current||'').trim();
-  if(!p||!c||p===c) return false;
-  const a=parseAppVersion(p), b=parseAppVersion(c);
-  if(a.length&&a[0]>=260000&&b.length===1&&b[0]===1) return true;
-  return a.length>=2&&b.length===2&&a[0]===b[0]&&b[1]===1&&isRemoteVersionNewer(p,c);
-}
-function prepareBootVersionTransition(){
-  if(!APP_VERSION_ENABLED){
-    CVN._forceReauthOnBoot=false;
-    syncVersionLabels();
-    return false;
-  }
-  let forceReauth=false;
-  try{
-    const prevVer=localStorage.getItem(APP_VERSION_KEY);
-    const swForce=localStorage.getItem(APP_FORCE_REAUTH_KEY)==='1';
-    const hasLegacy=!prevVer&&hasExistingAppUserData();
-    const releaseReset=isReleaseHistoryReset(prevVer,APP_VERSION);
-    const isUpgrade=((!!prevVer&&prevVer!==APP_VERSION)||hasLegacy)&&!releaseReset;
-    if(swForce) forceReauth=true;
-    if(releaseReset){
-      localStorage.removeItem(APP_PENDING_UPDATE_KEY);
-      localStorage.removeItem('cvn_ver_reload_target');
-      localStorage.removeItem('cvn_ver_reload_at');
-      localStorage.setItem(APP_CHANGELOG_SEEN_KEY,APP_VERSION);
-      try{ sessionStorage.removeItem('cvn_sw_reloading_at'); }catch{}
-    } else if(isUpgrade||swForce){
-      const existing=readPendingUpdateNotice()||{};
-      const nextNotice={
-        from:existing.from||prevVer||'phiên bản trước',
-        to:APP_VERSION,
-        title:existing.title||APP_CHANGELOG[0]?.title||'Cập nhật hệ thống',
-        highlights:Array.isArray(existing.highlights)&&existing.highlights.length?existing.highlights:(APP_CHANGELOG[0]?.highlights||[]),
-        at:Date.now(),
-        requireReauth:forceReauth
-      };
-      localStorage.setItem(APP_PENDING_UPDATE_KEY,JSON.stringify(nextNotice));
-    } else if(!prevVer&&!localStorage.getItem(APP_CHANGELOG_SEEN_KEY)){
-      localStorage.setItem(APP_CHANGELOG_SEEN_KEY,APP_VERSION);
-    }
-    localStorage.setItem(APP_VERSION_KEY,APP_VERSION);
-    localStorage.removeItem(APP_FORCE_REAUTH_KEY);
-    localStorage.removeItem('cvn_sw_updated_pending');
-  }catch{}
-  CVN._forceReauthOnBoot=forceReauth;
-  syncVersionLabels();
-  renderLoginUpdateBanner();
-  return forceReauth;
-}
-function handlePostLoginVersionNotice(){
-  try{
-    if(!isVersionCheckEnabled()) return;
-    const pending=readPendingUpdateNotice();
-    const seen=localStorage.getItem(APP_CHANGELOG_SEEN_KEY);
-    if(pending||(seen&&seen!==APP_VERSION)){
-      const fromText=pending?.from&&pending.from!==APP_VERSION?` (từ V${pending.from})`:'';
-      if(typeof addNotification==='function'){
-        addNotification('update',`🆕 Hệ thống vừa cập nhật V${APP_VERSION}`,`Đã kích hoạt bản mới${fromText}. Bấm Xem thay đổi để đọc nhật ký cập nhật.`,{ dedupKey:'app_update_'+APP_VERSION });
-      }
-      setTimeout(()=>{ if(CVN.user?.name) openChangelogModal(); },380);
-    }
-  }catch{}
-}
-async function purgeAppShellCachesOnly(){
-  try{
-    if('caches' in window){
-      const keys=await caches.keys();
-      await Promise.all(keys.filter(k=>k.indexOf('cvn-app-shell')===0||k.includes('-precache-')).map(k=>caches.delete(k)));
-    }
-  }catch{}
-}
-function parseAppVersion(v){
-  return String(v||'').split(/[^0-9]+/).filter(Boolean).map(Number);
-}
-function isRemoteVersionNewer(remote,local){
-  const a=parseAppVersion(remote), b=parseAppVersion(local);
-  for(let i=0;i<Math.max(a.length,b.length);i++){
-    const x=a[i]||0, y=b[i]||0;
-    if(x!==y) return x>y;
-  }
-  return false;
-}
-let _lastVersionCheckAt=0;
-async function checkRemoteAppVersion(manual=false){
-  if(!APP_VERSION_ENABLED){
-    CVN._versionMode='off';
-    syncVersionLabels();
-    return { status:'disabled', mode:'off', source:'local' };
-  }
-  if(location.protocol==='file:') return { status:'local' };
-  const now=Date.now();
-  if(!manual&&now-_lastVersionCheckAt<15000) return { status:'throttled' };
-  _lastVersionCheckAt=now;
-  try{
-    const url=new URL('./version.json',location.href);
-    url.searchParams.set('t',String(now));
-    const resp=await fetch(url.href,{ cache:'no-store', credentials:'same-origin' });
-    if(!resp.ok) return { status:'offline' };
-    const remote=await resp.json();
-    CVN._versionMode=String(remote?.mode||'on').toLowerCase()==='off'?'off':'on';
-    syncVersionLabels();
-    if(CVN._versionMode==='off') return { status:'disabled', mode:'off' };
-    const remoteVer=String(remote?.version||'').trim();
-    if(!remoteVer||remoteVer===APP_VERSION){
-      try{ localStorage.removeItem('cvn_ver_reload_target'); localStorage.removeItem('cvn_ver_reload_at'); }catch{}
-      return { status:'latest', version:APP_VERSION };
-    }
-    /* Chỉ tự làm mới khi server BÁO BẢN MỚI HƠN. Nếu version.json cũ hơn hoặc lệch
-       định dạng, không reload để tránh vòng lặp tải lại mỗi 15-25 giây. */
-    if(!isRemoteVersionNewer(remoteVer,APP_VERSION)) return { status:'ahead_local', version:APP_VERSION };
-    try{
-      const lastTarget=localStorage.getItem('cvn_ver_reload_target')||'';
-      const lastAt=parseInt(localStorage.getItem('cvn_ver_reload_at')||'0',10)||0;
-      if(!manual&&lastTarget===remoteVer&&now-lastAt<600000) return { status:'loop_guarded', version:remoteVer };
-      localStorage.setItem('cvn_ver_reload_target',remoteVer);
-      localStorage.setItem('cvn_ver_reload_at',String(now));
-    }catch{}
-    const needReauth=remote?.requireReauth===true;
-    try{
-      localStorage.setItem(APP_PENDING_UPDATE_KEY,JSON.stringify({
-        from:APP_VERSION,
-        to:remoteVer,
-        title:String(remote?.title||'Bản cập nhật hệ thống mới'),
-        highlights:Array.isArray(remote?.highlights)?remote.highlights:[],
-        at:now,
-        requireReauth:needReauth
-      }));
-      if(needReauth) localStorage.setItem(APP_FORCE_REAUTH_KEY,'1');
-      else localStorage.removeItem(APP_FORCE_REAUTH_KEY);
-    }catch{}
-    Utils.toast(`Phát hiện phiên bản mới V${remoteVer}! Đang tự động làm mới trang (dữ liệu & phiên làm việc được giữ nguyên)...`,'info',3500);
-    if(needReauth){
-      try{ stopAllDbListeners(); clearLastActive(); setSessionFlag('cvn_explicit_logout',false); setSessionFlag('cvn_session_locked',false); }catch{}
-      try{ await safeAuthSignOut(); }catch{}
-      try{ clearFirebaseWebStorage(true); }catch{}
-    }
-    try{
-      if('serviceWorker' in navigator){
-        const regs=await Promise.race([navigator.serviceWorker.getRegistrations(),new Promise(r=>setTimeout(()=>r([]),800))]);
-        regs.forEach(r=>{ try{ r.update(); }catch{} });
-      }
-    }catch{}
-    await purgeAppShellCachesOnly();
-    try{ sessionStorage.setItem('cvn_sw_reloading_at',String(Date.now())); }catch{}
-    setTimeout(()=>location.reload(),350);
-    return { status:'updating', version:remoteVer };
-  }catch{
-    return { status:'offline' };
-  }
-}
-function startVersionUpdateMonitor(){
-  if(!APP_VERSION_ENABLED||CVN._versionMonitorStarted) return;
-  CVN._versionMonitorStarted=true;
-  setTimeout(()=>checkRemoteAppVersion(false),1200);
-  document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') checkRemoteAppVersion(false); });
-  window.addEventListener('focus',()=>checkRemoteAppVersion(false));
-  window.addEventListener('online',()=>checkRemoteAppVersion(false));
-  window.addEventListener('cvn:sw-update-ready',()=>{
-    if(!isVersionCheckEnabled()) return;
-    Utils.toast('Đang nạp bản cập nhật mới — giữ nguyên phiên làm việc & dữ liệu...','info',3500);
-  });
-  setInterval(()=>checkRemoteAppVersion(false),300000);
-}
 CVN._initPromise=(async function initCore(){
   refreshDrawLamp();
-  const mustReauth=prepareBootVersionTransition();
   let loadedUiPrefs=null;
   try{ const rawUi=localStorage.getItem(UI_PREFS_KEY); if(rawUi) loadedUiPrefs=JSON.parse(rawUi); }catch{}
   if(!loadedUiPrefs&&typeof DEFAULT_EXPORTED_CONFIG==='object'&&DEFAULT_EXPORTED_CONFIG&&DEFAULT_EXPORTED_CONFIG.uiPrefs){
@@ -3817,411 +3040,14 @@ CVN._initPromise=(async function initCore(){
   updateClock(); setInterval(updateClock,1000);
   Utils.makeDraggable('draggableModalBox','draggableModalTitle');
   Utils.makeDraggable('extractorModalBox','draggableExtractorTitle');
-  syncDonateUI();
   setupCrosshair(); setupTooltips();
-  if(mustReauth||hasCleanBootFlag()){
+  if(hasCleanBootFlag()){
     setCleanBootFlag(false);
     setSessionFlag('cvn_explicit_logout',false); setSessionFlag('cvn_session_locked',false); clearLastActive();
     clearLockedIdentity();
     clearFirebaseWebStorage(true);
   }
   if(!initFirebase()) return;
-  if(mustReauth){
-    await safeAuthSignOut();
-    clearFirebaseWebStorage(true);
-    Utils.toast(`Hệ thống vừa nâng cấp lên V${APP_VERSION}. Vui lòng đăng nhập lại (dữ liệu cá nhân giữ nguyên 100%).`,'info',6000);
-  }
   startAuthObserver();
-  startVersionUpdateMonitor();
 })();
-
-/* ═══ 2.16 — DESCRIPTIVE DRAW STATISTICS ═══ */
-const _descriptiveViewCache = new Map();
-
-function buildDescriptiveView(rows, type, winOpt = '30') {
-  const cfg = CVN.GAMES[type];
-  const allRows = Array.isArray(rows) ? rows : [];
-  const requested = winOpt === 'all'
-    ? allRows.length
-    : Math.max(1, parseInt(winOpt, 10) || 30);
-  const win = Math.min(allRows.length, Math.max(1, requested));
-  const selected = allRows.slice(0, win);
-  const firstR = allRows[0], lastR = allRows[win - 1];
-  const cacheKey = `${type}:${winOpt}:${win}:${allRows.length}:${firstR?.date || ''}:${firstR?.slot || ''}:${(firstR?.main || []).join(',')}:${lastR?.date || ''}:${lastR?.slot || ''}:${(lastR?.main || []).join(',')}:${CVN._dataVer || 1}`;
-  if (_descriptiveViewCache.has(cacheKey)) return _descriptiveViewCache.get(cacheKey);
-
-  const poolRows = selected.map(row => {
-    const meta = getRowMeta(row);
-    const nums = [...meta.mainInts];
-    if (type === 'power' && Number.isFinite(meta.specInt)) nums.push(meta.specInt);
-    return Array.from(new Set(nums.filter(n => n >= 1 && n <= cfg.max)));
-  });
-  const recentN = Math.min(30, win);
-  const summarize = (draws, max, expected) => {
-    const counts = new Int32Array(max + 1);
-    const recent = new Int32Array(max + 1);
-    const last = new Int32Array(max + 1).fill(-1);
-    const gapSum = new Float64Array(max + 1);
-    const gapCount = new Int32Array(max + 1);
-    const maxCompleted = new Int32Array(max + 1).fill(-1);
-    const currentConsec = new Int32Array(max + 1);
-    const maxConsec = new Int32Array(max + 1);
-    for (let r = draws.length - 1; r >= 0; r--) {
-      for (const n of draws[r]) {
-        counts[n]++;
-        if (r < recentN) recent[n]++;
-        if (last[n] >= 0) {
-          const distance = last[n] - r;
-          gapSum[n] += distance;
-          gapCount[n]++;
-          maxCompleted[n] = Math.max(maxCompleted[n], distance);
-        }
-        currentConsec[n] = last[n] === r + 1 ? currentConsec[n] + 1 : 1;
-        maxConsec[n] = Math.max(maxConsec[n], currentConsec[n]);
-        last[n] = r;
-      }
-    }
-    const items = [];
-    for (let n = 1; n <= max; n++) {
-      const rate = draws.length ? counts[n] / draws.length : 0;
-      items.push({
-        n,
-        num: PAD2[n],
-        count: counts[n],
-        rate,
-        expected: draws.length * expected,
-        recentCount: recent[n],
-        recentRate: recentN ? recent[n] / recentN : 0,
-        gap: last[n] < 0 ? draws.length : last[n],
-        avgGap: gapCount[n] ? gapSum[n] / gapCount[n] : null,
-        maxGap: maxCompleted[n] < 0 ? null : maxCompleted[n],
-        completedGaps: gapCount[n],
-        consec: last[n] === 0 ? currentConsec[n] : 0,
-        maxConsec: maxConsec[n],
-        inLastDraw: last[n] === 0
-      });
-    }
-    return { items, counts, recent, expected };
-  };
-
-  const main = summarize(poolRows, cfg.max, getGameExpectedPresence(type, 'main', cfg.max));
-  const special = cfg.specSeparate
-    ? summarize(selected.map(row => {
-      const n = getRowMeta(row).specInt;
-      return n >= 1 && n <= cfg.specMax ? [n] : [];
-    }), cfg.specMax, 1 / cfg.specMax)
-    : null;
-  const powerPosition = type === 'power'
-    ? summarize(selected.map(row => {
-      const n = getRowMeta(row).specInt;
-      return n >= 1 && n <= cfg.max ? [n] : [];
-    }), cfg.max, 1 / cfg.max)
-    : null;
-
-  const structure = { sums: [], even: 0, odd: 0, low: 0, high: 0, total: 0 };
-  for (const row of selected) {
-    const nums = getRowMeta(row).mainInts.slice(0, cfg.size);
-    let sum = 0;
-    for (const n of nums) {
-      sum += n;
-      structure.total++;
-      if (n % 2 === 0) structure.even++; else structure.odd++;
-      if (n <= Math.floor(cfg.max / 2)) structure.low++; else structure.high++;
-    }
-    structure.sums.push(sum);
-  }
-  structure.evenRate = structure.total ? structure.even / structure.total : 0;
-  structure.lowRate = structure.total ? structure.low / structure.total : 0;
-  structure.avgSum = structure.sums.length ? structure.sums.reduce((a, b) => a + b, 0) / structure.sums.length : 0;
-  structure.sdSum = structure.sums.length > 1
-    ? Math.sqrt(structure.sums.reduce((sum, value) => sum + (value - structure.avgSum) ** 2, 0) / (structure.sums.length - 1))
-    : 0;
-
-  const view = { cfg, type, allRows, rows: selected, win, totalDraws: allRows.length, recentN, main, special, powerPosition, structure };
-  _descriptiveViewCache.set(cacheKey, view);
-  while (_descriptiveViewCache.size > 12) _descriptiveViewCache.delete(_descriptiveViewCache.keys().next().value);
-  return view;
-}
-
-/* ═══ 2.15 — HEADER BALLS PAGE-WIDE FIREWORKS ENGINE (PC GRAND SHOW · MOBILE OFF) ═══ */
-const CVNFireworks=(()=>{
-  let canvas=null, ctx=null, raf=0, lastTs=0;
-  let rockets=[], sparks=[], rings=[], glows=[];
-  const DARK_PALETTE=['#00f2fe','#00ff66','#ff007f','#ffab00','#a855f7','#38bdf8','#f43f5e','#fde047','#ffffff'];
-  const WILLOW_PALETTE=['#fde047','#ffab00','#fbbf24','#fffbeb','#f59e0b'];
-  const LIGHT_PALETTE=['#0284c7','#059669','#e11d48','#d97706','#7c3aed','#0ea5e9','#be123c','#b45309','#0f172a'];
-  const prefersReducedMotion=()=>Boolean(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  const activePalette=()=>getThemeMode()==='light'?LIGHT_PALETTE:DARK_PALETTE;
-  const maxSparkCap=perfLow=>perfLow?180:720;
-  function teardown(){
-    if(raf){ cancelAnimationFrame(raf); raf=0; }
-    lastTs=0; rockets.length=0; sparks.length=0; rings.length=0; glows.length=0;
-    if(canvas&&canvas.parentNode){ canvas.parentNode.removeChild(canvas); }
-    canvas=null; ctx=null;
-  }
-  function ensureCanvas(){
-    if(isTouchMobile()){ teardown(); return null; }
-    if(canvas&&canvas.isConnected) return canvas;
-    canvas=document.getElementById('cvnFireworksCanvas');
-    if(!canvas){
-      canvas=document.createElement('canvas');
-      canvas.id='cvnFireworksCanvas';
-      canvas.className='cvn-fireworks-canvas';
-      canvas.setAttribute('aria-hidden','true');
-      document.body.appendChild(canvas);
-    }
-    ctx=canvas.getContext('2d');
-    resize();
-    return canvas;
-  }
-  function resize(){
-    if(isTouchMobile()){ teardown(); return; }
-    if(!canvas||!ctx) return;
-    const dpr=Math.min(window.devicePixelRatio||1,2);
-    const w=Math.max(1,window.innerWidth), h=Math.max(1,window.innerHeight);
-    canvas.width=Math.round(w*dpr); canvas.height=Math.round(h*dpr);
-    ctx.setTransform(dpr,0,0,dpr,0,0);
-  }
-  window.addEventListener('resize',()=>{ if(canvas&&canvas.isConnected) resize(); },{ passive:true });
-  function pushSpark(item,cap){
-    if(sparks.length>=cap) return;
-    sparks.push(item);
-  }
-  function burst(x,y,color,scale=1,kind='auto'){
-    if(isTouchMobile()) return;
-    const perfLow=document.documentElement.classList.contains('perf');
-    const isLight=getThemeMode()==='light';
-    const pal=activePalette();
-    const cap=maxSparkCap(perfLow);
-    const styles=['chrysanthemum','doubleRing','willow','crossette'];
-    const style=kind==='auto'?styles[Math.floor(Math.random()*styles.length)]:kind;
-    if(glows.length<18){
-      glows.push({ x, y, r:12*scale, maxR:(perfLow?90:155)*scale, alpha:isLight?0.36:0.55, color:style==='willow'?'#fde047':color });
-    }
-    rings.push({ x, y, r:4, maxR:(perfLow?70:136)*scale, alpha:0.95, color:style==='willow'?'#fde047':color, lw:2.2*scale });
-    if(!perfLow&&scale>=0.9){
-      rings.push({ x, y, r:2, maxR:72*scale, alpha:0.75, color:isLight?'#0f172a':'#ffffff', lw:1.25 });
-    }
-    if(style==='willow'){
-      const count=Math.min(cap-sparks.length,Math.round((perfLow?26:66)*scale));
-      for(let i=0;i<count;i++){
-        const ang=(Math.PI*2*i/count)+(Math.random()-0.5)*0.14;
-        const spd=(2.1+Math.random()*4.4)*scale;
-        const c=isLight?'#b45309':WILLOW_PALETTE[i%WILLOW_PALETTE.length];
-        pushSpark({
-          x, y, px:x, py:y,
-          vx:Math.cos(ang)*spd, vy:Math.sin(ang)*spd-0.55,
-          life:0, maxLife:1.4+Math.random()*0.65,
-          size:1.7+Math.random()*1.6,
-          drag:0.952, grav:0.092,
-          color:c, twinkle:true, split:false
-        },cap);
-      }
-      return;
-    }
-    if(style==='doubleRing'){
-      const outerN=Math.min(cap-sparks.length,Math.round((perfLow?24:48)*scale));
-      const innerC=pal[(pal.indexOf(color)+3)%pal.length];
-      for(let i=0;i<outerN;i++){
-        const ang=(Math.PI*2*i/outerN)+(Math.random()-0.5)*0.05;
-        const spd=(4.4+Math.random()*0.65)*scale;
-        pushSpark({
-          x, y, px:x, py:y,
-          vx:Math.cos(ang)*spd, vy:Math.sin(ang)*spd,
-          life:0, maxLife:1.05+Math.random()*0.35,
-          size:1.8+Math.random()*1.4,
-          drag:0.962, grav:0.058,
-          color, twinkle:i%2===0, split:false
-        },cap);
-      }
-      const innerN=Math.min(cap-sparks.length,Math.round((perfLow?12:26)*scale));
-      for(let i=0;i<innerN;i++){
-        const ang=(Math.PI*2*i/innerN)+0.16;
-        const spd=(2.3+Math.random()*0.5)*scale;
-        pushSpark({
-          x, y, px:x, py:y,
-          vx:Math.cos(ang)*spd, vy:Math.sin(ang)*spd,
-          life:0, maxLife:0.85+Math.random()*0.3,
-          size:1.5+Math.random()*1.1,
-          drag:0.96, grav:0.055,
-          color:innerC, twinkle:true, split:false
-        },cap);
-      }
-      return;
-    }
-    const count=Math.min(Math.max(14,cap-sparks.length),Math.round((perfLow?30:74)*scale));
-    for(let i=0;i<count;i++){
-      const ang=(Math.PI*2*i/count)+(Math.random()-0.5)*0.18;
-      const spd=(2.1+Math.random()*5.4)*scale;
-      const c=Math.random()<0.2?(isLight?pal[8]:'#ffffff'):(Math.random()<0.25?pal[Math.floor(Math.random()*pal.length)]:color);
-      pushSpark({
-        x, y, px:x, py:y,
-        vx:Math.cos(ang)*spd, vy:Math.sin(ang)*spd,
-        life:0, maxLife:0.98+Math.random()*0.72,
-        size:1.55+Math.random()*2.15,
-        drag:0.964, grav:0.062,
-        color:c, twinkle:Math.random()<0.52,
-        split:(style==='crossette')&&!perfLow&&sparks.length<cap-45&&i%4===0
-      },cap);
-    }
-  }
-  function spawnRocket(delayMs,targetX,targetY,forcedColor=null,forcedScale=null,forcedKind='auto'){
-    if(isTouchMobile()) return;
-    const w=window.innerWidth||1200, h=window.innerHeight||800;
-    const tx=Number.isFinite(targetX)?targetX:(w*(0.08+Math.random()*0.84));
-    const ty=Number.isFinite(targetY)?targetY:(h*(0.12+Math.random()*0.38));
-    const sx=tx+(Math.random()-0.5)*130;
-    const sy=h+14;
-    const pal=activePalette();
-    const color=forcedColor||pal[Math.floor(Math.random()*pal.length)];
-    rockets.push({
-      x:sx, y:sy, px:sx, py:sy, sx, sy, tx, ty, color,
-      scale:forcedScale||(0.95+Math.random()*0.42),
-      kind:forcedKind,
-      delay:Math.max(0,delayMs), duration:420+Math.random()*240, elapsed:0
-    });
-  }
-  function tick(ts){
-    if(isTouchMobile()||!canvas||!ctx){ teardown(); return; }
-    if(!lastTs) lastTs=ts;
-    const dtMs=Math.min(40,Math.max(8,ts-lastTs));
-    const dt=dtMs/16.67;
-    lastTs=ts;
-    const w=window.innerWidth||1200, h=window.innerHeight||800;
-    const perfLow=document.documentElement.classList.contains('perf');
-    const isLight=getThemeMode()==='light';
-    const pal=activePalette();
-    const cap=maxSparkCap(perfLow);
-    ctx.globalCompositeOperation='destination-out';
-    ctx.fillStyle=isLight?'rgba(0,0,0,0.26)':'rgba(0,0,0,0.17)';
-    ctx.fillRect(0,0,w,h);
-    ctx.globalCompositeOperation=isLight?'source-over':'lighter';
-
-    for(let i=glows.length-1;i>=0;i--){
-      const gl=glows[i];
-      gl.r+=(gl.maxR-gl.r)*0.18*dt;
-      gl.alpha-=0.042*dt;
-      if(gl.alpha<=0.015){ glows.splice(i,1); continue; }
-      const grad=ctx.createRadialGradient(gl.x,gl.y,0,gl.x,gl.y,gl.r);
-      grad.addColorStop(0,gl.color);
-      grad.addColorStop(1,'transparent');
-      ctx.globalAlpha=Math.max(0,gl.alpha);
-      ctx.fillStyle=grad;
-      ctx.beginPath(); ctx.arc(gl.x,gl.y,gl.r,0,Math.PI*2); ctx.fill();
-    }
-    ctx.globalAlpha=1;
-
-    for(let i=rockets.length-1;i>=0;i--){
-      const rk=rockets[i];
-      if(rk.delay>0){ rk.delay-=dtMs; continue; }
-      rk.elapsed+=dtMs;
-      const t=Math.min(1,rk.elapsed/rk.duration);
-      const ease=1-Math.pow(1-t,2.35);
-      rk.px=rk.x; rk.py=rk.y;
-      rk.x=rk.sx+(rk.tx-rk.sx)*ease;
-      rk.y=rk.sy+(rk.ty-rk.sy)*ease;
-      ctx.strokeStyle=rk.color; ctx.lineWidth=2.5;
-      ctx.beginPath(); ctx.moveTo(rk.px,rk.py); ctx.lineTo(rk.x,rk.y); ctx.stroke();
-      ctx.fillStyle=isLight?'#0f172a':'#ffffff';
-      ctx.beginPath(); ctx.arc(rk.x,rk.y,2.3,0,Math.PI*2); ctx.fill();
-      if(!perfLow&&Math.random()<0.65&&sparks.length<cap-30){
-        sparks.push({
-          x:rk.x, y:rk.y, px:rk.x, py:rk.y,
-          vx:(Math.random()-0.5)*0.7, vy:1.1+Math.random()*1.2,
-          life:0, maxLife:0.24, size:1.1, drag:0.92, grav:0.04,
-          color:isLight?'#d97706':'#fde68a', twinkle:false, split:false
-        });
-      }
-      if(t>=1){
-        burst(rk.x,rk.y,rk.color,rk.scale,rk.kind);
-        rockets.splice(i,1);
-      }
-    }
-
-    for(let i=rings.length-1;i>=0;i--){
-      const rg=rings[i];
-      rg.r+=(rg.maxR-rg.r)*0.16*dt;
-      rg.alpha-=0.03*dt;
-      if(rg.alpha<=0.02){ rings.splice(i,1); continue; }
-      ctx.strokeStyle=rg.color;
-      ctx.globalAlpha=Math.max(0,rg.alpha*0.62);
-      ctx.lineWidth=rg.lw||1.5;
-      ctx.beginPath(); ctx.arc(rg.x,rg.y,rg.r,0,Math.PI*2); ctx.stroke();
-    }
-    ctx.globalAlpha=1;
-
-    for(let i=sparks.length-1;i>=0;i--){
-      const sp=sparks[i];
-      sp.life+=dtMs/1000;
-      if(sp.life>=sp.maxLife){
-        if(sp.split&&sparks.length<cap-8){
-          const subC=pal[Math.floor(Math.random()*pal.length)];
-          for(let k=0;k<5;k++){
-            const a=Math.PI*2*k/5+Math.random()*0.4;
-            sparks.push({ x:sp.x, y:sp.y, px:sp.x, py:sp.y, vx:Math.cos(a)*2.3, vy:Math.sin(a)*2.3, life:0, maxLife:0.48, size:1.5, drag:0.95, grav:0.06, color:subC, twinkle:true, split:false });
-          }
-        }
-        sparks.splice(i,1); continue;
-      }
-      sp.px=sp.x; sp.py=sp.y;
-      const drag=Math.pow(sp.drag||0.964,dt);
-      sp.vx*=drag;
-      sp.vy=sp.vy*drag+(sp.grav||0.062)*dt;
-      sp.x+=sp.vx*dt; sp.y+=sp.vy*dt;
-      const p=1-sp.life/sp.maxLife;
-      const flicker=sp.twinkle?(0.48+0.52*Math.abs(Math.sin(sp.life*30))):1;
-      ctx.globalAlpha=Math.max(0,p*flicker);
-      ctx.strokeStyle=sp.color;
-      ctx.lineWidth=Math.max(0.75,sp.size*p);
-      ctx.beginPath(); ctx.moveTo(sp.px,sp.py); ctx.lineTo(sp.x,sp.y); ctx.stroke();
-    }
-    ctx.globalAlpha=1;
-
-    if(rockets.length||sparks.length||rings.length||glows.length){
-      raf=requestAnimationFrame(tick);
-    } else {
-      ctx.clearRect(0,0,w,h);
-      teardown();
-    }
-  }
-  function launch(originX,originY){
-    if(isTouchMobile()||prefersReducedMotion()) return;
-    if(!ensureCanvas()) return;
-    const w=window.innerWidth||1200, h=window.innerHeight||800;
-    const perfLow=document.documentElement.classList.contains('perf');
-    const pal=activePalette();
-    const ox=Number.isFinite(originX)?originX:w*0.5;
-    const oy=Number.isFinite(originY)?originY:Math.max(95,h*0.18);
-    burst(ox,oy,pal[Math.floor(Math.random()*pal.length)],1.08,'doubleRing');
-    if(perfLow){
-      for(let i=0;i<5;i++) spawnRocket(i*170+Math.random()*90);
-    } else {
-      /* Wave 1: 2 bên sườn đồng loạt + 4 quả rộng khắp màn hình */
-      spawnRocket(60,w*0.22,h*0.24,pal[0],1.15,'chrysanthemum');
-      spawnRocket(95,w*0.78,h*0.24,pal[2],1.15,'crossette');
-      for(let i=0;i<4;i++) spawnRocket(280+i*165,w*(0.14+i*0.24),h*(0.15+Math.random()*0.25));
-      /* Wave 2: cao trào Liễu vàng + Song hoàn đối xứng */
-      spawnRocket(980,w*0.5,h*0.2,'#fde047',1.35,'willow');
-      spawnRocket(1120,w*0.3,h*0.28,pal[4],1.22,'doubleRing');
-      spawnRocket(1180,w*0.7,h*0.28,pal[1],1.22,'doubleRing');
-      spawnRocket(1380,w*0.5,h*0.16,pal[3],1.3,'crossette');
-    }
-    if(!raf){ lastTs=0; raf=requestAnimationFrame(tick); }
-  }
-  return { launch, teardown };
-})();
-Actions['header-fireworks']=function(el,evt){
-  if(isTouchMobile()) return;
-  Utils.haptic([15,24,18],el);
-  if(el){
-    el.classList.remove('is-firing');
-    void el.offsetWidth;
-    el.classList.add('is-firing');
-    setTimeout(()=>el.classList.remove('is-firing'),700);
-  }
-  const rect=el?.getBoundingClientRect?.();
-  const ox=evt?.clientX||(rect?rect.left+rect.width/2:window.innerWidth*0.5);
-  const oy=rect?Math.max(85,rect.bottom+36):window.innerHeight*0.2;
-  CVNFireworks.launch(ox,oy);
-};
 

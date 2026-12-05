@@ -1,21 +1,7 @@
 'use strict';
 /* ==================================================================
-   CVN SYSTEM — CONFIG, WEIGHTS, PRESETS & TOOLTIP DICTIONARY (V0001)
+   CVN SYSTEM — CONFIG, WEIGHTS, PRESETS & TOOLTIP DICTIONARY
    ================================================================== */
-
-const APP_VERSION_CONFIG = (typeof window!=='undefined' && window.CVN_VERSION_CONFIG && typeof window.CVN_VERSION_CONFIG==='object')
-  ? window.CVN_VERSION_CONFIG
-  : null;
-const APP_VERSION_ENABLED = !!APP_VERSION_CONFIG && String(APP_VERSION_CONFIG.mode||'on').toLowerCase()!=='off';
-const APP_VERSION = APP_VERSION_ENABLED ? String(APP_VERSION_CONFIG.version||'') : 'off';
-const APP_VERSION_KEY = 'cvn_app_version';
-const APP_CHANGELOG_SEEN_KEY = 'cvn_seen_changelog_version';
-const APP_PENDING_UPDATE_KEY = 'cvn_pending_update_notice';
-const APP_FORCE_REAUTH_KEY = 'cvn_force_reauth_next';
-
-const APP_CHANGELOG = APP_VERSION_ENABLED && Array.isArray(APP_VERSION_CONFIG.changelog)
-  ? APP_VERSION_CONFIG.changelog
-  : [];
 
 const THEME_PICKER_DEFAULTS = {
   dark:   { matrixBg: '#07070a', mainColor: '#005229', specColor: '#cc5c00', textColor: '#ffffff', hoverColor: '#00f2fe' },

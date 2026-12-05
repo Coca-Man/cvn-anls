@@ -27,7 +27,6 @@ function prepareAlgoSettingsForEdit() {
 }
 function renderAlgoSettings() {
   const pane = document.getElementById("hubPane"); if (!pane) return;
-  CVN.algoTab = "chung";
   if (!["lotto", "mega", "power"].includes(CVN.algoGame)) CVN.algoGame = "lotto";
   const game = CVN.algoGame, { resolved, customName } = getAlgoSettingsSelection(game);
   const w = resolved.weights, g = w.global;
@@ -567,7 +566,6 @@ function closeOtherModals(except) {
   }
   if (except !== "ballEdit" && typeof Actions["close-ball-edit"] === "function") Actions["close-ball-edit"]();
   if (except !== "readme" && typeof Actions["close-readme"] === "function") Actions["close-readme"]();
-  if (except !== "donate") closeDonateModal();
 }
 function getLatestFollowTop() {
   if (!CVN.filterUI) CVN.filterUI = {};
