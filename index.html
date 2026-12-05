@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#07070a">
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="dns-prefetch" href="https://www.gstatic.com">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CVN System">
+<link rel="icon" type="image/png" href="images/logo.png">
+<link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+<title>CVN System</title>
+<meta name="description" content="Hệ thống hỗ trợ xác suất thống kê và tối ưu hóa tổ hợp Điện toán với bộ sinh số ngẫu nhiên, thống kê mô tả, số đặc biệt Lotto và Sổ lưu đồng bộ.">
+<meta property="og:title" content="CVN System">
+<meta property="og:description" content="Hệ thống hỗ trợ xác suất thống kê và tối ưu hóa tổ hợp Điện toán với bộ sinh số ngẫu nhiên, thống kê mô tả, số đặc biệt Lotto và Sổ lưu đồng bộ.">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' ws: wss: https://*.firebasedatabase.app wss://*.firebasedatabase.app https://*.firebaseio.com wss://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://firebaseinstallations.googleapis.com; frame-src https:; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; worker-src 'self'">
+<meta name="referrer" content="no-referrer">
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+<script data-cvn-pwa>
+(function(){
+  try{
+    var u=new URL(location.href);
+    if(u.searchParams.has('v')){
+      u.searchParams.delete('v');
+      if(window.history&&typeof window.history.replaceState==='function'){
+        window.history.replaceState(null,'',u.pathname+(u.search?u.search:'')+u.hash);
+      }
+    }
+  }catch(e){}
+  window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); window._cvnDeferredPwaPrompt=e; if(typeof window._cvnSyncPwaButtons==='function') window._cvnSyncPwaButtons(); });
+})();
+</script>
+<script data-cvn-theme-boot>
+(function(){
+  try{
+    var p=JSON.parse(localStorage.getItem('cvn_ui_prefs_v1')||'{}');
+    var m=(p&&['dark','hybrid','light'].indexOf(p.themeMode)!==-1)?p.themeMode:'dark';
+    document.documentElement.dataset.theme=m;
+    if(p&&['hd','fhd','4k'].indexOf(p.screenScale)!==-1) document.documentElement.dataset.screen=p.screenScale;
+    var tc=document.querySelector('meta[name="theme-color"]');
+    if(tc)tc.setAttribute('content',m==='light'?'#eef3f9':(m==='hybrid'?'#0b1120':'#060913'));
+  }catch(e){}
+})();
+</script>
+<link rel="stylesheet" href="css/styles.css">
+<link rel="manifest" href="manifest.webmanifest">
+<script src="registerSW.js" defer></script>
+</head>
+<body>
+<noscript><div style="position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:#0b1120;color:#f8fafc;font:600 14px/1.6 system-ui,sans-serif;padding:24px;text-align:center">⚠️ CVN System cần JavaScript để chạy.<br>Vui lòng bật JavaScript trong trình duyệt rồi tải lại trang.</div></noscript>
+<div id="cvn-tooltip-portal"></div>
+
+<!-- ═══════════ LOGIN OVERLAY ═══════════ -->
+<div id="loginOverlay">
+  <div class="neon-orbs-container" aria-hidden="true">
+    <div class="auth-aurora-mesh"></div>
+    <div class="auth-star-field"></div>
+    <div class="orb orb-blue"></div>
+    <div class="orb orb-pink"></div>
+    <div class="orb orb-purple"></div>
+    <div class="orb orb-gold"></div>
+  </div>
+  <form class="login-box" id="loginForm" autocomplete="on">
+    <div class="login-top-strip">
+      <div class="login-badge"><span class="login-badge-dot" aria-hidden="true"></span> CVN SYSTEM</div>
+      <div class="login-theme-switch" role="group" aria-label="Chọn chủ đề giao diện">
+        <button type="button" class="login-theme-btn" data-action="set-theme-mode" data-theme-mode="dark" aria-pressed="false" title="Chủ đề Tối (Neon Obsidian)">🌙 Tối</button>
+        <button type="button" class="login-theme-btn" data-action="set-theme-mode" data-theme-mode="hybrid" aria-pressed="false" title="Chủ đề Hòa trộn">🌗 Trộn</button>
+        <button type="button" class="login-theme-btn" data-action="set-theme-mode" data-theme-mode="light" aria-pressed="false" title="Chủ đề Sáng">☀️ Sáng</button>
+      </div>
+    </div>
+    <div class="login-brand-bar">
+      <div class="login-logo-wrap" aria-hidden="false">
+        <img class="login-logo" src="images/logo.png" alt="CVN Logo" decoding="async" onerror="this.style.display='none'">
+      </div>
+      <div class="login-brand-copy">
+        <div class="login-title">ĐĂNG NHẬP HỆ THỐNG</div>
+        <p class="login-subtitle">Xác suất thống kê &amp; tối ưu hóa tổ hợp Điện toán</p>
+      </div>
+    </div>
+    <div id="loginMascotSlot" class="mascot-login-slot" aria-hidden="true"></div>
+    <div id="loginRestoreHint" class="login-restore-hint hidden" role="status" aria-live="polite">⏳ Đang khôi phục phiên đăng nhập…</div>
+    <div class="login-error" id="loginError" role="alert" aria-live="assertive">Sai tên đăng nhập hoặc mật khẩu!</div>
+    <div class="login-field-group">
+      <label class="login-field-label" for="loginUser">Tài khoản truy cập</label>
+      <div class="login-field-wrap">
+        <span class="login-field-icon" aria-hidden="true">👤</span>
+        <input type="text" id="loginUser" class="login-input" placeholder="Nhập tên đăng nhập..." autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+      </div>
+    </div>
+    <div class="login-field-group">
+      <label class="login-field-label" for="loginPass">Mật khẩu</label>
+      <div class="login-field-wrap">
+        <span class="login-field-icon" aria-hidden="true">🔑</span>
+        <input type="password" id="loginPass" class="login-input" placeholder="Nhập mật khẩu..." autocomplete="current-password" required>
+        <button type="button" class="btn-toggle-pass" data-action="toggle-login-pass" aria-label="Hiện mật khẩu" aria-pressed="false" title="Hiện / Ẩn mật khẩu">👁️</button>
+      </div>
+    </div>
+    <button type="submit" class="btn-login" id="loginBtn">ĐĂNG NHẬP</button>
+    <div class="login-aux-row is-single" id="loginAuxRow">
+      <button type="button" id="loginResetSessionBtn" class="btn-login-reset" data-action="reset-browser-session" title="Dọn bộ nhớ phiên cũ của Firebase trên trình duyệt nếu bị nghẽn (giữ nguyên Sổ lưu &amp; Cấu hình)">🧹 Dọn phiên cũ / Kết nối lại</button>
+    </div>
+    <div class="login-footer-meta is-single-meta">
+      <span>🔒 Tự động khóa sau 60 phút không hoạt động</span>
+    </div>
+  </form>
+</div>
+
+<!-- ═══════════ LOCK OVERLAY ═══════════ -->
+<div id="lockOverlay">
+  <div class="neon-orbs-container" aria-hidden="true">
+    <div class="auth-aurora-mesh"></div>
+    <div class="auth-star-field"></div>
+    <div class="orb orb-blue"></div>
+    <div class="orb orb-pink"></div>
+    <div class="orb orb-purple"></div>
+    <div class="orb orb-gold"></div>
+  </div>
+  <form class="login-box" id="lockForm">
+    <div class="login-top-strip">
+      <div class="login-badge is-lock"><span class="login-badge-dot" aria-hidden="true"></span> SESSION LOCKED</div>
+      <div class="login-theme-switch" role="group" aria-label="Chọn chủ đề giao diện">
+        <button type="button" class="login-theme-btn" data-action="set-theme-mode" data-theme-mode="dark" aria-pressed="false" title="Chủ đề Tối">🌙</button>
+        <button type="button" class="login-theme-btn" data-action="set-theme-mode" data-theme-mode="hybrid" aria-pressed="false" title="Chủ đề Hòa trộn">🌗</button>
+        <button type="button" class="login-theme-btn" data-action="set-theme-mode" data-theme-mode="light" aria-pressed="false" title="Chủ đề Sáng">☀️</button>
+      </div>
+    </div>
+    <div class="login-brand-bar">
+      <div class="login-logo-wrap">
+        <img class="login-logo" src="images/logo.png" alt="CVN Logo" decoding="async" onerror="this.style.display='none'">
+      </div>
+      <div class="login-brand-copy">
+        <div class="login-title" id="lockTitleText" style="font-size:.94rem">Phiên làm việc đang khóa</div>
+        <p class="login-subtitle">Nhập mật khẩu để tiếp tục phiên hiện tại</p>
+      </div>
+    </div>
+    <div id="lockMascotSlot" class="mascot-login-slot" aria-hidden="true"></div>
+    <div class="lock-clock-display"><div class="lock-clock-time" id="realtimeClockDisplay">00:00:00</div><div class="lock-clock-date" id="realtimeDateDisplay">--/--/----</div></div>
+    <div class="login-error" id="lockError" role="alert" aria-live="assertive">Mật khẩu chưa chính xác!</div>
+    <div class="login-field-group">
+      <div class="login-field-wrap">
+        <span class="login-field-icon" aria-hidden="true">🔒</span>
+        <input type="password" id="lockPassInput" class="login-input" placeholder="Nhập mật khẩu để mở khóa" autocomplete="current-password" required>
+        <button type="button" class="btn-toggle-pass" data-action="toggle-login-pass" aria-label="Hiện mật khẩu" aria-pressed="false" title="Hiện / Ẩn mật khẩu">👁️</button>
+      </div>
+    </div>
+    <button type="submit" class="btn-login" style="margin-bottom:8px">MỞ KHÓA NGAY</button>
+    <div style="text-align:center"><a href="#" data-action="switch-account" style="font-size:.72rem;color:var(--pink);font-weight:700;text-decoration:none">← Tài khoản khác / Đăng nhập lại</a></div>
+  </form>
+</div>
+
+<div id="toastContainer" role="status" aria-live="polite" aria-relevant="additions text"></div>
+<div id="offlineBanner" role="status" aria-live="polite">📡 Đang ngoại tuyến — Vẫn xem ma trận &amp; sổ lưu cục bộ</div>
+<div id="pwaIosModal" role="dialog" aria-modal="true" aria-labelledby="pwaIosTitle">
+  <div class="pwa-ios-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+      <h3 id="pwaIosTitle">📲 Cài CVN System trên iPhone/iPad</h3>
+      <button type="button" class="modal-close" data-action="close-ios-install" style="font-size:1rem">✕</button>
+    </div>
+    <div>1. Chạm biểu tượng <b>Chia sẻ (⬆️)</b> ở thanh dưới trình duyệt Safari.</div>
+    <div style="margin-top:4px">2. Cuộn xuống chọn <b>“Thêm vào MH chính”</b> (Add to Home Screen).</div>
+    <div style="margin-top:4px">3. Bấm <b>Thêm</b> để mở ứng dụng toàn màn hình như App.</div>
+    <button type="button" class="btn-export-premium" data-action="close-ios-install" style="width:100%;margin-top:10px;height:28px">Đã hiểu</button>
+  </div>
+</div>
+
+<!-- ═══════════ HEADER ═══════════ -->
+<header class="header-premium">
+  <div class="header-logo-wrap" data-action="open-readme" role="button" tabindex="0" title="Mở hướng dẫn sử dụng">
+    <img class="header-logo" src="images/logo.png" alt="CVN" decoding="async" onerror="this.style.display='none'">
+  </div>
+  <div class="header-marquee-wrap header-brand-meta">
+    <span class="header-copyright-label">CVN © 2026</span>
+  </div>
+  <div class="header-center-spinner">
+    <div style="display:flex;align-items:center;gap:8px;font-family:var(--font-mono);font-size:.72rem;font-weight:700;color:var(--glow)">
+      <div class="header-balls-trigger" data-action="header-fireworks" role="button" tabindex="0" title="🎆 Bấm vào các bóng số để bắn pháo hoa chúc mừng!" aria-label="Bấm vào bóng số để bắn pháo hoa chúc mừng">
+        <div class="header-number-track" aria-hidden="true">
+          <div class="header-number-set">
+            <span style="background:#005229;color:#fff;border-radius:4px;width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center;font-size:.6rem">05</span>
+            <span style="background:#cc5c00;color:#fff;border-radius:4px;width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center;font-size:.6rem">12</span>
+            <span style="background:#004d99;color:#fff;border-radius:4px;width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center;font-size:.6rem">27</span>
+            <span style="background:#7928ca;color:#fff;border-radius:4px;width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center;font-size:.6rem">35</span>
+            <span style="background:#b30059;color:#fff;border-radius:4px;width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center;font-size:.6rem">09</span>
+          </div>
+          <div class="header-number-set">
+            <span style="background:#005229;color:#fff;border-radius:4px;width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center;font-size:.6rem">05</span>
+            <span style="background:#cc5c00;color:#fff;border-radius:4px;width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center;font-size:.6rem">12</span>
+            <span style="background:#004d99;color:#fff;border-radius:4px;width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center;font-size:.6rem">27</span>
+            <span style="background:#7928ca;color:#fff;border-radius:4px;width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center;font-size:.6rem">35</span>
+            <span style="background:#b30059;color:#fff;border-radius:4px;width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center;font-size:.6rem">09</span>
+          </div>
+        </div>
+      </div>
+      <span class="header-ready-tag"><span class="header-ready-dot" aria-hidden="true"></span>READY</span>
+    </div>
+  </div>
+  <div class="draw-lamp-wrap" id="drawLampWrap"><button id="drawLamp" class="draw-lamp hidden" type="button" data-action="toggle-notification-list" aria-expanded="false" aria-controls="notificationList" title="Thông tin đài/quay của tài khoản hiện tại">💡</button><span id="drawLampBadge" class="draw-lamp-badge hidden">0</span><div id="notificationList" class="notification-list hidden" role="region" aria-label="Trung tâm thông báo"></div></div>
+  <div class="header-user-subbar">
+    <div class="header-datetime-group">
+      <div id="headerClockTimeDisplay" style="font-family:var(--font-mono);font-size:1.05rem;font-weight:900;color:var(--glow);font-variant-numeric:tabular-nums">00:00:00</div>
+      <div class="header-time-sep"></div>
+      <div id="headerClockDateDisplay" style="font-size:0.72rem;font-weight:700;color:var(--muted);text-transform:uppercase;font-variant-numeric:tabular-nums">--/--/----</div>
+    </div>
+    <h1 id="headerTitle" style="margin:0;flex-shrink:0">System by CVN</h1>
+  </div>
+  <div class="header-buttons-group" id="headerButtonsGroup">
+    <button id="pwaInstallBtn" class="btn-top-action btn-top-install hidden" data-action="pwa-install" title="Cài đặt CVN System thành ứng dụng độc lập">📲 APP</button>
+    <button id="btnExportCode" class="btn-top-action btn-top-export hidden" data-action="export-code" title="Xuất mã nguồn + cấu hình hiện tại: index.html và config.js (chỉ Superadmin)">💾 XUẤT CODE</button>
+    <button class="btn-top-action btn-top-perf" id="perfBtn" data-action="toggle-perf" title="Mặc định hiệu ứng đầy đủ. Bấm để chuyển sang Tiết kiệm hiệu ứng nếu máy yếu / thấy giật.">✨ HIỆU ỨNG</button>
+    <button class="btn-top-action btn-top-lock" data-action="lock-session" title="Khóa phiên làm việc — cần nhập lại mật khẩu để mở">🔒 LOCK</button>
+    <button class="btn-top-action" data-action="logout">ĐĂNG XUẤT</button>
+  </div>
+</header>
+
+<!-- ═══════════ MAIN CONTAINER ═══════════ -->
+<main class="container">
+  <!-- ═══════════ SIDEBAR ═══════════ -->
+  <aside class="sidebar">
+    <div class="tabs" id="gameTabs">
+      <button class="tab-btn active" data-game="lotto" title="Lotto 5/35 — Chọn 5 số chính (01-35) + 1 số đặc biệt (01-12)">Lotto 5/35</button>
+      <button class="tab-btn" data-game="mega" title="Mega 6/45 — Chọn 6 số (01-45), không có số đặc biệt">Mega 6/45</button>
+      <button class="tab-btn" data-game="power" title="Power 6/55 — Chọn 6 số chính (01-55) + 1 số Power (01-55)">Power 6/55</button>
+    </div>
+
+    <div class="panel" style="padding:3px;flex-shrink:0;display:flex;flex-direction:column;gap:3px">
+      <div class="upload-container-layout">
+        <div class="status-sync-box" id="globalStatusBox" data-action="pick-files" title="📂 Nạp nhanh file .txt — nhận diện đài theo tên file (535/645/655) hoặc tự phân tích nội dung file. Bấm để chọn file.">
+          <div class="status-item" id="statusLotto"><span class="tick">✓</span>5/35</div>
+          <div class="status-item" id="statusMega"><span class="tick">✓</span>6/45</div>
+          <div class="status-item" id="statusPower"><span class="tick">✓</span>6/55</div>
+        </div>
+        <input type="file" id="multiFileInput" accept=".txt" multiple hidden>
+        <button class="btn-export-premium" data-action="export-cloud" title="Xuất 3 file .txt (535.txt, 645.txt, 655.txt) chứa toàn bộ dữ liệu hiện có">💾 XUẤT</button>
+        <button class="btn-clear-premium hidden" id="adminDeleteBtn" data-action="clear-current" title="Xóa toàn bộ dữ liệu đài đang chọn trên Firebase (chỉ Admin)">🗑️ XOÁ</button>
+      </div>
+      <div class="inline-update-board hidden" id="adminUpdateBoard">
+        <div class="board-left-panel"><textarea class="raw-data-textarea" id="boardRawInput" placeholder="VD:&#10;T4, 18/11/2026 | 01 13 25 28 29 | 08&#10;T5, 19/11/2026 | 05 12 24 31 38 42&#10;T7, 21/11/2026 | 05 12 24 31 38 42 | 01"></textarea></div>
+        <div class="board-right-panel"><button class="btn-gemini-link" data-action="open-extractor" title="Mở công cụ trích xuất: dán văn bản thô từ web, tự động chuẩn hóa thành T?, dd/mm/yyyy | số chính | ĐB">🔍 Web→data</button><button class="btn-board-push" data-action="push-board" title="Đẩy các kỳ quay trong ô bên trái lên Firebase (tự chuẩn hóa ngày Thứ, dd/mm/yyyy và nhận diện đài)">Cập nhật</button></div>
+      </div>
+    </div>
+
+    <section class="panel" style="display:flex;flex-direction:column;flex:1;min-height:0;padding:3px;position:relative">
+      <div class="section-title" style="margin-bottom:2px;flex-shrink:0;display:flex;justify-content:space-between;align-items:center">
+        <span>🔮 Khóa số &amp; Chiến thuật</span>
+        <div style="display:flex;gap:2px;align-items:center">
+          <input type="color" id="pickerMatrixBg" class="color-picker-input" value="#07070a" data-color="matrix-bg" title="Màu nền ma trận">
+          <input type="color" id="pickerMainColor" class="color-picker-input" value="#005229" data-color="main" title="Màu ô số chính trúng">
+          <input type="color" id="pickerSpecColor" class="color-picker-input" value="#cc5c00" data-color="spec" title="Màu ô số đặc biệt">
+          <input type="color" id="pickerTextColor" class="color-picker-input" value="#ffffff" data-color="text" title="Màu chữ trong các ô số">
+          <input type="color" id="pickerHoverColor" class="color-picker-input" value="#00f2fe" data-color="hover" title="Màu đường crosshair khi rê chuột">
+          <button class="btn-color-reset" data-action="reset-colors" title="Đặt lại 5 màu về mặc định ban đầu">🔄</button>
+        </div>
+      </div>
+      <div class="lock-container-grid">
+        <div class="lock-left-panel">
+          <div class="lock-sub-row">
+            <div class="lock-sub-section"><span class="lock-sub-title">Khoá số:</span><div class="lock-inputs" id="mainLockGroup"></div></div>
+            <div class="lock-sub-section" id="specLockSection" style="margin-left:3px"><div class="lock-inputs" id="specLockGroup"></div></div>
+          </div>
+          <div class="lock-sub-row"><div class="lock-sub-section"><span class="lock-sub-title" style="color:var(--glow)">Hàng:</span><div class="lock-inputs" id="rangeLockGroup"></div></div></div>
+          <div class="lock-sub-row"><div class="lock-sub-section"><span class="lock-sub-title" style="color:var(--green)">Biên 5K:</span><div class="lock-inputs" id="boundLockGroup"></div></div></div>
+          <div class="lock-sub-row lock-advanced-row">
+            <div class="lock-sub-section lock-advanced-section"><span class="lock-sub-title" style="color:var(--yellow)">QĐ 30K:</span><input type="text" maxlength="7" id="convFreq30LockInput" class="lock-input conv-lock-input" placeholder="-" title="QĐ 30K: nhập số (VD: 3) hoặc khoảng (VD: 2-4); để trống hoặc - để theo cài đặt"></div>
+            <div class="lock-sub-section lock-advanced-section"><span class="lock-sub-title" style="width:44px;color:var(--orange)">Tổng 5K:</span><input type="text" maxlength="7" id="sumBound5KLockInput" class="lock-input sum5k-lock-input" placeholder="-" title="Tổng biên 5K (VD: 5 hoặc 3-7; bỏ trống = theo cài đặt)"></div>
+          </div>
+        </div>
+        <div class="lock-right-panel">
+          <div class="lock-predict-col">
+            <button class="btn-vertical-predict" data-action="predict" title="Tạo bộ số theo thuật toán đang chọn, cơ chế sinh vé và các điều kiện khoá">Tạo bộ số</button>
+            <div class="vertical-row-flex">
+              <button class="btn-vertical-sort" data-action="sort-preds" title="Sắp xếp lại danh sách dãy đã sinh (dồn các slot trống xuống cuối và sắp xếp thứ tự sau khi xác nhận)">⇅</button>
+              <select class="predict-size-select-v" id="predictSizeSelect" title="Chọn số lượng bộ muốn sinh"><option value="1" selected>1 bộ</option><option value="2">2 bộ</option><option value="3">3 bộ</option><option value="4">4 bộ</option><option value="5">5 bộ</option><option value="6">6 bộ</option></select>
+              <select class="predict-size-select-v" id="predictLinesSelect" title="Chọn số dãy mỗi bộ (1-6 dãy)"><option value="1">1 dãy</option><option value="2">2 dãy</option><option value="3">3 dãy</option><option value="4">4 dãy</option><option value="5">5 dãy</option><option value="6" selected>6 dãy</option></select>
+              <button class="btn-vertical-reset" data-action="reset-preds" title="Xoá toàn bộ phân tích + khoá/hàng/biên để làm lại từ đầu">🔄</button>
+            </div>
+          </div>
+          <div class="lock-compose-col">
+            <button class="btn-vertical-compose" data-action="open-compose" title="Xuất cấu trúc mẫu dãy từ các bộ số vừa phân tích">📋 Xuất mẫu</button>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:3px;margin-bottom:2px;background:var(--bg-input);padding:2px 4px;border-radius:var(--r-md);border:1px solid var(--border)">
+        <span style="font-size:.6rem;font-weight:700;color:var(--muted);white-space:nowrap" title="Chọn kiểu sinh số ngẫu nhiên">Thuật toán:</span>
+        <select class="count-select" id="algoSelect" style="flex:1;font-size:.62rem;padding:1px 4px;height:20px" title="🎲 Ngẫu nhiên · theo Bộ sinh: sinh ngẫu nhiên nhưng tôn trọng Cài đặt bộ sinh và Khoá số đang nhập · 🎲 Ngẫu nhiên · hoàn toàn: ngẫu nhiên thuần, bỏ qua mọi cài đặt và khoá.">
+          <option value="algo4" selected>🎲 Ngẫu nhiên · theo Bộ sinh</option>
+          <option value="algo5">🎲 Ngẫu nhiên · hoàn toàn</option>
+        </select>
+        <button class="btn-color-reset" data-action="open-algo-settings" style="width:20px;height:20px;font-size:.8rem;border-color:var(--purple);color:var(--purple)" title="Mở Cài đặt bộ sinh (ràng buộc, cấu trúc, quy tắc nhận/loại)">⚙️</button>
+        <button class="btn-color-reset btn-quick-filter" data-action="open-filter" title="Mở nhanh tab Chọn số (bóng số &amp; thống kê mô tả)">📊</button>
+      </div>
+      <div id="sidebarPoolBadge" class="hidden" aria-live="polite"></div>
+      <div class="predict-box" id="predictContainer"></div>
+      <div id="sidebarResultDrawer" class="sidebar-result-drawer">
+        <button type="button" id="sidebarResultToggleBtn" class="sidebar-result-toggle" data-action="toggle-result-drawer" aria-expanded="false" aria-controls="sidebarResultIframeContainer" title="Bấm để mở / thu gọn khung Kết quả trực tuyến">
+          <span>🌐 Kết quả trực tuyến</span>
+          <span class="srt-arrow" id="sidebarResultToggleArrow">▴ Mở</span>
+        </button>
+        <div class="sidebar-iframe-container" id="sidebarResultIframeContainer">
+          <iframe id="sidebarResultIframe" data-src-lotto="https://www.minhchinh.com/truc-tiep-xo-so-tu-chon-lotto-535.html" data-src-mega="https://www.minhchinh.com/truc-tiep-xo-so-tu-chon-mega-645.html" data-src-power="https://www.minhchinh.com/truc-tiep-xo-so-tu-chon-power-655.html" src="about:blank" sandbox="allow-scripts allow-forms allow-popups" referrerpolicy="no-referrer" title="Xem trực tiếp kết quả xổ số của đài đang chọn"></iframe>
+          <button type="button" class="btn-floating-zoom-control" id="iframeZoomTriggerBtn" data-action="toggle-zoom" aria-label="Phóng to khung xem kết quả" aria-controls="sidebarResultIframe" aria-expanded="false" title="Phóng to khung xem kết quả">⛶</button>
+        </div>
+      </div>
+    </section>
+  </aside>
+
+  <!-- ═══════════ MAIN CONTENT ═══════════ -->
+  <section class="main-content">
+    <div class="tabs" style="margin-bottom:3px;align-items:center">
+      <button class="tab-btn active" id="viewMatrixBtn" data-view="matrix" title="Xem ma trận dòng chảy — trực quan hoá tần suất, vị trí xuất hiện và nhịp gap của từng số">Biểu đồ dòng chảy</button>
+      <div style="display:flex;align-items:center;gap:3px;padding:0 3px">
+        <span style="font-size:.6rem;font-weight:700;color:var(--muted)" title="Kỳ bắt đầu hiển thị trong ma trận">Từ:</span>
+        <input type="text" id="boundTopInput" class="bound-range-input" readonly data-bound="top" value="01" title="Bấm để chọn kỳ bắt đầu (1-350)">
+        <span style="font-size:.6rem;color:var(--muted)" title="Kỳ kết thúc hiển thị">đến</span>
+        <input type="text" id="boundBottomInput" class="bound-range-input" readonly data-bound="bottom" value="05" title="Bấm để chọn kỳ kết thúc (1-350)">
+      </div>
+      <button class="tab-btn btn-open-tools" id="openToolsBtn" data-action="open-tools" title="Mở Tiện ích: Chọn số, Kiểm chứng, Cài đặt bộ sinh, Thống kê, Tối ưu tổ hợp, Trang nhúng &amp; Sổ lưu (Ctrl/Cmd+M)">🧰 TIỆN ÍCH</button><button class="tab-btn" id="viewIframeBtn" data-view="iframe" title="Mở trang web nhúng tổng hợp kết quả Điện toán">Trang tổng hợp</button>
+      <button class="tab-btn btn-view-admin hidden" id="viewAdminBtn" data-view="admin" title="Bảng quản trị — chỉ hiện với Admin và Superadmin">🛡️ QUẢN TRỊ</button>
+    </div>
+
+    <div class="matrix-viewport" id="matrixView" style="display:flex;flex-direction:column">
+      <div class="matrix-quick-bar" id="matrixQuickBar">
+        <div class="matrix-stats-row">
+          <span class="matrix-stat-pill">Tổng kỳ: <b id="statTotalRows">0</b></span>
+          <span class="matrix-stat-pill">Kỳ mới nhất: <b id="statLatestDate">--/--</b></span>
+          <span class="matrix-stat-pill" id="statTestMatchPill" style="display:none;border-color:var(--yellow)">Trùng TN: <b id="statTestMatchVal" style="color:var(--yellow)">0 kỳ</b></span>
+          <span class="matrix-stat-pill" id="statInspectPill" style="display:none;border-color:var(--glow)"><span id="statInspectLabel">Đang soi:</span> <b id="statInspectVal" style="color:var(--glow)">--</b></span>
+        </div>
+        <div class="matrix-controls-row">
+          <button class="matrix-toggle-btn" id="btnMatrixZoom" data-action="cycle-matrix-zoom" title="Đổi cỡ ô ma trận (Nhỏ / Vừa / Lớn) để xem nhiều hoặc dễ bấm trên điện thoại">📐 Ô: Vừa</button>
+          <button class="matrix-toggle-btn" data-action="clear-all-locks" title="Xóa nhanh toàn bộ ô Khóa số, Hàng chục và Biên 5K">🧹 Xóa khóa</button>
+          <button class="matrix-toggle-btn active" id="btnToggleGapRow" data-action="toggle-gap-row" title="Bật/tắt hàng hiển thị số kỳ vắng (Gap) hiện tại của từng số">⏳ Hàng Gap</button>
+          <button class="matrix-toggle-btn active" id="btnToggleHeatHead" data-action="toggle-heat-head" title="Bật/tắt màu nhiệt độ tần suất trên tiêu đề cột">🌡️ Nhiệt cột</button>
+        </div>
+      </div>
+      <div style="flex:1;overflow:auto;min-height:0;position:relative" id="matrixScrollInner"><table id="matrixTable"></table></div>
+    </div>
+    <div class="iframe-container hidden" id="iframeView"><iframe id="resultIframe" src="about:blank" data-src="https://www.minhchinh.com/xo-so-dien-toan.html" sandbox="allow-scripts allow-forms allow-popups" referrerpolicy="no-referrer" title="Trang tổng hợp kết quả xổ số điện toán"></iframe></div>
+
+    <!-- ═══════════ ADMIN VIEW ═══════════ -->
+    <div class="matrix-viewport hidden" id="adminView" style="padding:8px;display:flex;flex-direction:column;overflow-y:auto">
+      <div id="sharedPwdBoxWrapper" class="admin-section-box hidden" style="margin-bottom:8px;padding:8px;flex-shrink:0;min-height:auto;max-height:none">
+        <div class="pwd-change-box" id="selfProfileForm" style="margin-bottom:0">
+          <div class="section-title" id="selfProfileTitle" style="color:var(--pink);margin-bottom:6px">🔐 Đổi Tên / Mật khẩu tài khoản (mật khẩu không bao giờ được gửi lên máy chủ)</div>
+          <div class="pwd-grid">
+            <div><div style="font-size:.62rem;color:var(--muted);margin-bottom:3px">Tên đăng nhập hiện tại:</div><input type="text" id="reqOldUser" class="member-profile-input" placeholder="Nhập lại tên hiện tại"></div>
+            <div><div style="font-size:.62rem;color:var(--muted);margin-bottom:3px">Mật khẩu hiện tại:</div><input type="password" id="reqOldPass" class="member-profile-input" placeholder="Mật khẩu đang dùng"></div>
+          </div>
+          <div class="pwd-grid" style="margin-bottom:8px">
+            <div id="reqNewUserWrap"><div style="font-size:.62rem;color:var(--green);margin-bottom:3px">Tên đăng nhập MỚI:</div><input type="text" id="reqNewUser" class="member-profile-input" placeholder="Bỏ trống nếu giữ nguyên"></div>
+            <div><div style="font-size:.62rem;color:var(--green);margin-bottom:3px">Mật khẩu MỚI (≥6 ký tự):</div><input type="password" id="reqNewPass" class="member-profile-input" placeholder="Bỏ trống nếu giữ nguyên"></div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button type="button" id="btnDirectChangeProfile" data-action="direct-change-profile" style="flex:1;background:linear-gradient(135deg,#00f2fe 0%,#2563eb 100%);color:#fff;border:none;padding:6px 12px;font-weight:900;border-radius:var(--r-md);font-size:.68rem" title="Đổi mật khẩu trực tiếp qua Firebase Auth (Admin/Superadmin đổi được cả Tên)">⚡ CẬP NHẬT TRỰC TIẾP</button>
+            <button type="button" id="btnRequestChangeProfile" data-action="request-change-profile" style="flex:1;background:linear-gradient(135deg,#ff7300 0%,#ffab00 100%);color:#000;border:none;padding:6px 12px;font-weight:900;border-radius:var(--r-md);font-size:.68rem" title="Gửi yêu cầu đổi TÊN lên Quản trị duyệt; sau khi duyệt bạn tự bấm Hoàn tất tại đây">📨 GỬI YÊU CẦU ĐỔI TÊN</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="adminLayoutWrapper" class="admin-dashboard-layout admin-layout-equal">
+        <div class="admin-section-box admin-box-primary">
+          <div class="section-title">👥 ỦY QUYỀN THÀNH VIÊN MỚI</div>
+          <form id="newAccountForm" style="display:flex;gap:4px;margin-bottom:6px;align-items:center">
+            <input type="text" id="newAccUser" class="admin-input" placeholder="Tên tài khoản" style="flex:1.2;text-align:left" title="Tên đăng nhập mới — chỉ a-z, 0-9, _ (3-32 ký tự)">
+            <input type="password" id="newAccPass" class="admin-input" placeholder="Mật khẩu" style="flex:1.2;text-align:left" title="Mật khẩu — tối thiểu 6 ký tự">
+            <select id="newAccRole" class="admin-select-role" style="height:22px;padding:0 3px" title="Chọn vai trò: Member (Admin thường chỉ tạo được Member)"><option value="member" selected>Member</option><option value="admin">Admin</option></select>
+            <button type="submit" class="btn-grant-action" title="Tạo tài khoản mới trên Firebase Auth và đồng bộ user_access + system_accounts">+ CẤP</button>
+          </form>
+          <div class="admin-box-head-row">
+            <div class="section-title" style="margin-bottom:0;color:var(--glow)">DANH SÁCH TÀI KHOẢN</div>
+            <button class="btn-export-premium" data-action="export-accounts" style="height:20px;padding:0 6px;font-size:.58rem" title="Xuất danh sách tài khoản ra file CSV">📥 CSV</button>
+          </div>
+          <div class="admin-logs-filterbar">
+            <select id="accFilterRole" class="admin-select-role admin-filter-sm" aria-label="Lọc vai trò" title="Lọc theo vai trò">
+              <option value="all">Mọi vai trò</option>
+              <option value="member">Thành viên</option>
+              <option value="admin">Admin</option>
+            </select>
+            <select id="accFilterStatus" class="admin-select-role admin-filter-sm" aria-label="Lọc trạng thái" title="Lọc theo trạng thái">
+              <option value="all">Mọi trạng thái</option>
+              <option value="active">✓ Hoạt động</option>
+              <option value="locked">🔒 Đang khóa</option>
+            </select>
+            <input type="text" id="searchAccInput" placeholder="Tìm tài khoản..." class="admin-input admin-logs-search" title="Tìm theo tên hoặc vai trò" autocomplete="off" spellcheck="false">
+            <button type="button" class="admin-filter-reset-btn" data-action="reset-acc-filter" title="Đặt lại bộ lọc tài khoản">↺</button>
+          </div>
+          <div id="accountsListArea" style="flex:1;overflow-y:auto"></div>
+        </div>
+
+        <div class="admin-section-box admin-box-primary">
+          <div class="admin-box-head-row">
+            <div class="section-title" style="color:var(--yellow);margin-bottom:0">📜 NHẬT KÝ TRUY CẬP</div>
+            <div style="display:flex;gap:4px">
+              <button class="btn-export-premium" data-action="export-logs" style="height:20px;padding:0 6px;font-size:.58rem;border-color:var(--yellow);color:var(--yellow)" title="Xuất nhật ký đang hiển thị (theo bộ lọc) ra file CSV">📥 CSV</button>
+              <button class="btn-clear-premium hidden" id="btnDeleteFilteredLogs" data-action="delete-filtered-logs" style="height:20px;padding:0 6px;font-size:.58rem" title="Xóa các phiên đang lọc — chỉ những dòng khớp bộ lọc hiện tại (chỉ Superadmin)">🧹 Xóa lọc</button>
+              <button class="btn-clear-premium hidden" id="btnClearAllLogs" data-action="clear-all-logs" style="height:20px;padding:0 6px;font-size:.58rem" title="Xóa toàn bộ nhật ký đăng nhập (chỉ Superadmin)">🗑️ Xóa hết</button>
+            </div>
+          </div>
+          <div class="admin-logs-filterbar">
+            <select id="adminLogsFilterType" class="admin-select-role admin-logs-filter-select" title="Lọc nhật ký theo loại thao tác đã ghi trong phiên" aria-label="Lọc nhật ký truy cập theo loại">
+              <option value="all">Tất cả loại</option>
+              <option value="copy">🎟️ Có sao chép vé</option>
+              <option value="ledger">📋 Có lưu sổ</option>
+              <option value="win">🎯 Có kết quả</option>
+              <option value="empty">📭 Chưa tạo vé</option>
+            </select>
+            <select id="adminLogsSort" class="admin-select-role admin-filter-sm" title="Sắp xếp nhật ký" aria-label="Sắp xếp nhật ký">
+              <option value="newest">↓ Mới nhất</option>
+              <option value="oldest">↑ Cũ nhất</option>
+              <option value="copies">🎟️ Nhiều copy</option>
+            </select>
+            <input type="date" id="adminLogsDateFrom" class="admin-input admin-date-input" title="Từ ngày" aria-label="Lọc nhật ký từ ngày">
+            <input type="date" id="adminLogsDateTo" class="admin-input admin-date-input" title="Đến ngày" aria-label="Lọc nhật ký đến ngày">
+            <input type="text" id="adminLogsSearchInput" class="admin-input admin-logs-search" placeholder="Tìm tên / bộ số / nội dung..." title="Tìm theo tên đăng nhập, vai trò, ngày giờ hoặc bộ số trong phiên" aria-label="Tìm trong nhật ký truy cập" autocomplete="off" spellcheck="false">
+            <button type="button" class="admin-filter-reset-btn" data-action="reset-admin-logs-filter" title="Xoá nhanh toàn bộ bộ lọc nhật ký">↺</button>
+          </div>
+          <div id="logsListArea" style="flex:1;display:flex;flex-direction:column;overflow:hidden;min-height:0"></div>
+        </div>
+
+        <div class="admin-section-box admin-box-audit" style="grid-column:1 / -1">
+          <div class="admin-box-head-row">
+            <div class="section-title" style="color:var(--orange);margin-bottom:0">🛡️ NHẬT KÝ QUẢN TRỊ</div>
+            <div style="display:flex;gap:4px">
+              <button class="btn-export-premium" data-action="refresh-admin-audit" style="height:20px;padding:0 6px;font-size:.58rem;border-color:var(--glow);color:var(--glow)" title="Tải lại nhật ký quản trị từ Firebase">🔄 Tải lại</button>
+              <button class="btn-export-premium" data-action="export-admin-audit" style="height:20px;padding:0 6px;font-size:.58rem;border-color:var(--orange);color:var(--orange)" title="Xuất nhật ký thao tác quản trị (theo bộ lọc) ra CSV">📥 CSV</button>
+            </div>
+          </div>
+          <div class="admin-logs-filterbar">
+            <select id="adminAuditFilterAction" class="admin-select-role admin-logs-filter-select" title="Lọc theo nhóm thao tác quản trị" aria-label="Lọc thao tác quản trị">
+              <option value="all">Mọi thao tác</option>
+              <option value="account">👥 Tài khoản &amp; Quyền</option>
+              <option value="data">📊 Dữ liệu kỳ quay</option>
+              <option value="logs">📜 Nhật ký &amp; Lịch sử</option>
+              <option value="config">⚙️ Thuật toán &amp; Preset</option>
+              <option value="export">💾 Sao lưu &amp; Xuất</option>
+            </select>
+            <input type="date" id="adminAuditFilterDate" class="admin-input admin-date-input" title="Lọc theo ngày cụ thể" aria-label="Lọc nhật ký quản trị theo ngày">
+            <input type="text" id="adminAuditSearchInput" class="admin-input admin-logs-search" placeholder="Tìm người thực hiện / đối tượng / chi tiết..." title="Tìm nhanh trong nhật ký quản trị" aria-label="Tìm trong nhật ký quản trị" autocomplete="off" spellcheck="false">
+            <button type="button" class="admin-filter-reset-btn" data-action="reset-admin-audit-filter" title="Đặt lại bộ lọc nhật ký quản trị">↺</button>
+          </div>
+          <div id="adminAuditListArea" style="flex:1;display:flex;flex-direction:column;overflow:hidden;min-height:0"></div>
+        </div>
+
+        <div class="admin-section-box admin-box-compact" style="grid-column:1 / -1;margin-top:2px">
+          <div class="admin-box-head-row">
+            <div class="section-title" style="color:var(--orange);margin-bottom:0;display:flex;align-items:center;gap:6px">
+              <span>🔔 YÊU CẦU ĐỔI TÊN (ADMIN &amp; SUPERADMIN PHÊ DUYỆT)</span>
+              <span id="reqPendingBadge" class="admin-count-badge hidden">0 chờ duyệt</span>
+            </div>
+            <select id="reqFilterStatus" class="admin-select-role admin-filter-sm" title="Lọc trạng thái yêu cầu đổi tên" aria-label="Lọc trạng thái yêu cầu">
+              <option value="all">Tất cả</option>
+              <option value="pending">⏳ Chờ duyệt</option>
+              <option value="approved">✅ Đã duyệt</option>
+              <option value="completed">🎉 Hoàn tất</option>
+              <option value="rejected">❌ Từ chối</option>
+            </select>
+          </div>
+          <div id="changeRequestsArea" style="flex:1;overflow-y:auto;margin-top:4px"><div style="color:var(--muted);font-size:.7rem;text-align:center;padding:8px">Đang tải...</div></div>
+        </div>
+      </div>
+
+      <div id="memberLayoutWrapper" class="admin-dashboard-layout hidden" style="grid-template-rows: auto 1fr;">
+        <div class="admin-section-box" id="memberChangeRequestsBox" style="max-height:140px">
+          <div class="section-title" style="color:var(--orange)">🔔 TRẠNG THÁI YÊU CẦU ĐỔI TÊN CỦA BẠN</div>
+          <div id="memberChangeRequestsArea" style="flex:1;overflow-y:auto"><div style="color:var(--muted);font-size:.7rem;text-align:center;padding:6px">Chưa có yêu cầu đổi tên nào.</div></div>
+        </div>
+        <div class="admin-section-box">
+          <div class="section-title" style="color:var(--glow);margin-bottom:4px">📋 LỊCH SỬ ĐĂNG NHẬP &amp; TRA CỨU CỦA BẠN</div>
+          <div class="admin-logs-filterbar">
+            <select id="memberLogsFilterType" class="admin-select-role admin-logs-filter-select" title="Lọc lịch sử theo loại thao tác đã ghi trong phiên" aria-label="Lọc lịch sử tra cứu theo loại">
+              <option value="all">Tất cả</option>
+              <option value="copy">🎟️ Có sao chép vé</option>
+              <option value="ledger">📋 Có lưu sổ</option>
+              <option value="win">🎯 Có kết quả</option>
+              <option value="empty">📭 Chưa tạo vé</option>
+            </select>
+            <input type="date" id="memberLogsDateFrom" class="admin-input admin-date-input" title="Lọc từ ngày" aria-label="Lọc lịch sử từ ngày">
+            <input type="date" id="memberLogsDateTo" class="admin-input admin-date-input" title="Đến ngày" aria-label="Lọc lịch sử đến ngày">
+            <input type="text" id="memberLogsSearchInput" class="admin-input admin-logs-search" placeholder="Tìm bộ số / ngày giờ / nội dung..." title="Tìm theo mốc thời gian hoặc bộ số trong lịch sử" aria-label="Tìm trong lịch sử tra cứu" autocomplete="off" spellcheck="false">
+            <button type="button" class="admin-filter-reset-btn" data-action="reset-member-logs-filter" title="Đặt lại bộ lọc lịch sử">↺</button>
+          </div>
+          <div id="memberSelfLogsArea" style="flex:1;display:flex;flex-direction:column;overflow:hidden;min-height:0"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ═══════════ MOBILE QUICK JUMP BAR ═══════════ -->
+<div id="mobileQuickNav" class="mobile-quick-nav">
+  <button type="button" data-action="mob-jump" data-target="sidebar" aria-pressed="false" title="Nhảy về khu vực Khóa &amp; Bộ số">🔮 Khóa &amp; Bộ số</button>
+  <button type="button" data-action="mob-jump" data-target="main" aria-pressed="false" title="Nhảy tới Biểu đồ dòng chảy">📊 Biểu đồ</button>
+  <button type="button" data-action="open-history" aria-pressed="false" title="Bật/tắt nhật ký các lần phân tích">🧾 Nhật ký</button>
+  <button type="button" data-action="mobile-tools" aria-pressed="false" title="Bật/tắt tiện ích">🧰 Tiện ích</button>
+  <button type="button" id="mobAdminBtn" class="hidden" data-action="mob-admin" aria-pressed="false" title="Mở bảng Quản trị / Tài khoản">🛡️ Quản trị</button>
+  <button type="button" data-action="toggle-filter" aria-pressed="false" title="Mở nhanh tab Chọn số">⚡ Chọn số</button>
+</div>
+
+<!-- ═══════════ BOUND PICKER ═══════════ -->
+<div id="boundPickerModal">
+  <div id="boundPickerTitle" style="font-weight:900;font-size:.7rem;margin-bottom:6px;text-align:center;color:#111;text-transform:uppercase">Chọn kỳ (1-350)</div>
+  <div id="boundPickerGrid" style="display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px"></div>
+</div>
+
+<!-- ═══════════ COMPOSE MODAL ═══════════ -->
+<div class="modal-overlay" id="composeModal">
+  <div class="modal-box cvn-chart-matched-modal compact-utility-modal" id="draggableModalBox" style="top:50%;left:50%;transform:translate(-50%,-50%)">
+    <div class="modal-title" id="draggableModalTitle">
+      <span id="modalTitleText">Cấu trúc mẫu dãy Điện toán</span>
+      <div style="display:flex;gap:6px;align-items:center" id="modalTopActionContainer"><button class="modal-close" data-action="close-compose" aria-label="Đóng hộp thoại">✕</button></div>
+    </div>
+    <div class="modal-content-area" id="modalTextContent"></div>
+    <div id="modalPaginationContainer"></div>
+    <div class="modal-actions" id="modalBottomActionsContainer" style="display:flex;justify-content:flex-end"><button class="modal-btn-cancel" data-action="reload-history" title="Tải lại nhật ký từ phiên đăng nhập hiện tại">↩️ Quay lại Nhật ký</button></div>
+  </div>
+</div>
+
+<!-- ═══════════ EXTRACTOR MODAL ═══════════ -->
+<div id="extractorModalOverlay" style="position:fixed;inset:0;background:transparent;display:none;align-items:center;justify-content:center;z-index:8950;pointer-events:none">
+  <div id="extractorModalBox" class="cvn-chart-matched-modal cvn-extractor-box compact-utility-modal">
+    <div class="modal-title" id="draggableExtractorTitle" style="cursor:move"><span style="color:var(--glow);font-size:.88rem">⚡ CÔNG CỤ TRÍCH XUẤT DỮ LIỆU</span><button type="button" class="modal-close" data-action="close-extractor" aria-label="Đóng công cụ trích xuất">✕</button></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px">
+      <div class="extractor-tabbar" role="tablist">
+        <button type="button" class="extractor-tab is-active" data-action="extractor-tab" data-tab="raw" role="tab" title="Dán và trích xuất văn bản thô copy từ web">1 · Văn bản thô</button>
+        <button type="button" class="extractor-tab" data-action="extractor-tab" data-tab="cells" role="tab" title="Nhập tay theo bảng: Thứ · Ngày · Số chính · Số ĐB">2 · Bảng số</button>
+        <button type="button" class="extractor-tab" data-action="extractor-tab" data-tab="edit" role="tab" title="Sửa toàn bộ dữ liệu dạng văn bản rồi lưu">3 · Sửa dữ liệu</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:4px"><span style="font-size:.68rem;color:var(--muted);font-weight:700" title="Chọn đài cần trích xuất / nhập dữ liệu">Đài:</span><select id="extractorGameTypeSelect" class="extractor-game-select" title="Mặc định theo đài đang xem; chọn đài khác nếu muốn nhập riêng"><option value="auto">📌 Theo đài hiện tại</option><option value="lotto">Lotto 5/35 (5+1)</option><option value="mega">Mega 6/45 (6)</option><option value="power">Power 6/55 (6+1)</option></select></div>
+    </div>
+    <div id="extractorPaneRaw" class="extractor-pane" style="display:flex">
+      <div style="font-size:.72rem;color:var(--muted);font-weight:700;margin-bottom:4px">Dán văn bản thô copy từ Web vào đây:</div>
+      <textarea id="extractorRawInput" class="extractor-raw-input" placeholder="Dán dữ liệu thô từ web (VD: www.ketquadientoan.com, minhchinh.com)&#10;Đầu ra chuẩn: T4, 18/11/2026 | 01 13 25 28 29 | 08" title="Dán văn bản thô từ web kết quả xổ số — tự chuẩn hóa Thứ, dd/mm/yyyy | Bộ số | ĐB"></textarea>
+    </div>
+    <div id="extractorPaneCells" class="extractor-pane" style="display:none">
+      <div class="extractor-help">Nhập số cho từng kỳ — <b>kỳ mới nhất ở trên</b>. Chọn Thứ để kiểm tra chéo (bỏ trống để hệ thống tự suy ra từ Ngày). Không cần nhập giờ: hệ thống tự sắp xếp mới → cũ theo ngày.</div>
+      <div class="ext-cells-wrap">
+        <table class="ext-cells-table">
+          <thead><tr><th style="width:58px">Thứ</th><th style="width:96px">Ngày</th><th>Số chính</th><th id="extCellsSpecHead" style="width:46px">ĐB</th><th style="width:26px"></th></tr></thead>
+          <tbody id="extractorCellsBody"></tbody>
+        </table>
+      </div>
+      <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
+        <button type="button" class="btn-export-premium" data-action="extractor-cells-add" style="height:26px;padding:0 10px;font-size:.65rem;border-color:var(--muted);color:var(--text)">➕ Thêm dòng</button>
+        <button type="button" class="btn-export-premium" data-action="extractor-cells-apply" style="height:26px;padding:0 10px;font-size:.65rem;border-color:var(--glow);color:var(--glow)">✅ Duyệt bảng số</button>
+        <span class="extractor-help" style="align-self:center">Duyệt xong kết quả sẽ hiện ở khung bên dưới.</span>
+      </div>
+    </div>
+    <div id="extractorPaneEdit" class="extractor-pane" style="display:none">
+      <div class="extractor-help">Sửa trực tiếp dữ liệu của đài đã chọn. Mỗi dòng theo mẫu <code>T4, 18/11/2026 | 01 13 25 28 29 | 08</code>. Sửa số sai rồi bấm <b>Lưu</b> — hệ thống ghi đè và tải lại ma trận tự động.</div>
+      <textarea id="extractorEditText" class="extractor-raw-input" spellcheck="false" placeholder="T4, 18/11/2026 | 01 13 25 28 29 | 08&#10;T6, 13/11/2026 | 03 09 16 22 34 | 05"></textarea>
+      <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
+        <button type="button" class="btn-export-premium" data-action="extractor-edit-save" style="height:26px;padding:0 10px;font-size:.65rem;border-color:var(--green);color:var(--green)" title="Ghi đè dữ liệu đài đã chọn bằng nội dung đã sửa rồi tải lại ma trận">💾 LƯU &amp; TẢI LẠI MA TRẬN</button>
+        <span class="extractor-help" style="align-self:center">Thao tác ghi đè sẽ hỏi xác nhận trước khi lưu.</span>
+      </div>
+    </div>
+    <div style="display:flex;gap:6px;margin-bottom:8px;flex-shrink:0;margin-top:6px">
+      <button class="btn-export-premium" data-action="process-extractor" title="Chạy parser để lọc ra các dòng dữ liệu hợp lệ từ văn bản thô" style="height:26px;padding:0 10px;font-size:.65rem">⚡ TRÍCH XUẤT</button>
+      <button class="btn-clear-premium" data-action="push-extracted" title="Nạp kết quả vào ma trận và tải lại biểu đồ" style="height:26px;padding:0 10px;font-size:.65rem;background:linear-gradient(135deg,#00ff66 0%,#009933 100%);color:#000;border:none;font-weight:900">📥 NẠP</button>
+      <button class="btn-clear-premium" data-action="reset-extractor" title="Xoá toàn bộ input và kết quả để làm lại" style="height:26px;padding:0 8px;font-size:.65rem">🗑️ RESET</button>
+    </div>
+    <div style="display:flex;flex-direction:column;flex:1;min-height:0"><div style="font-size:.72rem;color:var(--green);margin-bottom:4px;font-weight:700">Kết quả đã chuẩn hóa:</div><pre id="extractorOutputResult" class="extractor-output-pre">Chưa có dữ liệu...</pre></div>
+  </div>
+</div>
+
+<!-- ═══════════ HUB TIỆN ÍCH (KIỂM CHỨNG · CÀI ĐẶT · THỐNG KÊ · TỐI ƯU TỔ HỢP · SỔ LƯU · TRANG NHÚNG) ═══════════ -->
+<div id="toolsModalOverlay" style="position:fixed;inset:0;background:transparent;display:none;align-items:center;justify-content:center;z-index:8920;pointer-events:none">
+  <div id="toolsModalBox" class="cvn-chart-matched-modal cvn-tools-box" role="dialog" aria-modal="false" aria-labelledby="toolsModalTitleText">
+    <div class="modal-title" id="toolsModalTitle" style="cursor:move;flex-shrink:0"><span id="toolsModalTitleText" style="color:var(--green);font-size:.85rem;font-weight:900"></span><button class="modal-close" data-action="close-tools" aria-label="Đóng">✕</button></div>
+    <div id="toolsModalBody" style="overflow-y:auto;flex:1;padding-right:6px"></div>
+  </div>
+</div>
+
+<!-- ═══════════ BALL EDIT MODAL (THAY CHO PROMPT TRÌNH DUYỆT) ═══════════ -->
+<div id="ballEditModalOverlay" class="cvn-submodal-overlay" role="dialog" aria-modal="true" aria-labelledby="ballEditModalTitle" style="display:none">
+  <div id="ballEditModalBox" class="cvn-submodal-box cvn-ball-edit-box">
+    <div class="modal-title" style="cursor:default;margin-bottom:8px">
+      <span id="ballEditModalTitle" style="color:var(--glow);font-size:.82rem;font-weight:900">✏️ Sửa số dự đoán</span>
+      <button type="button" class="modal-close" data-action="close-ball-edit" aria-label="Đóng">✕</button>
+    </div>
+    <div id="ballEditModalSubtitle" class="cvn-ball-edit-sub"></div>
+    <div class="cvn-ball-edit-input-row">
+      <label for="ballEditNumberInput" class="cvn-ball-edit-lbl">Nhập số:</label>
+      <input type="number" id="ballEditNumberInput" class="cvn-ball-edit-input" min="1" max="55" inputmode="numeric" autocomplete="off">
+      <button type="button" class="cvn-btn-primary cvn-ball-edit-save" data-action="confirm-ball-edit">✓ Áp dụng</button>
+      <button type="button" class="cvn-btn-secondary cvn-ball-edit-cancel" data-action="close-ball-edit">Huỷ</button>
+    </div>
+    <div id="ballEditErrorMsg" class="cvn-ball-edit-err hidden" role="alert"></div>
+    <div id="ballEditQuickGrid" class="cvn-ball-edit-grid" aria-label="Chọn nhanh số"></div>
+  </div>
+</div>
+
+<!-- ═══════════ IN-APP README MODAL ═══════════ -->
+<div id="readmeModalOverlay" class="cvn-submodal-overlay" role="dialog" aria-modal="true" aria-labelledby="readmeModalTitle" style="display:none">
+  <div id="readmeModalBox" class="cvn-submodal-box cvn-readme-box">
+    <div class="modal-title" style="cursor:default;margin-bottom:8px">
+      <span id="readmeModalTitle" style="color:var(--glow);font-size:.84rem;font-weight:900">📘 Hướng dẫn sử dụng CVN System</span>
+      <div style="display:flex;gap:6px;align-items:center">
+        <a id="readmeExternalLink" href="Readme.html" target="_blank" rel="noopener noreferrer" class="action-inline-btn" style="text-decoration:none;border-color:var(--glow);color:var(--glow)">↗ Mở tab mới</a>
+        <button type="button" class="modal-close" data-action="close-readme" aria-label="Đóng hướng dẫn">✕</button>
+      </div>
+    </div>
+    <iframe id="readmeModalFrame" class="cvn-readme-frame" title="Tài liệu hướng dẫn CVN System" src="about:blank"></iframe>
+  </div>
+</div>
+
+<!-- ═══════════ MODULAR SCRIPTS ═══════════ -->
+<script src="js/config.js"></script>
+<script src="js/core.js"></script>
+<script src="js/effects.js"></script>
+<script src="js/mascot.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/ui-filter-settings.js"></script>
+<script src="js/stats-charts.js"></script>
+<script src="js/hub-admin.js"></script>
+</body>
+</html>
